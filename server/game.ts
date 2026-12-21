@@ -1,0 +1,42 @@
+import {award,bucket,buckets,deliver,simulate,target,type Bucket,type Outcome,type Ball,type Target} from '../shared/cricket.ts'
+import {transaction,state,Problem,emit,type Tx} from './db.ts'
+export async function settle(c:Tx,b:Ball){
+ const {matchId:id,cycle,innings,over,score:s}=b
+ const key=[id,cycle,innings,over]
+ await c.query("UPDATE predictions SET status='locked' WHERE match_id=$1 AND cycle=$2 AND innings=$3 AND over_no=$4 AND status='picked'",key)
+ if(!s.started||s.ended){
+ const actual=bucket(s.overRuns)
+ const {rowCount}=await c.query(`UPDATE predictions SET status='settled',actual=$5,points=CASE bucket WHEN '0-5' THEN $6::int WHEN '6-10' THEN $7::int ELSE $8::int END
+ WHERE match_id=$1 AND cycle=$2 AND innings=$3 AND over_no=$4 AND status='locked'`,[...key,actual,...buckets.map(x=>award(x,actual))])
+ if(s.ended)await c.query("UPDATE predictions SET status='void' WHERE match_id=$1 AND cycle=$2 AND innings=$3 AND status='picked'",key.slice(0,3))
+ if(rowCount)await emit(c,id,{type:'leaderboard'})
+ }
+}
+export async function advance(id:string,force=false,outcome?:Outcome){
+ return transaction(async c=>{
+ const row=await state(id,c,true)
+ const now=Date.now()
+ if(!force&&Number(row.due)>now)return
+ const seq=row.seq+1
+ const b=deliver(row.state,outcome??simulate(seq,Number(process.env.SEED??719),row.state.ended?{...row.state,freeHit:false}:row.state),seq,now,id)
+ if(b.cycle!==row.state.cycle)await c.query('INSERT INTO cycles VALUES($1,$2,NULL)',[id,b.cycle])
+ await c.query('INSERT INTO balls(match_id,seq,cycle,innings,over_no,body) VALUES($1,$2,$3,$4,$5,$6)',[id,seq,b.cycle,b.innings,b.over,b])
+ await c.query('UPDATE matches SET seq=$2,state=$3,due=$4 WHERE id=$1',[id,seq,b.score,now+2250])
+ if(b.score.result)await c.query('UPDATE cycles SET result=$3 WHERE match_id=$1 AND cycle=$2',[id,b.cycle,b.score.result])
+ await emit(c,id,b)
+ await settle(c,b)
+ await c.query("INSERT INTO jobs(match_id,seq,kind) VALUES($1,$2,'commentary')",[id,seq])
+ if(b.score.ended)await c.query("INSERT INTO jobs(match_id,seq,kind) VALUES($1,$2,'summary')",[id,seq])
+ if(b.wicket)await c.query('INSERT INTO alerts(sub_id,seq) SELECT id,$2 FROM subscriptions WHERE match_id=$1',[id,seq])
+ return b
+ })
+}
+export async function predict(id:string,user:string,t:Omit<Target,'cycle'>&{cycle?:number;bucket:Bucket}){
+ return transaction(async c=>{
+ const eligible=target((await state(id,c,true)).state)
+ if(!eligible||eligible.innings!==t.innings||eligible.over!==t.over||(t.cycle!==undefined&&t.cycle!==eligible.cycle))throw new Problem(409,'This over is closed. Check the live target.')
+ const res=await c.query('INSERT INTO predictions(match_id,cycle,innings,over_no,user_id,bucket) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING',[id,eligible.cycle,t.innings,t.over,user,t.bucket])
+ if(!res.rowCount)throw new Problem(409,'You already picked this over.')
+ return {...eligible,bucket:t.bucket,status:'picked'}
+ })
+}

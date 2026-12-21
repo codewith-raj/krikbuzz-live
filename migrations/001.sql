@@ -1,0 +1,17 @@
+CREATE TABLE matches(id text PRIMARY KEY, seq int NOT NULL DEFAULT 0, state jsonb NOT NULL, due bigint NOT NULL DEFAULT 0);
+CREATE TABLE cycles(match_id text REFERENCES matches,cycle int, result text,PRIMARY KEY(match_id,cycle));
+CREATE TABLE balls(match_id text,seq int,cycle int,innings int,over_no int,body jsonb NOT NULL,commentary text,PRIMARY KEY(match_id,seq), FOREIGN KEY(match_id,cycle) REFERENCES cycles);
+CREATE INDEX history ON balls(match_id,cycle,innings,over_no,seq);
+CREATE TABLE users(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),email text UNIQUE NOT NULL,name text NOT NULL,hash text NOT NULL,role text NOT NULL DEFAULT 'fan' CHECK(role IN ('admin','fan')));
+CREATE TABLE predictions(match_id text, cycle int,innings int,over_no int,user_id uuid REFERENCES users,bucket text NOT NULL,status text DEFAULT 'picked',actual text,points int,PRIMARY KEY(match_id,cycle,innings,over_no,user_id),FOREIGN KEY(match_id,cycle) REFERENCES cycles);
+CREATE INDEX my_picks ON predictions(user_id,match_id,cycle DESC);
+CREATE TABLE messages(match_id text REFERENCES matches,id uuid,user_id uuid REFERENCES users,body jsonb NOT NULL,at bigint,PRIMARY KEY(match_id,id));
+CREATE INDEX recent ON messages(match_id,at DESC);
+CREATE TABLE attempts(scope text,at bigint);
+CREATE INDEX quota ON attempts(scope,at);
+CREATE TABLE jobs(match_id text,seq int,kind text,attempt int DEFAULT 0,available timestamptz DEFAULT now(),PRIMARY KEY(match_id,seq,kind),FOREIGN KEY(match_id,seq) REFERENCES balls);
+CREATE INDEX runnable ON jobs(kind,available);
+CREATE TABLE summaries(match_id text,cycle int,innings int,body jsonb,PRIMARY KEY(match_id,cycle,innings));
+CREATE TABLE outbox(id bigserial PRIMARY KEY, match_id text, body jsonb, at timestamptz DEFAULT now());
+CREATE TABLE subscriptions(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid REFERENCES users,match_id text REFERENCES matches,endpoint text UNIQUE,body jsonb);
+CREATE TABLE alerts(sub_id uuid REFERENCES subscriptions ON DELETE CASCADE,seq int,created timestamptz DEFAULT now(),PRIMARY KEY(sub_id,seq));

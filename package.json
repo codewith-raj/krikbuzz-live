@@ -1,9 +1,22 @@
 {
   "name": "krikbuzz",
   "version": "1.0.0",
-  "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "migrate": "tsx server/cli.ts migrate",
+    "seed": "tsx server/cli.ts seed",
+    "rebuild": "tsx server/cli.ts verify",
+    "dev": "tsx watch server/dev.ts",
+    "build": "npm run typecheck && vite build && node scripts/shell.js",
+    "start": "tsx server/index.ts",
+    "worker": "tsx server/worker.ts",
+    "typecheck": "tsc",
+    "lint": "eslint .",
+    "test": "tsx --test tests/unit.test.ts",
+    "test:contract": "tsx tests/contract.ts",
+    "test:realtime": "tsx tests/load.ts",
+    "test:dual": "tsx tests/dual.ts",
+    "test:e2e": "playwright test",
+    "test:provider": "tsx tests/provider.ts"
   },
   "keywords": [],
   "author": "",
@@ -42,5 +55,6 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.76.0",
     "vite": "^7.3.8"
-  }
+  },
+  "private": true
 }
