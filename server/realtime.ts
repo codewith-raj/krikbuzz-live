@@ -1,110 +1,162 @@
-import {WebSocketServer,WebSocket} from 'ws'
-import {Redis} from 'ioredis'
-import type {Server} from 'node:http'
-import {randomUUID} from 'node:crypto'
-import {setTimeout as pause} from 'node:timers/promises'
-import {type Event} from '../shared/cricket.ts'
-import {transaction,history,loop,state,Problem} from './db.ts'
-export function cursor(value:unknown){
- if(value===undefined||value===null)return 0
- if(typeof value!=='string'||!/^\d+$/.test(value)||Number(value)>2147483647)throw new Problem(400,'Invalid cursor')
- return Number(value)
+import { WebSocketServer, WebSocket } from 'ws'
+import { Redis } from 'ioredis'
+import type { Server } from 'node:http'
+import { randomUUID } from 'node:crypto'
+import { setTimeout as pause } from 'node:timers/promises'
+import { type Event } from '../shared/cricket.ts'
+import { transaction, history, loop, state, Problem } from './db.ts'
+export function cursor(value: unknown) {
+  if (value === undefined || value === null) return 0
+  if (typeof value !== 'string' || !/^\d+$/.test(value) || Number(value) > 2147483647)
+    throw new Problem(400, 'Invalid cursor')
+  return Number(value)
 }
-type Peer={ws:WebSocket;last:number;alive:boolean;buffer:Map<number,string>;replaying:boolean}
-const budget=256*1024
-function send(peer:Peer,frame:string){
- if(peer.ws.bufferedAmount>budget){peer.ws.terminate();return false}
- if(peer.ws.readyState!==WebSocket.OPEN)return false
- peer.ws.send(frame)
- return true
+type Peer = {
+  ws: WebSocket
+  last: number
+  alive: boolean
+  buffer: Map<number, string>
+  replaying: boolean
 }
-function drain(p:Peer){
- while(!p.replaying&&p.buffer.has(p.last+1)){
- if(!send(p,p.buffer.get(p.last+1)!))return
- p.buffer.delete(++p.last)
- }
+const budget = 256 * 1024
+function send(peer: Peer, frame: string) {
+  if (peer.ws.bufferedAmount > budget) {
+    peer.ws.terminate()
+    return false
+  }
+  if (peer.ws.readyState !== WebSocket.OPEN) return false
+  peer.ws.send(frame)
+  return true
 }
-export function realtime(server:Server,afterCutoff?:(id:string,h:number)=>Promise<void>){
- const wss=new WebSocketServer({noServer:true,maxPayload:2048,perMessageDeflate:false})
- const rooms=new Map<string,Set<Peer>>()
- const source=randomUUID(),channel=process.env.REDIS_CHANNEL??'krikbuzz'
- function publishLocal(id:string,event:Event){
- const frame=JSON.stringify(event)
- for(const p of rooms.get(id)??[]){
- if(event.type!=='ball'){if(!p.replaying)send(p,frame);continue}
- if(event.seq<=p.last)continue
- if(p.buffer.size>=512){p.ws.terminate();continue}
- p.buffer.set(event.seq,frame);drain(p)
- }
- }
- const redis=process.env.REDIS_URL?new Redis(process.env.REDIS_URL,{maxRetriesPerRequest:1,enableOfflineQueue:false}):null
- const sub=redis?.duplicate({enableOfflineQueue:true})
- for(const r of [redis,sub])r?.on('error',()=>console.warn('Redis unavailable. Using durable recovery.'))
- sub?.on('message',(_,message)=>{
- try{const packet=JSON.parse(message);if(packet.source!==source)publishLocal(packet.id,packet.event)}catch{console.warn('Invalid event')}
- })
- void sub?.subscribe(channel).catch(()=>console.warn('Redis subscription pending'))
- const stopOut=loop(async()=>{
- await transaction(async c=>{
- const {rows}=await c.query('SELECT * FROM outbox ORDER BY id LIMIT 64 FOR UPDATE SKIP LOCKED')
- for(const r of rows){
- if(redis)await redis.publish(channel,JSON.stringify({source,id:r.match_id,event:r.body}))
- publishLocal(r.match_id,r.body)
- }
- if(rows.length)await c.query('DELETE FROM outbox WHERE id=ANY($1::bigint[])',[rows.map(r=>r.id)])
- })
- },55)
- // One reconciliation read per active room. This also heals a lost final publish.
- const repair=loop(async()=>{
- for(const [id,peers] of rooms){
- let low=Infinity
- for(const p of peers)if(!p.replaying)low=Math.min(low,p.last)
- if(!Number.isFinite(low))continue
- for(const b of await history(id,low,2147483647))publishLocal(id,b)
- }
- },320)
- const heartbeat=setInterval(()=>{
- for(const peers of rooms.values())for(const p of peers){
- if(!p.alive||p.ws.bufferedAmount>budget)p.ws.terminate()
- else {p.alive=false;p.ws.ping()}
- }
- },15000)
- async function connect(ws:WebSocket,id:string,since:number){
- const peers=rooms.get(id)??new Set<Peer>();rooms.set(id,peers)
- const p:Peer={ws,last:since,replaying:true,alive:true,buffer:new Map()}
- peers.add(p)
- ws.on('pong',()=>{p.alive=true})
- ws.on('error',()=>ws.terminate())
- ws.on('close',()=>{peers.delete(p);if(!peers.size)rooms.delete(id)})
- try{
- const {seq:cutoff}=await state(id)
- await afterCutoff?.(id,cutoff)
- if(since>cutoff)return ws.close(1008,'Cursor ahead')
- while(p.last<cutoff&&ws.readyState===WebSocket.OPEN){
- const page=await history(id,p.last,cutoff,128)
- if(!page.length)throw Error('Missing history')
- for(const b of page){
- const deadline=Date.now()+5000
- while(ws.bufferedAmount>budget/2&&Date.now()<deadline)await pause(15)
- if(b.seq!==p.last+1||!send(p,JSON.stringify(b)))return ws.terminate()
- p.last=b.seq
- }
- await pause(0)
- }
- for(const n of p.buffer.keys())if(n<=cutoff)p.buffer.delete(n)
- send(p,JSON.stringify({type:'replay-complete',cutoff}))
- p.replaying=false;drain(p)
- }catch(e){ws.close(e instanceof Problem?1008:1011,'Replay unavailable')}
- }
- server.on('upgrade',(req,socket,head)=>{
- socket.on('error',()=>socket.destroy())
- try{
- const url=new URL(req.url??'','http://localhost')
- if(url.pathname!=='/ws')return socket.destroy()
- const id=url.searchParams.get('matchId'),since=cursor(url.searchParams.get('since'))
- if(!id||id.length>80)throw Error()
- wss.handleUpgrade(req,socket,head,ws=>void connect(ws,id,since))
- }catch{socket.end('HTTP/1.1 400 Bad Request\r\n\r\n')}
- })
- return ()=>{stopOut();repair();clearInterval(heartbeat);redis?.disconnect();sub?.disconnect();for(const ws of wss.clients)ws.terminate();wss.close()}
+function drain(p: Peer) {
+  while (!p.replaying && p.buffer.has(p.last + 1)) {
+    if (!send(p, p.buffer.get(p.last + 1)!)) return
+    p.buffer.delete(++p.last)
+  }
+}
+export function realtime(server: Server, afterCutoff?: (id: string, h: number) => Promise<void>) {
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 2048, perMessageDeflate: false })
+  const rooms = new Map<string, Set<Peer>>()
+  const source = randomUUID(),
+    channel = process.env.REDIS_CHANNEL ?? 'krikbuzz'
+  function publishLocal(id: string, event: Event) {
+    const frame = JSON.stringify(event)
+    for (const p of rooms.get(id) ?? []) {
+      if (event.type !== 'ball') {
+        if (!p.replaying) send(p, frame)
+        continue
+      }
+      if (event.seq <= p.last) continue
+      if (p.buffer.size >= 512) {
+        p.ws.terminate()
+        continue
+      }
+      p.buffer.set(event.seq, frame)
+      drain(p)
+    }
+  }
+  const redis = process.env.REDIS_URL
+    ? new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: 1, enableOfflineQueue: false })
+    : null
+  const sub = redis?.duplicate({ enableOfflineQueue: true })
+  for (const r of [redis, sub])
+    r?.on('error', () => console.warn('Redis unavailable. Using durable recovery.'))
+  sub?.on('message', (_, message) => {
+    try {
+      const packet = JSON.parse(message)
+      if (packet.source !== source) publishLocal(packet.id, packet.event)
+    } catch {
+      console.warn('Invalid event')
+    }
+  })
+  void sub?.subscribe(channel).catch(() => console.warn('Redis subscription pending'))
+  const stopOut = loop(async () => {
+    await transaction(async (c) => {
+      const { rows } = await c.query('SELECT * FROM outbox ORDER BY id LIMIT 64 FOR UPDATE SKIP LOCKED')
+      for (const r of rows) {
+        if (redis)
+          await redis.publish(channel, JSON.stringify({ source, id: r.match_id, event: r.body }))
+        publishLocal(r.match_id, r.body)
+      }
+      if (rows.length)
+        await c.query('DELETE FROM outbox WHERE id=ANY($1::bigint[])', [rows.map((r) => r.id)])
+    })
+  }, 55)
+  // One reconciliation read per active room. This also heals a lost final publish.
+  const repair = loop(async () => {
+    for (const [id, peers] of rooms) {
+      let low = Infinity
+      for (const p of peers) if (!p.replaying) low = Math.min(low, p.last)
+      if (!Number.isFinite(low)) continue
+      for (const b of await history(id, low, 2147483647)) publishLocal(id, b)
+    }
+  }, 320)
+  const heartbeat = setInterval(() => {
+    for (const peers of rooms.values())
+      for (const p of peers) {
+        if (!p.alive || p.ws.bufferedAmount > budget) p.ws.terminate()
+        else {
+          p.alive = false
+          p.ws.ping()
+        }
+      }
+  }, 15000)
+  async function connect(ws: WebSocket, id: string, since: number) {
+    const peers = rooms.get(id) ?? new Set<Peer>()
+    rooms.set(id, peers)
+    const p: Peer = { ws, last: since, replaying: true, alive: true, buffer: new Map() }
+    peers.add(p)
+    ws.on('pong', () => {
+      p.alive = true
+    })
+    ws.on('error', () => ws.terminate())
+    ws.on('close', () => {
+      peers.delete(p)
+      if (!peers.size) rooms.delete(id)
+    })
+    try {
+      const { seq: cutoff } = await state(id)
+      await afterCutoff?.(id, cutoff)
+      if (since > cutoff) return ws.close(1008, 'Cursor ahead')
+      while (p.last < cutoff && ws.readyState === WebSocket.OPEN) {
+        const page = await history(id, p.last, cutoff, 128)
+        if (!page.length) throw Error('Missing history')
+        for (const b of page) {
+          const deadline = Date.now() + 5000
+          while (ws.bufferedAmount > budget / 2 && Date.now() < deadline) await pause(15)
+          if (b.seq !== p.last + 1 || !send(p, JSON.stringify(b))) return ws.terminate()
+          p.last = b.seq
+        }
+        await pause(0)
+      }
+      for (const n of p.buffer.keys()) if (n <= cutoff) p.buffer.delete(n)
+      send(p, JSON.stringify({ type: 'replay-complete', cutoff }))
+      p.replaying = false
+      drain(p)
+    } catch (e) {
+      ws.close(e instanceof Problem ? 1008 : 1011, 'Replay unavailable')
+    }
+  }
+  server.on('upgrade', (req, socket, head) => {
+    socket.on('error', () => socket.destroy())
+    try {
+      const url = new URL(req.url ?? '', 'http://localhost')
+      if (url.pathname !== '/ws') return socket.destroy()
+      const id = url.searchParams.get('matchId'),
+        since = cursor(url.searchParams.get('since'))
+      if (!id || id.length > 80) throw Error()
+      wss.handleUpgrade(req, socket, head, (ws) => void connect(ws, id, since))
+    } catch {
+      socket.end('HTTP/1.1 400 Bad Request\r\n\r\n')
+    }
+  })
+  return () => {
+    stopOut()
+    repair()
+    clearInterval(heartbeat)
+    redis?.disconnect()
+    sub?.disconnect()
+    for (const ws of wss.clients) ws.terminate()
+    wss.close()
+  }
 }

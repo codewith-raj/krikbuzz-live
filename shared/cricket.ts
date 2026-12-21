@@ -1,76 +1,282 @@
-export const teams=['Mumbai Tide','Jaipur Kites']
-export const lineups=[
- ['Aarav Patil','Ishan Shah','Dev Naik','Ayaan Khan','Yash More','Neel Gupta','Arjun Kale','Ravi Jain','Neil Batra','Ram Kapoor','Om Bhatt'],
- ['Kabir Sen','Aman Roy','Rishi Das','Dhruv Rao','Rahul Nath','Sahil Mehta','Arnav Ali','Tejas Soni','Ved Singh','Rohan Joshi','Jay Paul']
+export const teams = ['Mumbai Tide', 'Jaipur Kites']
+export const lineups = [
+  [
+    'Aarav Patil',
+    'Ishan Shah',
+    'Dev Naik',
+    'Ayaan Khan',
+    'Yash More',
+    'Neel Gupta',
+    'Arjun Kale',
+    'Ravi Jain',
+    'Neil Batra',
+    'Ram Kapoor',
+    'Om Bhatt',
+  ],
+  [
+    'Kabir Sen',
+    'Aman Roy',
+    'Rishi Das',
+    'Dhruv Rao',
+    'Rahul Nath',
+    'Sahil Mehta',
+    'Arnav Ali',
+    'Tejas Soni',
+    'Ved Singh',
+    'Rohan Joshi',
+    'Jay Paul',
+  ],
 ]
-export const buckets=['0-5','6-10','11+'] as const
-export type Bucket=typeof buckets[number]
-export function bucket(r:number){return buckets[r<=5?0:r<=10?1:2]}
-export function award(a:Bucket,b:Bucket){return [10,3,0][Math.abs(buckets.indexOf(a)-buckets.indexOf(b))]}
-export type Total={runs:number;wickets:number;legalBalls:number}
-export type State=Total & {cycle:number;innings:number;first:Total|null;on:number;off:number;ended:boolean;result:string|null;freeHit:boolean;overRuns:number;started:boolean}
-export type Outcome=0|1|2|3|4|6|'wide'|'no-ball'|'wicket'
-export type Ball={type:'ball';matchId:string;seq:number;cycle:number;innings:number;over:number;label:string;timestamp:number;striker:string;nonStriker:string;bowler:string;battingTeam:string;bowlingTeam:string;batRuns:number;extra:'wide'|'no-ball'|null;extras:number;totalRuns:number;legal:boolean;wicket:boolean;dismissal:'bowled'|null;score:State;description:string;commentary?:string}
-export function fresh(cycle=1,first:Total|null=null):State{return {cycle,first,innings:first?2:1,runs:0,wickets:0,legalBalls:0,on:0,off:1,ended:false,result:null,freeHit:false,overRuns:0,started:false}}
-export function next(s:State){
- if(!s.ended)return s
- if(s.first)return fresh(s.cycle+1)
- const {runs,wickets,legalBalls}=s
- return fresh(s.cycle,{runs,wickets,legalBalls})
+export const buckets = ['0-5', '6-10', '11+'] as const
+export type Bucket = (typeof buckets)[number]
+export function bucket(r: number) {
+  return buckets[r <= 5 ? 0 : r <= 10 ? 1 : 2]
 }
-export const overs=(n:number)=>Math.floor(n/6)+'.'+n%6
-export const score=(s:Total)=>s.runs+'/'+s.wickets
-export const rate=(s:Total)=>s.legalBalls?6*s.runs/s.legalBalls:0
-export const needed=(s:State)=>s.first?Math.max(0,s.first.runs+1-s.runs):0
-export const required=(s:State)=>s.ended||s.legalBalls>=30?0:6*needed(s)/(30-s.legalBalls)
-export const over=(s:State)=>Math.floor(s.legalBalls/6)+1
-export function target(s:State){
- if(s.result)return null
- const t=next(s)
- const n=over(t)+Number(t.started)
- if(n===6)return t.innings===1?{cycle:t.cycle,innings:2,over:1}:null
- return {cycle:t.cycle,innings:t.innings,over:n}
+export function award(a: Bucket, b: Bucket) {
+  return [10, 3, 0][Math.abs(buckets.indexOf(a) - buckets.indexOf(b))]
 }
-export type Target=NonNullable<ReturnType<typeof target>>
-export type Snapshot=State & {id:string;seq:number;over:number;nextPrediction:Target|null;balls:Ball[]}
-export type Fan={id:string;name:string;role:'admin'|'fan'}
-export type Chat={id:string;userId:string;name:string;text:string;timestamp:number}
-export type PickRow=Target & {bucket:Bucket;points:number|null;actual:Bucket|null;status:'picked'|'locked'|'settled'|'void'}
-export type Rank={id:string;name:string;points:number;rank:number}
-export type Evidence={answer:string;asOfSeq:number;innings:number;cycle:number;ballIds:number[];balls:Ball[];source:string}
-export type Summary={innings:number;cycle:number;summary:string;highlights:{text:string;ballIds:number[]}[];source:string}
-export type Event=Ball|{type:'replay-complete';cutoff:number}|{type:'commentary';seq:number;commentary:string}|{type:'summary';summary:Summary}|{type:'chat';message:Chat}|{type:'leaderboard'}
-export function simulate(seq:number,seed:number,s:State):Outcome{
- let x=Math.imul(seq+seed,0x9e3779b9)
- x=Math.imul(x^(x>>>16),0x21f0aaad)
- x=Math.imul(x^(x>>>15),0x735a2d97)
- const roll=((x^(x>>>15))>>>0)%100
- return roll<4?'wide':roll<6?'no-ball':roll<14&&!s.freeHit?'wicket':roll<36?0:roll<65?1:roll<78?2:roll<80?3:roll<94?4:6
+export type Total = { runs: number; wickets: number; legalBalls: number }
+export type State = Total & {
+  cycle: number
+  innings: number
+  first: Total | null
+  on: number
+  off: number
+  ended: boolean
+  result: string | null
+  freeHit: boolean
+  overRuns: number
+  started: boolean
 }
-export function deliver(prior:State,outcome:Outcome,seq:number,timestamp:number,matchId='demo'):Ball{
- const s=next(prior),{cycle,innings}=s,n=over(s)
- const [striker,nonStriker]=[s.on,s.off].map(i=>lineups[innings-1][i])
- const bowler=lineups[2-innings][5+n]
- const extra=outcome==='wide'||outcome==='no-ball'?outcome:null
- const legal=!extra,wicket=outcome==='wicket',batRuns=typeof outcome==='number'?outcome:0
- if(wicket&&s.freeHit)throw Error('Invalid dismissal')
- const extras=Number(!legal),totalRuns=batRuns+extras
- const legalBalls=s.legalBalls+Number(legal),runs=s.runs+totalRuns,wickets=s.wickets+Number(wicket)
- const complete=legal&&legalBalls%6===0
- let {on,off}=s
- if(wicket&&wickets<10)on=wickets+1
- if(batRuns%2)[on,off]=[off,on]
- if(complete)[on,off]=[off,on]
- const ended=legalBalls===30||wickets===10||!!(s.first&&runs>s.first.runs)
- const result=ended&&s.first?(runs>s.first.runs?'Jaipur won by '+(10-wickets)+' wickets':runs===s.first.runs?'Match tied':'Mumbai won by '+(s.first.runs-runs)+' runs'):null
- const post:State={...s,runs,wickets,legalBalls,on,off,ended,result,freeHit:extra==='no-ball'||(!legal&&s.freeHit),overRuns:(s.started?s.overRuns:0)+totalRuns,started:!complete}
- const description=(wicket?striker+' bowled by '+bowler:extra?bowler+' concedes a '+extra:batRuns?striker+' adds '+batRuns+(batRuns===1?' run':' runs'):'No run for '+striker)+'. '+teams[innings-1]+' '+score(post)+'.'
- return {type:'ball',matchId,cycle,innings,seq,over:n,label:(n-1)+'.'+(s.legalBalls%6+1),timestamp,striker,nonStriker,bowler,battingTeam:teams[innings-1],bowlingTeam:teams[2-innings],batRuns,extra,extras,totalRuns,legal,wicket,dismissal:wicket?'bowled':null,score:post,description}
+export type Outcome = 0 | 1 | 2 | 3 | 4 | 6 | 'wide' | 'no-ball' | 'wicket'
+export type Ball = {
+  type: 'ball'
+  matchId: string
+  seq: number
+  cycle: number
+  innings: number
+  over: number
+  label: string
+  timestamp: number
+  striker: string
+  nonStriker: string
+  bowler: string
+  battingTeam: string
+  bowlingTeam: string
+  batRuns: number
+  extra: 'wide' | 'no-ball' | null
+  extras: number
+  totalRuns: number
+  legal: boolean
+  wicket: boolean
+  dismissal: 'bowled' | null
+  score: State
+  description: string
+  commentary?: string
 }
-export function rebuild(balls:Ball[]){
- return balls.reduce((s,b)=>deliver(s,b.extra??(b.wicket?'wicket':b.batRuns as Outcome),b.seq,b.timestamp).score,fresh(balls[0]?.cycle))
+export function fresh(cycle = 1, first: Total | null = null): State {
+  return {
+    cycle,
+    first,
+    innings: first ? 2 : 1,
+    runs: 0,
+    wickets: 0,
+    legalBalls: 0,
+    on: 0,
+    off: 1,
+    ended: false,
+    result: null,
+    freeHit: false,
+    overRuns: 0,
+    started: false,
+  }
 }
-export function batting(bs:Ball[],name:string){
- const faced=bs.filter(b=>b.striker===name&&b.extra!=='wide')
- return {name,balls:faced.length,runs:faced.reduce((r,b)=>r+b.batRuns,0),out:faced.some(b=>b.wicket),faced}
+export function next(s: State) {
+  if (!s.ended) return s
+  if (s.first) return fresh(s.cycle + 1)
+  const { runs, wickets, legalBalls } = s
+  return fresh(s.cycle, { runs, wickets, legalBalls })
+}
+export const overs = (n: number) => Math.floor(n / 6) + '.' + (n % 6)
+export const score = (s: Total) => s.runs + '/' + s.wickets
+export const rate = (s: Total) => (s.legalBalls ? (6 * s.runs) / s.legalBalls : 0)
+export const needed = (s: State) => (s.first ? Math.max(0, s.first.runs + 1 - s.runs) : 0)
+export const required = (s: State) =>
+  s.ended || s.legalBalls >= 30 ? 0 : (6 * needed(s)) / (30 - s.legalBalls)
+export const over = (s: State) => Math.floor(s.legalBalls / 6) + 1
+export function target(s: State) {
+  const t = next(s)
+  const n = over(t) + Number(t.started)
+  if (n === 6)
+    return t.innings === 1
+      ? { cycle: t.cycle, innings: 2, over: 1 }
+      : { cycle: t.cycle + 1, innings: 1, over: 1 }
+  return { cycle: t.cycle, innings: t.innings, over: n }
+}
+export type Target = NonNullable<ReturnType<typeof target>>
+export type Snapshot = State & {
+  id: string
+  seq: number
+  over: number
+  nextPrediction: Target | null
+  balls: Ball[]
+}
+export type Fan = { id: string; name: string; role: 'admin' | 'fan' }
+export type Chat = { id: string; userId: string; name: string; text: string; timestamp: number }
+export type PickRow = Target & {
+  bucket: Bucket
+  points: number | null
+  actual: Bucket | null
+  status: 'picked' | 'locked' | 'settled' | 'void'
+}
+export type Rank = { id: string; name: string; points: number; rank: number }
+export type Evidence = {
+  answer: string
+  asOfSeq: number
+  innings: number
+  cycle: number
+  ballIds: number[]
+  balls: Ball[]
+  source: string
+}
+export type Summary = {
+  innings: number
+  cycle: number
+  summary: string
+  highlights: { text: string; ballIds: number[] }[]
+  source: string
+}
+export type Event =
+  | Ball
+  | { type: 'replay-complete'; cutoff: number }
+  | { type: 'commentary'; seq: number; commentary: string }
+  | { type: 'summary'; summary: Summary }
+  | { type: 'chat'; message: Chat }
+  | { type: 'leaderboard' }
+export function simulate(seq: number, seed: number, s: State): Outcome {
+  let x = Math.imul(seq + seed, 0x9e3779b9)
+  x = Math.imul(x ^ (x >>> 16), 0x21f0aaad)
+  x = Math.imul(x ^ (x >>> 15), 0x735a2d97)
+  const roll = ((x ^ (x >>> 15)) >>> 0) % 100
+  return roll < 4
+    ? 'wide'
+    : roll < 6
+      ? 'no-ball'
+      : roll < 14 && !s.freeHit
+        ? 'wicket'
+        : roll < 36
+          ? 0
+          : roll < 65
+            ? 1
+            : roll < 78
+              ? 2
+              : roll < 80
+                ? 3
+                : roll < 94
+                  ? 4
+                  : 6
+}
+export function deliver(
+  prior: State,
+  outcome: Outcome,
+  seq: number,
+  timestamp: number,
+  matchId = 'demo',
+): Ball {
+  const s = next(prior),
+    { cycle, innings } = s,
+    n = over(s)
+  const [striker, nonStriker] = [s.on, s.off].map((i) => lineups[innings - 1][i])
+  const bowler = lineups[2 - innings][5 + n]
+  const extra = outcome === 'wide' || outcome === 'no-ball' ? outcome : null
+  const legal = !extra,
+    wicket = outcome === 'wicket',
+    batRuns = typeof outcome === 'number' ? outcome : 0
+  if (wicket && s.freeHit) throw Error('Invalid dismissal')
+  const extras = Number(!legal),
+    totalRuns = batRuns + extras
+  const legalBalls = s.legalBalls + Number(legal),
+    runs = s.runs + totalRuns,
+    wickets = s.wickets + Number(wicket)
+  const complete = legal && legalBalls % 6 === 0
+  let { on, off } = s
+  if (wicket && wickets < 10) on = wickets + 1
+  if (batRuns % 2) [on, off] = [off, on]
+  if (complete) [on, off] = [off, on]
+  const ended = legalBalls === 30 || wickets === 10 || !!(s.first && runs > s.first.runs)
+  const result =
+    ended && s.first
+      ? runs > s.first.runs
+        ? 'Jaipur won by ' + (10 - wickets) + ' wickets'
+        : runs === s.first.runs
+          ? 'Match tied'
+          : 'Mumbai won by ' + (s.first.runs - runs) + ' runs'
+      : null
+  const post: State = {
+    ...s,
+    runs,
+    wickets,
+    legalBalls,
+    on,
+    off,
+    ended,
+    result,
+    freeHit: extra === 'no-ball' || (!legal && s.freeHit),
+    overRuns: (s.started ? s.overRuns : 0) + totalRuns,
+    started: !complete,
+  }
+  const description =
+    (wicket
+      ? striker + ' bowled by ' + bowler
+      : extra
+        ? bowler + ' concedes a ' + extra
+        : batRuns
+          ? striker + ' adds ' + batRuns + (batRuns === 1 ? ' run' : ' runs')
+          : 'No run for ' + striker) +
+    '. ' +
+    teams[innings - 1] +
+    ' ' +
+    score(post) +
+    '.'
+  return {
+    type: 'ball',
+    matchId,
+    cycle,
+    innings,
+    seq,
+    over: n,
+    label: n - 1 + '.' + ((s.legalBalls % 6) + 1),
+    timestamp,
+    striker,
+    nonStriker,
+    bowler,
+    battingTeam: teams[innings - 1],
+    bowlingTeam: teams[2 - innings],
+    batRuns,
+    extra,
+    extras,
+    totalRuns,
+    legal,
+    wicket,
+    dismissal: wicket ? 'bowled' : null,
+    score: post,
+    description,
+  }
+}
+export function rebuild(balls: Ball[]) {
+  return balls.reduce(
+    (s, b) =>
+      deliver(s, b.extra ?? (b.wicket ? 'wicket' : (b.batRuns as Outcome)), b.seq, b.timestamp).score,
+    fresh(balls[0]?.cycle),
+  )
+}
+export function batting(bs: Ball[], name: string) {
+  const faced = bs.filter((b) => b.striker === name && b.extra !== 'wide')
+  return {
+    name,
+    balls: faced.length,
+    runs: faced.reduce((r, b) => r + b.batRuns, 0),
+    out: faced.some((b) => b.wicket),
+    faced,
+  }
 }

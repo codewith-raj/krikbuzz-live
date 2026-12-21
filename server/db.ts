@@ -1,35 +1,83 @@
 import 'dotenv/config'
 import pg from 'pg'
-import type {Ball,State,Event} from '../shared/cricket.ts'
-const url=process.env.NODE_ENV==='test'?process.env.TEST_DATABASE_URL:process.env.DATABASE_URL
-if(!url || (process.env.NODE_ENV==='test'&&(!new URL(url).pathname.endsWith('_test')||url===process.env.DATABASE_URL)))throw Error('Configure a dedicated database. Test database name must end with _test.')
-export const db=new pg.Pool({connectionString:url,max:20,connectionTimeoutMillis:5000})
-db.on('error',()=>console.error('Lost idle database connection'))
-export type Tx=pg.PoolClient
-export async function transaction<T>(work:(c:Tx)=>Promise<T>){
- const c=await db.connect()
- try{await c.query('BEGIN');const result=await work(c);await c.query('COMMIT');return result}
- catch(e){await c.query('ROLLBACK');throw e}
- finally{c.release()}
+import type { Ball, State, Event } from '../shared/cricket.ts'
+const url = process.env.NODE_ENV === 'test' ? process.env.TEST_DATABASE_URL : process.env.DATABASE_URL
+if (
+  !url ||
+  (process.env.NODE_ENV === 'test' &&
+    (!new URL(url).pathname.endsWith('_test') || url === process.env.DATABASE_URL))
+)
+  throw Error('Configure a dedicated database. Test database name must end with _test.')
+export const db = new pg.Pool({ connectionString: url, max: 20, connectionTimeoutMillis: 5000 })
+db.on('error', () => console.error('Lost idle database connection'))
+export type Tx = pg.PoolClient
+export async function transaction<T>(work: (c: Tx) => Promise<T>) {
+  const c = await db.connect()
+  try {
+    await c.query('BEGIN')
+    const result = await work(c)
+    await c.query('COMMIT')
+    return result
+  } catch (e) {
+    await c.query('ROLLBACK')
+    throw e
+  } finally {
+    c.release()
+  }
 }
-export class Problem extends Error{constructor(public status:number,message:string,public retry?:number){super(message)}}
-export async function state(id:string,c:Tx|pg.Pool=db,lock=false){
- const row=(await c.query<{seq:number;state:State;due:string}>('SELECT * FROM matches WHERE id=$1'+(lock?' FOR UPDATE':''),[id])).rows[0]
- if(!row)throw new Problem(404,'Match not found')
- return row
+export class Problem extends Error {
+  constructor(
+    public status: number,
+    message: string,
+    public retry?: number,
+  ) {
+    super(message)
+  }
 }
-export async function history(id:string,since:number,h:number,limit=256,cycle?:number){
- const {rows}=await db.query<{body:Ball;commentary:string|null}>('SELECT body,commentary FROM balls WHERE match_id=$1 AND seq>$2 AND seq<=$3 AND ($5::int IS NULL OR cycle=$5) ORDER BY seq LIMIT $4',[id,since,h,limit,cycle])
- return rows.map(r=>r.commentary?{...r.body,commentary:r.commentary}:r.body)
+export async function state(id: string, c: Tx | pg.Pool = db, lock = false) {
+  const row = (
+    await c.query<{ seq: number; state: State; due: string }>(
+      'SELECT * FROM matches WHERE id=$1' + (lock ? ' FOR UPDATE' : ''),
+      [id],
+    )
+  ).rows[0]
+  if (!row) throw new Problem(404, 'Match not found')
+  return row
 }
-export async function cycleBalls(id:string,cycle:number,h:number){
- const balls:Ball[]=[]
- for(;;){const page=await history(id,balls.at(-1)?.seq??0,h,256,cycle);balls.push(...page);if(page.length<256)return balls}
+export async function history(id: string, since: number, h: number, limit = 256, cycle?: number) {
+  const { rows } = await db.query<{ body: Ball; commentary: string | null }>(
+    'SELECT body,commentary FROM balls WHERE match_id=$1 AND seq>$2 AND seq<=$3 AND ($5::int IS NULL OR cycle=$5) ORDER BY seq LIMIT $4',
+    [id, since, h, limit, cycle],
+  )
+  return rows.map((r) => (r.commentary ? { ...r.body, commentary: r.commentary } : r.body))
 }
-export async function emit(c:Tx,id:string,event:Event){await c.query('INSERT INTO outbox(match_id,body) VALUES($1,$2)',[id,event])}
-export function loop(task:()=>Promise<unknown>,ms:number){
- let stopped=false,timer:NodeJS.Timeout|undefined
- async function run(){if(stopped)return;try{await task()}catch(e){if(!stopped)console.error("Background task failed:",e instanceof Error?e.name:"error")}finally{if(!stopped)timer=setTimeout(run,ms)}}
- void run()
- return ()=>{stopped=true;clearTimeout(timer)}
+export async function cycleBalls(id: string, cycle: number, h: number) {
+  const balls: Ball[] = []
+  for (;;) {
+    const page = await history(id, balls.at(-1)?.seq ?? 0, h, 256, cycle)
+    balls.push(...page)
+    if (page.length < 256) return balls
+  }
+}
+export async function emit(c: Tx, id: string, event: Event) {
+  await c.query('INSERT INTO outbox(match_id,body) VALUES($1,$2)', [id, event])
+}
+export function loop(task: () => Promise<unknown>, ms: number) {
+  let stopped = false,
+    timer: NodeJS.Timeout | undefined
+  async function run() {
+    if (stopped) return
+    try {
+      await task()
+    } catch (e) {
+      if (!stopped) console.error('Background task failed:', e instanceof Error ? e.name : 'error')
+    } finally {
+      if (!stopped) timer = setTimeout(run, ms)
+    }
+  }
+  void run()
+  return () => {
+    stopped = true
+    clearTimeout(timer)
+  }
 }

@@ -1,2 +1,2 @@
-import {worker} from './jobs.ts'
+import { worker } from './jobs.ts'
 worker()

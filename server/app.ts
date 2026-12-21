@@ -1,57 +1,120 @@
-import {routes} from './routes.ts'
-import {worker} from './jobs.ts'
-import {choose,type Choose} from './ai.ts'
+import { routes } from './routes.ts'
+import { worker } from './jobs.ts'
+import { choose, type Choose } from './ai.ts'
 import express from 'express'
-import {createServer} from 'node:http'
-import {once} from 'node:events'
-import {resolve} from 'node:path'
-import {ZodError} from 'zod'
-import {over,target} from '../shared/cricket.ts'
-import {db,state,history,cycleBalls,Problem,loop} from './db.ts'
-import {advance} from './game.ts'
-import {cursor,realtime} from './realtime.ts'
+import { createServer } from 'node:http'
+import { resolve } from 'node:path'
+import { ZodError } from 'zod'
+import { over, target } from '../shared/cricket.ts'
+import { db, state, history, cycleBalls, Problem, loop } from './db.ts'
+import { advance } from './game.ts'
+import { cursor, realtime } from './realtime.ts'
 
-export async function start(port=Number(process.env.PORT??3000),dev=false,auto=true,model:Choose=choose,afterCutoff?:(id:string,h:number)=>Promise<void>){
- const app=express(), server=createServer(app)
- app.disable('x-powered-by')
- if(process.env.TRUST_PROXY==='1')app.set('trust proxy',1)
- app.use('/api',(_req,res,next)=>{res.set('Cache-Control','no-store');next()})
- app.use(express.json({limit:'8kb'}))
- app.get('/api/health',(_,res)=>res.json({status:'ok'}))
- app.get('/api/time',(_,res)=>res.json({timestamp:Date.now()}))
- app.get('/api/matches',async(_,res)=>{
- const rows=(await db.query("SELECT * FROM matches ORDER BY (id='demo') DESC,id")).rows
- res.json({matches:await Promise.all(rows.map(async r=>({id:r.id,seq:r.seq,...r.state,over:Math.min(5,over(r.state)),nextPrediction:target(r.state),balls:await cycleBalls(r.id,r.state.cycle,r.seq)})))})
- })
- app.get('/api/matches/:id/balls',async(req,res)=>{
- const id=req.params.id,{seq:h}=await state(id)
- let since=cursor(req.query.since)
- res.type('json').write('{"balls":[')
- let first=true
- while(since<h&&!res.destroyed){
- const page=await history(id,since,h)
- if(!page.length)throw Error('History gap')
- const chunk=JSON.stringify(page).slice(1,-1)
- if(!res.write((first?'':',')+chunk))await Promise.race([once(res,'drain'),once(res,'close')])
- first=false;since=page.at(-1)!.seq
- }
- res.end(']}')
- })
- routes(app,model)
- app.use('/api',(_,res)=>res.status(404).json({error:'Unknown route'}))
- if(dev){const vite=await import('vite');app.use((await vite.createServer({server:{middlewareMode:true,hmr:false}})).middlewares)}
- else {app.use(express.static('dist'));app.get('/',(_,res)=>res.sendFile(resolve('dist/index.html')))}
- const errors:express.ErrorRequestHandler=(e,_req,res,_next)=>{
- if(res.headersSent){res.destroy();return}
- if(e instanceof Problem){if(e.retry)res.set('Retry-After',String(e.retry));res.status(e.status).json({error:e.message,retryAfter:e.retry});return}
- if(e instanceof ZodError||e.status===400||e.status===413){res.status(e.status??400).json({error:'Invalid request. Check your inputs.'});return}
- console.error('Request failed',e.code??e.name);res.status(500).json({error:'Server error. Please retry.'})
- }
- app.use(errors)
- const close=realtime(server,afterCutoff)
- await new Promise<void>(resolve=>server.listen(port,resolve))
- const stopWorker=process.env.WORKER==='external'?()=>{}:worker(model)
- const stop=auto?loop(()=>advance('demo'),95):()=>{}
- console.log('Krikbuzz listening',port)
- return async()=>{stop();stopWorker();close();server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()))}
+export async function start(
+  port = Number(process.env.PORT ?? 3000),
+  dev = false,
+  auto = true,
+  model: Choose = choose,
+  afterCutoff?: (id: string, h: number) => Promise<void>,
+) {
+  const app = express(),
+    server = createServer(app)
+  app.disable('x-powered-by')
+  app.use((_, res, next) => {
+    res.set('X-Content-Type-Options', 'nosniff')
+    res.set('Referrer-Policy', 'no-referrer')
+    if (!dev)
+      res.set(
+        'Content-Security-Policy',
+        "default-src 'self'; connect-src 'self' ws: wss:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; style-src 'self' 'unsafe-inline'",
+      )
+    next()
+  })
+  if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1)
+  app.use('/api', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store')
+    next()
+  })
+  app.use(express.json({ limit: '8kb' }))
+  app.get('/api/health', (_, res) => res.json({ status: 'ok' }))
+  app.get('/api/time', (_, res) => res.json({ timestamp: Date.now() }))
+  app.get('/api/matches', async (_, res) => {
+    const rows = (await db.query("SELECT * FROM matches ORDER BY (id='demo') DESC,id")).rows
+    res.json({
+      matches: await Promise.all(
+        rows.map(async (r) => ({
+          id: r.id,
+          seq: r.seq,
+          ...r.state,
+          over: Math.min(5, over(r.state)),
+          nextPrediction: target(r.state),
+          balls: await cycleBalls(r.id, r.state.cycle, r.seq),
+        })),
+      ),
+    })
+  })
+  app.get('/api/matches/:id/balls', async (req, res) => {
+    const id = req.params.id,
+      { seq: h } = await state(id)
+    let since = cursor(req.query.since)
+    res.type('json').write('{"balls":[')
+    let first = true
+    while (since < h && !res.destroyed) {
+      const page = await history(id, since, h)
+      if (!page.length) throw Error('History gap')
+      const chunk = JSON.stringify(page).slice(1, -1)
+      if (!res.write((first ? '' : ',') + chunk))
+        await new Promise<void>((resolve) => {
+          function done() {
+            res.off('drain', done)
+            res.off('close', done)
+            resolve()
+          }
+          res.once('drain', done)
+          res.once('close', done)
+        })
+      first = false
+      since = page.at(-1)!.seq
+    }
+    res.end(']}')
+  })
+  routes(app, model)
+  app.use('/api', (_, res) => res.status(404).json({ error: 'Unknown route' }))
+  if (dev) {
+    const vite = await import('vite')
+    app.use((await vite.createServer({ server: { middlewareMode: true, hmr: false } })).middlewares)
+  } else {
+    app.use(express.static('dist'))
+    app.get('/', (_, res) => res.sendFile(resolve('dist/index.html')))
+  }
+  const errors: express.ErrorRequestHandler = (e, _req, res, _next) => {
+    if (res.headersSent) {
+      res.destroy()
+      return
+    }
+    if (e instanceof Problem) {
+      if (e.retry) res.set('Retry-After', String(e.retry))
+      res.status(e.status).json({ error: e.message, retryAfter: e.retry })
+      return
+    }
+    if (e instanceof ZodError || e.status === 400 || e.status === 413) {
+      res.status(e.status ?? 400).json({ error: 'Invalid request. Check your inputs.' })
+      return
+    }
+    console.error('Request failed', e.code ?? e.name)
+    res.status(500).json({ error: 'Server error. Please retry.' })
+  }
+  app.use(errors)
+  const close = realtime(server, afterCutoff)
+  await new Promise<void>((resolve) => server.listen(port, resolve))
+  const stopWorker = process.env.WORKER === 'external' ? () => {} : worker(model)
+  const stop = auto ? loop(() => advance('demo'), 95) : () => {}
+  console.log('Krikbuzz listening', port)
+  return async () => {
+    stop()
+    stopWorker()
+    close()
+    server.closeAllConnections()
+    await new Promise<void>((r) => server.close(() => r()))
+  }
 }

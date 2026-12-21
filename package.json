@@ -16,7 +16,10 @@
     "test:realtime": "tsx tests/load.ts",
     "test:dual": "tsx tests/dual.ts",
     "test:e2e": "playwright test",
-    "test:provider": "tsx tests/provider.ts"
+    "test:provider": "tsx tests/provider.ts",
+    "vapid": "node --input-type=module -e \"import {generateVAPIDKeys} from 'web-push'; console.log(generateVAPIDKeys())\"",
+    "format": "prettier --write client server shared tests scripts/*.js *.ts *.js",
+    "test:push": "tsx tests/push.ts"
   },
   "keywords": [],
   "author": "",
@@ -51,7 +54,6 @@
     "@types/ws": "^8.18.2",
     "eslint": "^9.39.5",
     "prettier": "^3.10.3",
-    "sharp": "^0.35.6",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.76.0",
     "vite": "^7.3.8"

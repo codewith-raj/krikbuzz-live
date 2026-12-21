@@ -1,144 +1,299 @@
-import {useEffect,useRef,useState} from 'react'
-import {get,update} from 'idb-keyval'
-import {target,over,type Ball,type Event,type Snapshot,type Chat,type Summary,type Rank,type PickRow,type Fan} from '../shared/cricket.ts'
-export const path='/matches/demo'
-export type Session={user:Fan;token:string}
-export class Failure extends Error{constructor(message:string,public status:number,public retryAfter?:number){super(message)}}
-export async function request<T>(url:string,body?:unknown,session?:Session,method=body?'POST':'GET'):Promise<T>{
- const res=await fetch('/api'+url,{method,signal:AbortSignal.timeout(16000),headers:{...(session?{Authorization:'Bearer '+session.token}:{}),...(body?{'Content-Type':'application/json'}:{})},body:JSON.stringify(body)})
- const data=await res.json()
- if(!res.ok)throw new Failure(data.error,res.status,data.retryAfter)
- return data
+import { useEffect, useRef, useState } from 'react'
+import { get, update } from 'idb-keyval'
+import {
+  target,
+  over,
+  type Ball,
+  type Event,
+  type Snapshot,
+  type Chat,
+  type Summary,
+  type Rank,
+  type PickRow,
+  type Fan,
+} from '../shared/cricket.ts'
+export const path = '/matches/demo'
+export type Session = { user: Fan; token: string }
+export class Failure extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public retryAfter?: number,
+  ) {
+    super(message)
+  }
 }
-export const explain=(e:unknown)=>e instanceof Failure?e.message:'Connection failed. Please retry.'
-export function mergeChat(messages:Chat[],m:Chat){
- return [...messages.filter(x=>x.id!==m.id),m].sort((a,b)=>a.timestamp-b.timestamp).slice(-60)
+export async function request<T>(
+  url: string,
+  body?: unknown,
+  session?: Session,
+  method = body ? 'POST' : 'GET',
+): Promise<T> {
+  const res = await fetch('/api' + url, {
+    method,
+    signal: AbortSignal.timeout(16000),
+    headers: {
+      ...(session ? { Authorization: 'Bearer ' + session.token } : {}),
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+    },
+    body: JSON.stringify(body),
+  })
+  const data = await res.json()
+  if (!res.ok) throw new Failure(data.error, res.status, data.retryAfter)
+  return data
 }
-function apply(s:Snapshot,b:Ball):Snapshot{
- return {...b.score,id:s.id,seq:b.seq,over:Math.min(over(b.score),5),nextPrediction:target(b.score),balls:s.cycle===b.cycle?[...s.balls,b]:[b]}
+export const explain = (e: unknown) =>
+  e instanceof Failure ? e.message : 'Connection failed. Please retry.'
+export function mergeChat(messages: Chat[], m: Chat) {
+  return [...messages.filter((x) => x.id !== m.id), m]
+    .sort((a, b) => a.timestamp - b.timestamp)
+    .slice(-60)
 }
-export function useLive(session?:Session){
- const [snapshot,setSnapshot]=useState<Snapshot>()
- const [status,setStatus]=useState('Connecting')
- const [missed,setMissed]=useState<Ball[]>([])
- const [messages,setMessages]=useState<Chat[]>([])
- const [picks,setPicks]=useState<PickRow[]>([])
- const [leaders,setLeaders]=useState<Rank[]>([])
- const [summaries,setSummaries]=useState<Summary[]>([])
- const [syncError,setSyncError]=useState('')
- const [revision,refresh]=useState(0)
- const annotations=useRef<(bs:Ball[])=>void>(()=>{})
- const retry=useRef<(test?:boolean)=>void>(()=>{})
- useEffect(()=>{
- let data:Snapshot|undefined,ws:WebSocket|undefined,stopped=false,testing=false,tries=0,epoch=0,established=false
- let timer:number,watch:number
- const key='public:demo'
- function save(s:Snapshot){
- data=s;setSnapshot(s)
- void update<Snapshot>(key,old=>old&&old.seq>s.seq?old:s).catch(()=>setSyncError('Offline storage unavailable.'))
- }
- annotations.current=bs=>{
- if(!data||testing)return
- const lines=new Map(bs.filter(b=>b.commentary).map(b=>[b.seq,b.commentary]))
- if(lines.size)save({...data,balls:data.balls.map(b=>lines.has(b.seq)?{...b,commentary:lines.get(b.seq)}:b)})
- }
- function retryLater(){
- if(stopped||testing)return
- clearTimeout(timer);clearTimeout(watch)
- setStatus(navigator.onLine?'Reconnecting':'Offline')
- timer=window.setTimeout(connect,Math.min(10000,450*2**Math.min(tries++,5))*(0.75+Math.random()*.5))
- }
- function reset(){
- epoch++;ws?.close();clearTimeout(timer);clearTimeout(watch)
- }
- async function connect(){
- if(stopped||testing)return
- reset()
- const run=epoch
- if(!navigator.onLine){retryLater();return}
- try{
- if(!data){
- const snapshot=(await request<{matches:Snapshot[]}>('/matches')).matches.find(x=>x.id==='demo')!
- if(run!==epoch)return
- save(snapshot)
- }
- // Stage catch-up locally. If the socket dies before the cutoff, retry the whole gap from the saved cursor.
- let staged=data!
- const gap:Ball[]=[]
- let catching=true,queue=Promise.resolve()
- const socket=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/ws?matchId=demo&since='+data!.seq)
- ws=socket
- function arm(){clearTimeout(watch);watch=window.setTimeout(()=>socket.close(),11000)}
- arm()
- socket.onclose=()=>{if(run===epoch){epoch++;retryLater()}}
- socket.onmessage=e=>{
- if(run!==epoch)return
- arm()
- queue=queue.then(async()=>{
- if(run!==epoch||!data)return
- const item:Event=JSON.parse(e.data)
- if(item.type==='ball'){
- let working=catching?staged:data
- if(item.seq<=working.seq)return
- let batch=[item]
- if(item.seq!==working.seq+1)batch=(await request<{balls:Ball[]}>(path+'/balls?since='+working.seq)).balls.filter(b=>b.seq<=item.seq)
- if(run!==epoch)return
- for(const b of batch){
- if(b.seq!==working.seq+1)throw Error('Gap')
- working=apply(working,b)
- if(catching&&established)gap.push(b)
- }
- if(working.seq!==item.seq)throw Error('Missing ball')
- if(catching)staged=working
- else {save(working);if(item.score.ended||!item.score.started||item.label.endsWith('.1'))refresh(n=>n+1)}
- }else if(item.type==='replay-complete'){
- if(item.cutoff!==staged.seq)throw Error('Cutoff mismatch')
- catching=false;established=true;tries=0
- save(staged);setMissed(gap);setStatus('Live');refresh(n=>n+1)
- // Only merge annotations for already applied IDs. This request never advances the cursor.
- void request<{matches:Snapshot[]}>('/matches').then(res=>{
- if(run===epoch)annotations.current(res.matches.find(s=>s.id==='demo')?.balls??[])
- }).catch(()=>{})
- }else if(item.type==='commentary'){
- save({...data,balls:data.balls.map(b=>b.seq===item.seq?{...b,commentary:item.commentary}:b)})
- }else if(item.type==='chat')setMessages(ms=>mergeChat(ms,item.message))
- else refresh(n=>n+1)
- }).catch(()=>socket.close())
- }
- }catch{if(run===epoch)retryLater()}
- }
- function reconnect(test=false){
- reset();testing=test
- if(test){setStatus('Test offline');timer=window.setTimeout(()=>reconnect(),10000)}
- else {setStatus('Reconnecting');void connect()}
- }
- retry.current=reconnect
- const online=()=>{if(!testing)reconnect()}
- const offline=()=>{if(!testing){reset();retryLater()}}
- window.addEventListener('online',online);window.addEventListener('offline',offline)
- void get<Snapshot>(key).catch(()=>undefined).then(stored=>{
- if(stopped)return
- if(stored){data=stored;established=true;setSnapshot(stored)}
- void connect()
- })
- return ()=>{stopped=true;reset();window.removeEventListener('online',online);window.removeEventListener('offline',offline)}
- },[])
- useEffect(()=>{
- if(status!=='Live')return
- let cancelled=false
- async function sync(){
- try{
- const [chat,board,wrap,mine]=await Promise.all([
- request<{messages:Chat[]}>(path+'/chat'),request<{leaderboard:Rank[]}>(path+'/leaderboard'),request<{summaries:Summary[]}>(path+'/summaries'),
- session?request<{predictions:PickRow[]}>(path+'/predictions',undefined,session):Promise.resolve({predictions:[]})
- ])
- if(cancelled)return
- setMessages(old=>old.reduce(mergeChat,chat.messages));setLeaders(board.leaderboard);setSummaries(wrap.summaries);setPicks(mine.predictions);setSyncError('')
-
- }catch(e){if(!cancelled)setSyncError(explain(e))}
- }
- void sync()
- return ()=>{cancelled=true}
- },[status,revision,session])
- return {snapshot,status,missed,messages,picks:session?picks:[],leaders,summaries,syncError,setMessages,retry:retry.current,refresh:()=>refresh(n=>n+1),dismiss:()=>setMissed([])}
+function apply(s: Snapshot, b: Ball): Snapshot {
+  return {
+    ...b.score,
+    id: s.id,
+    seq: b.seq,
+    over: Math.min(over(b.score), 5),
+    nextPrediction: target(b.score),
+    balls: s.cycle === b.cycle ? [...s.balls, b] : [b],
+  }
+}
+export function useLive(session?: Session) {
+  const [snapshot, setSnapshot] = useState<Snapshot>()
+  const [status, setStatus] = useState('Connecting')
+  const [missed, setMissed] = useState<Ball[]>([])
+  const [messages, setMessages] = useState<Chat[]>([])
+  const [picks, setPicks] = useState<PickRow[]>([])
+  const [leaders, setLeaders] = useState<Rank[]>([])
+  const [summaries, setSummaries] = useState<Summary[]>([])
+  const [syncError, setSyncError] = useState('')
+  const [revision, refresh] = useState(0)
+  const annotations = useRef<(bs: Ball[]) => void>(() => {})
+  const retry = useRef<(test?: boolean) => void>(() => {})
+  useEffect(() => {
+    let data: Snapshot | undefined,
+      ws: WebSocket | undefined,
+      stopped = false,
+      testing = false,
+      tries = 0,
+      epoch = 0,
+      established = false
+    let timer: number, watch: number
+    const key = 'public:demo'
+    function save(s: Snapshot) {
+      data = s
+      setSnapshot(s)
+      void update<Snapshot>(key, (old) => (old && old.seq > s.seq ? old : s)).catch(() =>
+        setSyncError('Offline storage unavailable.'),
+      )
+    }
+    annotations.current = (bs) => {
+      if (!data || testing) return
+      const lines = new Map(bs.filter((b) => b.commentary).map((b) => [b.seq, b.commentary]))
+      if (lines.size)
+        save({
+          ...data,
+          balls: data.balls.map((b) => (lines.has(b.seq) ? { ...b, commentary: lines.get(b.seq) } : b)),
+        })
+    }
+    function retryLater() {
+      if (stopped || testing) return
+      clearTimeout(timer)
+      clearTimeout(watch)
+      setStatus(navigator.onLine ? 'Reconnecting' : 'Offline')
+      timer = window.setTimeout(
+        connect,
+        Math.min(10000, 450 * 2 ** Math.min(tries++, 5)) * (0.75 + Math.random() * 0.5),
+      )
+    }
+    function reset() {
+      epoch++
+      ws?.close()
+      clearTimeout(timer)
+      clearTimeout(watch)
+    }
+    async function connect() {
+      if (stopped || testing) return
+      reset()
+      const run = epoch
+      if (!navigator.onLine) {
+        retryLater()
+        return
+      }
+      try {
+        if (!data) {
+          const snapshot = (await request<{ matches: Snapshot[] }>('/matches')).matches.find(
+            (x) => x.id === 'demo',
+          )!
+          if (run !== epoch) return
+          save(snapshot)
+        }
+        // Stage catch-up locally. If the socket dies before the cutoff, retry the whole gap from the saved cursor.
+        let staged = data!
+        const gap: Ball[] = []
+        let catching = true,
+          queue = Promise.resolve()
+        const socket = new WebSocket(
+          (location.protocol === 'https:' ? 'wss:' : 'ws:') +
+            '//' +
+            location.host +
+            '/ws?matchId=demo&since=' +
+            data!.seq,
+        )
+        ws = socket
+        function arm() {
+          clearTimeout(watch)
+          watch = window.setTimeout(() => socket.close(), 11000)
+        }
+        arm()
+        socket.onclose = () => {
+          if (run === epoch) {
+            epoch++
+            retryLater()
+          }
+        }
+        socket.onmessage = (e) => {
+          if (run !== epoch) return
+          arm()
+          queue = queue
+            .then(async () => {
+              if (run !== epoch || !data) return
+              const item: Event = JSON.parse(e.data)
+              if (item.type === 'ball') {
+                let working = catching ? staged : data
+                if (item.seq <= working.seq) return
+                let batch = [item]
+                if (item.seq !== working.seq + 1)
+                  batch = (
+                    await request<{ balls: Ball[] }>(path + '/balls?since=' + working.seq)
+                  ).balls.filter((b) => b.seq <= item.seq)
+                if (run !== epoch) return
+                for (const b of batch) {
+                  if (b.seq !== working.seq + 1) throw Error('Gap')
+                  working = apply(working, b)
+                  if (catching && established) gap.push(b)
+                }
+                if (working.seq !== item.seq) throw Error('Missing ball')
+                if (catching) staged = working
+                else {
+                  save(working)
+                  if (item.score.ended || !item.score.started || item.label.endsWith('.1'))
+                    refresh((n) => n + 1)
+                }
+              } else if (item.type === 'replay-complete') {
+                if (item.cutoff !== staged.seq) throw Error('Cutoff mismatch')
+                catching = false
+                established = true
+                tries = 0
+                save(staged)
+                setMissed(gap)
+                setStatus('Live')
+                refresh((n) => n + 1)
+                // Only merge annotations for already applied IDs. This request never advances the cursor.
+                void request<{ matches: Snapshot[] }>('/matches')
+                  .then((res) => {
+                    if (run === epoch)
+                      annotations.current(res.matches.find((s) => s.id === 'demo')?.balls ?? [])
+                  })
+                  .catch(() => {})
+              } else if (item.type === 'commentary') {
+                save({
+                  ...data,
+                  balls: data.balls.map((b) =>
+                    b.seq === item.seq ? { ...b, commentary: item.commentary } : b,
+                  ),
+                })
+              } else if (item.type === 'chat') setMessages((ms) => mergeChat(ms, item.message))
+              else refresh((n) => n + 1)
+            })
+            .catch(() => socket.close())
+        }
+      } catch {
+        if (run === epoch) retryLater()
+      }
+    }
+    function reconnect(test = false) {
+      reset()
+      testing = test
+      if (test) {
+        setStatus('Test offline')
+        timer = window.setTimeout(() => reconnect(), 10000)
+      } else {
+        setStatus('Reconnecting')
+        void connect()
+      }
+    }
+    retry.current = reconnect
+    const online = () => {
+      if (!testing) reconnect()
+    }
+    const offline = () => {
+      if (!testing) {
+        reset()
+        retryLater()
+      }
+    }
+    window.addEventListener('online', online)
+    window.addEventListener('offline', offline)
+    void get<Snapshot>(key)
+      .catch(() => undefined)
+      .then((stored) => {
+        if (stopped) return
+        if (stored) {
+          data = stored
+          established = true
+          setSnapshot(stored)
+        }
+        void connect()
+      })
+    return () => {
+      stopped = true
+      reset()
+      window.removeEventListener('online', online)
+      window.removeEventListener('offline', offline)
+    }
+  }, [])
+  useEffect(() => {
+    if (status !== 'Live') return
+    let cancelled = false
+    async function sync() {
+      try {
+        const [chat, board, wrap, mine] = await Promise.all([
+          request<{ messages: Chat[] }>(path + '/chat'),
+          request<{ leaderboard: Rank[] }>(path + '/leaderboard'),
+          request<{ summaries: Summary[] }>(path + '/summaries'),
+          session
+            ? request<{ predictions: PickRow[] }>(path + '/predictions', undefined, session)
+            : Promise.resolve({ predictions: [] }),
+        ])
+        if (cancelled) return
+        setMessages((old) => old.reduce(mergeChat, chat.messages))
+        setLeaders(board.leaderboard)
+        setSummaries(wrap.summaries)
+        setPicks(mine.predictions)
+        setSyncError('')
+      } catch (e) {
+        if (!cancelled) setSyncError(explain(e))
+      }
+    }
+    void sync()
+    return () => {
+      cancelled = true
+    }
+  }, [status, revision, session])
+  return {
+    snapshot,
+    status,
+    missed,
+    messages,
+    picks: session ? picks : [],
+    leaders,
+    summaries,
+    syncError,
+    setMessages,
+    retry: retry.current,
+    refresh: () => refresh((n) => n + 1),
+    dismiss: () => setMissed([]),
+  }
 }
