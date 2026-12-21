@@ -1,3 +1,4 @@
+import { Predictions } from './Predictions.tsx'
 import { FanChat } from './FanChat.tsx'
 import type { ChatAction, Reaction, FanActivity } from '../shared/fans.ts'
 import { Home, useLeague } from './Home.tsx'
@@ -19,7 +20,6 @@ import {
   type Session,
 } from './live.ts'
 import {
-  buckets,
   overLimit,
   overs,
   score,
@@ -37,6 +37,7 @@ import './league.css'
 import './home.css'
 import './scorecard.css'
 import './fan-chat.css'
+import './predictions.css'
 import { Card } from './Scorecard.tsx'
 
 if ('serviceWorker' in navigator && import.meta.env.PROD)
@@ -53,9 +54,6 @@ const names = {
 type Sheet = keyof typeof names
 type Pick = Target & { bucket: Bucket }
 type Intent = ChatAction | { action: 'pick'; pick: Pick } | { action: 'push' }
-function same(a?: Target | null, b?: Target | null) {
-  return a && b && a.cycle === b.cycle && a.innings === b.innings && a.over === b.over
-}
 function App() {
   const [session, login] = useState<Session | undefined>(
     () => JSON.parse(sessionStorage.getItem('fan') ?? 'null') ?? undefined,
@@ -116,10 +114,6 @@ function App() {
     intent = useRef<Intent | null>(null),
     connected = useRef(online)
   connected.current = online
-  const target = s?.nextPrediction,
-    chosen = same(selection, target) ? selection : undefined,
-    saved = picks.find((p) => same(p, target))
-  const rank = leaders.find((r) => r.id === session?.user.id)
   useEffect(() => {
     const scroll = () => read((document.querySelector('.feed')?.getBoundingClientRect().top ?? 1) < 0)
     scroll()
@@ -188,7 +182,7 @@ function App() {
         'Match ' +
           (balls[0]?.score.bpl ?? v.cycle) +
           ' · ' +
-          teamsFor(s && gameForCycle(s, v.cycle))[v.innings - 1],
+          teamsFor(s && gameForCycle(s, v.cycle), s?.playoffs)[v.innings - 1],
       )
     } catch {
       warn('Connect to view archived deliveries.')
@@ -208,6 +202,7 @@ function App() {
     try {
       if (i.action === 'pick') {
         await request(path + '/predictions', i.pick, account)
+        live.recordPick(account.user.id, { ...i.pick, points: null, actual: null, status: 'picked' })
         live.refresh()
         pick(undefined)
       } else if (i.action === 'badge') {
@@ -326,7 +321,7 @@ function App() {
       return
     }
     const section = document.getElementById(id)
-    section?.scrollIntoView({ block: 'center' })
+    section?.scrollIntoView({ block: id === 'pick' ? 'start' : 'center' })
     section?.querySelector<HTMLElement>('input,button:not(:disabled)')?.focus({ preventScroll: true })
   }
   if (!s)
@@ -344,9 +339,7 @@ function App() {
         </button>
       </main>
     )
-  const latest = s.balls.at(-1),
-    mine = picks.find((p) => p.status !== 'picked'),
-    active = target && !saved && online && !busy
+  const latest = s.balls.at(-1)
   const error = notice && <p role="alert">{notice}</p>
   const preview = (
     <button className="preview" aria-label="Connection details" onClick={() => show('about')}>
@@ -369,6 +362,9 @@ function App() {
               Match centre
             </button>
             <button onClick={() => show('card')}>Scorecard</button>
+            <button className="predict-nav" onClick={() => go('pick')}>
+              Predict
+            </button>
             <button onClick={() => leaderboard()}>Leaderboard</button>
             <button onClick={() => show('chat')}>Fan chat</button>
           </nav>
@@ -389,7 +385,7 @@ function App() {
       <main className="page">
         <span className="sr" aria-live="polite" aria-atomic="true">
           {latest &&
-            teamsFor(s.bpl)[s.innings - 1] +
+            teamsFor(s.bpl, s.playoffs)[s.innings - 1] +
               ' ' +
               score(s) +
               ' · ' +
@@ -400,7 +396,8 @@ function App() {
         {reading && (
           <div className="ticker">
             <button onClick={() => go('top')}>
-              {teamsFor(s.bpl)[s.innings - 1]} · {score(s)} ({overs(s.legalBalls)}) · {status} ↑
+              {teamsFor(s.bpl, s.playoffs)[s.innings - 1]} · {score(s)} ({overs(s.legalBalls)}) ·{' '}
+              {status} ↑
             </button>
           </div>
         )}
@@ -445,64 +442,24 @@ function App() {
             dismiss={live.dismiss}
           />
         </Home>
+        <Predictions
+          s={s}
+          online={online}
+          busy={busy}
+          picks={picks}
+          selection={selection}
+          select={(v) => {
+            pick(v)
+            warn('')
+          }}
+          submit={(v) => void act({ action: 'pick', pick: v })}
+          loggedIn={!!session}
+          board={() => leaderboard('fans')}
+          login={() => show('auth')}
+          error={!sheet ? notice : ''}
+        />
         <div className="layout">
           <Feed s={s} reading={reading} />
-          <section id="pick" className="panel predict">
-            <div className="between">
-              <h3>{target ? 'Predict over ' + target.over : 'Final over'}</h3>
-              <span className="tag">
-                {!online ? 'PAUSED' : saved ? 'PICKED' : target ? 'OPEN' : 'LOCKED'}
-              </span>
-            </div>
-            <p>
-              {target
-                ? (target.cycle > s.cycle ? 'Next match · ' : '') +
-                  'How many runs will ' +
-                  teamsFor(gameForCycle(s, target.cycle))[target.innings - 1].split(' ')[0] +
-                  ' score?'
-                : 'Picks reopen in the next match.'}
-            </p>
-            <div className="picks" aria-label="Choose a runs bucket">
-              {buckets.map((bucket) => (
-                <button
-                  key={bucket}
-                  disabled={!active}
-                  aria-pressed={(saved ?? chosen)?.bucket === bucket}
-                  onClick={() => {
-                    if (target) pick({ ...target, bucket })
-                    warn('')
-                  }}
-                >
-                  {bucket.replace('-', '–')}
-                </button>
-              ))}
-            </div>
-            <div className="between panelFoot">
-              <span>{saved ? 'Your pick · ' + saved.bucket : 'Exact +10 · Adjacent +3'}</span>
-              <button className="textbtn" onClick={() => leaderboard('fans')}>
-                Leaderboard <Icon name="next" />
-              </button>
-            </div>
-            {chosen && !saved && (
-              <button
-                className="action full"
-                disabled={!active}
-                onClick={() => act({ action: 'pick', pick: chosen })}
-              >
-                Confirm pick <Icon name="next" />
-              </button>
-            )}
-            {mine && (
-              <p className="result">
-                Match {gameForCycle(s, mine.cycle) ?? mine.cycle} ·{' '}
-                {teamsFor(gameForCycle(s, mine.cycle))[mine.innings - 1].split(' ')[0]} over {mine.over}{' '}
-                · {mine.bucket} {mine.status}
-                {mine.actual && ' · ' + mine.actual + ' runs · +' + mine.points + ' pts'}
-                {rank && ' · #' + rank.rank}
-              </p>
-            )}
-            {!sheet && error}
-          </section>
           <Ask
             matchNumber={(cycle) => gameForCycle(s, cycle) ?? cycle}
             online={online}
@@ -588,7 +545,8 @@ function App() {
               <p className="note">{timeline.info}</p>
               <Timeline balls={timeline.balls} />
               <small>
-                {status} · {teamsFor(s.bpl)[s.innings - 1]} {score(s)} ({overs(s.legalBalls)})
+                {status} · {teamsFor(s.bpl, s.playoffs)[s.innings - 1]} {score(s)} (
+                {overs(s.legalBalls)})
               </small>
             </>
           )}
@@ -726,12 +684,12 @@ function App() {
               ))}
               {!!picks.length && (
                 <>
-                  <h3>Your predictions this season</h3>
-                  {picks.map((p) => (
+                  <h3>Recent season predictions</h3>
+                  {picks.slice(0, 20).map((p) => (
                     <div className="evidence between" key={p.cycle + '-' + p.innings + '-' + p.over}>
                       <span>
                         #{gameForCycle(s, p.cycle) ?? p.cycle} ·{' '}
-                        {teamsFor(gameForCycle(s, p.cycle))[p.innings - 1]} · Over {p.over}
+                        {teamsFor(gameForCycle(s, p.cycle), s.playoffs)[p.innings - 1]} · Over {p.over}
                         <br />
                         {p.bucket} · {p.status} {p.actual && '· ' + p.actual + ' runs'}
                       </span>

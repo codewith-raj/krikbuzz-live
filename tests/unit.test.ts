@@ -1,6 +1,8 @@
 import { figures } from '../shared/figures.ts'
 import {
   fixtures,
+  bracket,
+  leagueGames,
   fixture,
   standings,
   nrrBalls,
@@ -123,7 +125,7 @@ test('T20 limits, rotation, final over extras, complete match replay and histori
           assert.equal(b.innings, innings)
           assert.equal(s.ended, i === limit && b.legal)
           assert.ok(b.bowler)
-          if (i === 30 && t20) assert.equal(target(s).over, 6)
+          if (i === 30 && t20) assert.equal(target(s)?.over, 6)
           if (!b.legal) assert.equal(ballsLeft(s), 1)
         }
       }
@@ -215,4 +217,26 @@ test('Player totals follow batting and bowling sides and count both innings only
   assert.equal(board.takers[0].bowled, 6)
   assert.equal(board.takers[0].conceded, 22)
   assert.equal(board.scorers[1].faced, 4)
+})
+
+test('Playoff ties use the higher seed and the semifinal loser has a second route to the final', () => {
+  const table = standings([])
+  const results = [
+    { game: leagueGames, first: 1, second: 2 },
+    { game: 57, first: 90, second: 120 },
+    { game: 58, first: 110, second: 110 },
+    { game: 59, first: 100, second: 99 },
+    { game: 60, first: 110, second: 110 },
+  ]
+  assert.ok(bracket(table, []).every((slot) => !slot.sides))
+  const [semi, quarter, qualifier, final] = bracket(table, results)
+  assert.equal(semi.winner, 1)
+  assert.equal(quarter.winner, 2)
+  assert.deepEqual(qualifier.sides, [0, 2])
+  assert.deepEqual(final.sides, [1, 0])
+  assert.equal(final.winner, 0)
+  assert.equal(
+    target({ ...fresh(60, { runs: 91, legalBalls: 120, wickets: 5 }), started: true, legalBalls: 115 }),
+    null,
+  )
 })

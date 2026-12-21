@@ -75,8 +75,8 @@ export function Card({
   const innings = first ? 1 : s.innings
   const active = innings === s.innings && !s.ended
   const total = innings === s.innings ? s : s.first!
-  const teams = teamsFor(s.bpl)
-  const xi = squadsFor(s.bpl, s.roster ?? 1)
+  const teams = teamsFor(s.bpl, s.playoffs)
+  const xi = squadsFor(s.bpl, s.roster ?? 1, s.playoffs)
   const batting = xi[innings - 1],
     fielding = xi[2 - innings]
   const bs = s.balls.filter((b) => b.innings === innings)
@@ -313,7 +313,7 @@ export function Card({
           <details key={v.cycle + '-' + v.innings}>
             <summary>
               Match {gameForCycle(s, v.cycle) ?? v.cycle} ·{' '}
-              {teamsFor(gameForCycle(s, v.cycle))[v.innings - 1]} · {v.source}
+              {teamsFor(gameForCycle(s, v.cycle), s.playoffs)[v.innings - 1]} · {v.source}
             </summary>
             <p>{v.summary}</p>
             {v.highlights.map((h) => (

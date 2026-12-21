@@ -4,6 +4,8 @@ import {
   combinePlayers,
   economy,
   fixture,
+  leagueGames,
+  stage,
   matchPlayers,
   playerLeaders,
   strikeRate,
@@ -60,7 +62,9 @@ function Points({ league, initial }: { league: League; initial?: number }) {
     return (
       <div key={row.code}>
         <button
-          className={'bpl-row' + (i === 0 && league.completed ? ' top-club' : '')}
+          className={
+            'bpl-row' + (i === 3 ? ' cutoff' : '') + (i === 0 && league.completed ? ' top-club' : '')
+          }
           aria-expanded={team === row.id}
           onClick={() => select(team === row.id ? undefined : row.id)}
         >
@@ -112,7 +116,7 @@ function Points({ league, initial }: { league: League; initial?: number }) {
     <div className="rank-block">
       <div className="rank-title">
         <h3>Points table</h3>
-        <span>{clubs.length} teams</span>
+        <span>Top 4 advance</span>
       </div>
       <div className="bpl-head">
         <span>#</span>
@@ -136,7 +140,7 @@ function Points({ league, initial }: { league: League; initial?: number }) {
         <summary>Points and net run rate</summary>
         <p>
           2 points for a win, 1 for a tie. Level teams are ranked by net run rate, wins, then
-          registration order.
+          registration order. Each team plays 14 matches. Only league matches count towards the table.
         </p>
         <p>
           NRR is runs per over scored minus runs per over conceded across completed matches. All-out
@@ -243,10 +247,11 @@ export function LeagueBoard({
   children: ReactNode
 }) {
   const game = snapshot.bpl ?? 1
+  const champion = league?.playoffs.at(-1)?.winner
   const [view, setView] = useState(initial === 'fans' ? 'Fan rankings' : 'Points table')
   const [bowlFirst, setBowlFirst] = useState(false)
-  const sides = fixture(game).map((id) => clubs[id])
-  const next = fixture(game + 1).map((id) => clubs[id])
+  const sides = fixture(game, snapshot.playoffs).map((id) => clubs[id])
+  const next = game < leagueGames ? fixture(game + 1).map((id) => clubs[id]) : undefined
   const live = league && game > league.completed ? matchPlayers(game, snapshot.balls) : []
   const { scorers, takers } = playerLeaders(combinePlayers([league?.players ?? [], live]))
   function change(tab: string, bowling = false) {
@@ -310,20 +315,75 @@ export function LeagueBoard({
           ) : null}
           {view === 'Matches' ? (
             <div className="rank-block rank-matches">
-              <h3>Up next · Match {game + 1}</h3>
-              <div className="bpl-match">
-                <Crest name={next[0].name} />
-                <b>{next[0].name}</b>
-                <small>vs</small>
-                <b>{next[1].name}</b>
-                <Crest name={next[1].name} />
-              </div>
+              {next && (
+                <>
+                  <h3>Up next · Match {game + 1}</h3>
+                  <div className="bpl-match">
+                    <Crest name={next[0].name} />
+                    <b>{next[0].name}</b>
+                    <small>vs</small>
+                    <b>{next[1].name}</b>
+                    <Crest name={next[1].name} />
+                  </div>
+                </>
+              )}
+              <h3>Road to the final</h3>
+              <p className="rank-key">
+                56 league matches · Two games against each opponent. The top four qualify. The higher
+                seed advances in a drawn playoff.
+              </p>
+              <ol className="knockouts">
+                {league?.playoffs.map((slot) => (
+                  <li key={slot.game} className={slot.game === game && !slot.result ? 'round-now' : ''}>
+                    <div className="between">
+                      <strong>{stage(slot.game)}</strong>
+                      <small>
+                        {slot.winner != null
+                          ? clubs[slot.winner].code + ' won'
+                          : slot.game === game
+                            ? 'Current'
+                            : 'M' + slot.game}
+                      </small>
+                    </div>
+                    {slot.labels.map((label, i) => {
+                      const side = slot.sides?.[i]
+                      return (
+                        <div className="round-side" key={label}>
+                          {side != null ? (
+                            <>
+                              <Crest name={clubs[side].name} />
+                              <b>{clubs[side].code}</b>
+                              {slot.result && <span>{i ? slot.result.second : slot.result.first}</span>}
+                            </>
+                          ) : (
+                            label
+                          )}
+                        </div>
+                      )
+                    })}
+                    <small>
+                      {
+                        ['Winner to final', 'Winner to qualifier', 'Winner to final', 'BPL title'][
+                          slot.game - leagueGames - 1
+                        ]
+                      }
+                    </small>
+                  </li>
+                ))}
+              </ol>
+              {champion != null && (
+                <div className="champion">
+                  <Crest name={clubs[champion].name} />
+                  {clubs[champion].name} · BPL champions
+                </div>
+              )}
               <h3>Recent results</h3>
               {league && !league.recent.length && (
                 <p className="note">The first result will appear when Match 1 ends.</p>
               )}
               {league?.recent.map(({ game, first, second }) => {
-                const [a, b] = fixture(game).map((id) => clubs[id])
+                const slot = league.playoffs[game - leagueGames - 1]
+                const [a, b] = (slot?.sides ?? fixture(game)).map((id) => clubs[id])
                 return (
                   <div className="bpl-match" key={game}>
                     <Crest name={a.name} />
@@ -333,7 +393,11 @@ export function LeagueBoard({
                     <small>
                       Match {game}
                       <br />
-                      {first === second ? 'Tie' : (first > second ? a : b).code + ' won'}
+                      {first === second
+                        ? slot?.winner != null
+                          ? clubs[slot.winner].code + ' on seed'
+                          : 'Tie'
+                        : (first > second ? a : b).code + ' won'}
                     </small>
                     <b>
                       {second} {b.code}

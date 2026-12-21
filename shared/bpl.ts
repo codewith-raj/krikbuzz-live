@@ -18,7 +18,15 @@ for (let round = 0; round < 7; round++) {
   }
   order.splice(1, 0, order.pop()!)
 }
-export function fixture(game: number) {
+export const leagueGames = fixtures.length * 2
+export const stages = ['Semifinal', 'Quarterfinal', 'Qualifier', 'Final']
+export const finalGame = leagueGames + stages.length
+export function stage(game: number) {
+  return stages[game - leagueGames - 1] ?? 'League'
+}
+export function fixture(game: number, playoffs?: number[][]) {
+  const pairInBracket = playoffs?.[game - leagueGames - 1]
+  if (pairInBracket) return pairInBracket
   const pair = fixtures[(game - 1) % fixtures.length]
   return Math.floor((game - 1) / fixtures.length) % 2 ? [...pair].reverse() : pair
 }
@@ -36,7 +44,7 @@ export type PlayerStats = {
 }
 
 export function matchPlayers(game: number, balls: Ball[]) {
-  const sides = fixture(game)
+  const sides = fixture(game, balls[0]?.score.playoffs)
   const stats = new Map<string, PlayerStats>()
   function player(name: string, team: number) {
     const p = stats.get(name) ?? { name, team, runs: 0, faced: 0, wickets: 0, bowled: 0, conceded: 0 }
@@ -135,7 +143,46 @@ export function standings(results: RankedResult[]) {
     (a, b) => b.points - a.points || (b.nrr ?? 0) - (a.nrr ?? 0) || b.wins - a.wins || a.id - b.id,
   )
 }
+export type Playoff = {
+  game: number
+  labels: [string, string]
+  sides?: number[]
+  winner?: number
+  result?: GameResult
+}
+
+// Seeds are frozen once the last return fixture is complete. The top two get a second chance.
+export function bracket(table: ReturnType<typeof standings>, results: GameResult[]): Playoff[] {
+  const seeds = table.slice(0, 4).map((row) => row.id)
+  const qualified = results.some((r) => r.game === leagueGames)
+  function slot(index: number, labels: [string, string], a?: number, b?: number): Playoff {
+    const game = leagueGames + 1 + index
+    if (!qualified || a == null || b == null) return { game, labels }
+    const result = results.find((r) => r.game === game)
+    const winner = !result
+      ? undefined
+      : result.first === result.second
+        ? seeds.indexOf(a) < seeds.indexOf(b)
+          ? a
+          : b
+        : result.first > result.second
+          ? a
+          : b
+    return { game, labels, sides: [a, b], result, winner }
+  }
+  const semi = slot(0, ['1st', '2nd'], seeds[0], seeds[1])
+  const quarter = slot(1, ['3rd', '4th'], seeds[2], seeds[3])
+  const loser = semi.winner == null ? undefined : semi.sides!.find((id) => id !== semi.winner)
+  const qualifier = slot(2, ['Semifinal loser', 'Quarterfinal winner'], loser, quarter.winner)
+  return [
+    semi,
+    quarter,
+    qualifier,
+    slot(3, ['Semifinal winner', 'Qualifier winner'], semi.winner, qualifier.winner),
+  ]
+}
 export type League = {
+  playoffs: Playoff[]
   startCycle: number
   completed: number
   table: ReturnType<typeof standings>

@@ -266,6 +266,12 @@ try {
   const history = (await api(root + '/predictions', 200, undefined, token)).predictions
   assert.equal(history[0].status, 'void')
   assert.equal(history[1].points, 10)
+  const seasonPath = root + '/predictions?season=current'
+  await api(seasonPath, 401)
+  const seasonPicks = (await api(seasonPath, 200, undefined, token)).predictions
+  assert.equal(seasonPicks[0].runs, null)
+  assert.equal(seasonPicks[1].runs, (await state('demo')).state.runs)
+  assert.equal(seasonPicks.at(-1).runs, 8)
   const future = (await api('/matches')).matches[0].nextPrediction
   assert.deepEqual(future, { cycle: 2, innings: 1, over: 1 })
   await api(root + '/predictions', 409, { ...pick, cycle: 1 }, token)
@@ -369,6 +375,7 @@ try {
   assert.deepEqual(clean.players, [])
   assert.deepEqual(clean.recent, [])
   assert.equal(clean.startCycle, reset.startCycle)
+  assert.deepEqual((await api(seasonPath, 200, undefined, token)).predictions, [])
   assert.equal((await api(root + '/predictions', 200, undefined, token)).predictions[0].status, 'void')
   assert.equal((await api(root + '/balls?since=' + cursor)).balls.length, 1)
   await verify()

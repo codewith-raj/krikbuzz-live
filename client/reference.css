@@ -479,17 +479,6 @@ h3 {
   width: 16px;
   height: 16px;
 }
-.panelFoot {
-  min-height: 41px;
-  gap: 4px;
-}
-.panelFoot span {
-  font-size: 12px;
-  color: var(--muted);
-}
-#confirm {
-  font-size: 13px;
-}
 .askhead {
   gap: 8px;
 }
@@ -901,9 +890,6 @@ dialog .action {
   }
   .layout > * {
     width: 100%;
-  }
-  .predict {
-    order: 1;
   }
   .feed {
     order: 2;

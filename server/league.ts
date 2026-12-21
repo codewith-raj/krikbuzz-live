@@ -1,4 +1,6 @@
 import {
+  bracket,
+  leagueGames,
   combinePlayers,
   matchPlayers,
   nrrBalls,
@@ -37,9 +39,9 @@ export async function finishMatch(c: Tx, b: Ball) {
 }
 
 type Result = GameResult & { cycle: number; stats: MatchStats | null }
-export async function league(): Promise<League> {
+export async function league(c: Tx | typeof db = db): Promise<League> {
   // Public match numbers restart at one. Storage cycles and replay cursors never rewind.
-  const { rows } = await db.query<Result & { start_cycle: number }>(`
+  const { rows } = await c.query<Result & { start_cycle: number }>(`
     WITH season AS (
       SELECT (state->>'cycle')::int - coalesce((state->>'bpl')::int,0) + 1 AS start_cycle
       FROM matches WHERE id='demo'
@@ -51,21 +53,23 @@ export async function league(): Promise<League> {
   const missing = finished.filter((r) => !r.stats).map((r) => r.cycle)
   // A rollout can briefly include results written by the preceding simulator.
   if (missing.length) {
-    const legacy = await db.query<{ body: Ball }>(
+    const legacy = await c.query<{ body: Ball }>(
       "SELECT body FROM balls WHERE match_id='demo' AND cycle=ANY($1::int[]) ORDER BY seq",
       [missing],
     )
     const groups = Object.groupBy(legacy.rows, (r) => r.body.cycle)
     for (const r of finished) if (!r.stats) r.stats = summary(groups[r.cycle]!.map((item) => item.body))
   }
+  const table = standings(
+    finished.filter((r) => r.game <= leagueGames).map((r) => ({ ...r, ...r.stats! })),
+  )
+  const results = finished.map(({ game, first, second }) => ({ game, first, second }))
   return {
+    table,
+    playoffs: bracket(table, results),
     startCycle,
     completed: finished.length,
-    table: standings(finished.map((r) => ({ ...r, ...r.stats! }))),
-    recent: finished
-      .slice(-4)
-      .reverse()
-      .map(({ game, first, second }) => ({ game, first, second })),
+    recent: results.slice(-4).reverse(),
     players: combinePlayers(finished.map((r) => r.stats!.players)),
   }
 }

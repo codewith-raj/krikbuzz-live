@@ -1,5 +1,5 @@
 import type { Reaction } from './fans.ts'
-import { clubs, fixture } from './bpl.ts'
+import { clubs, fixture, leagueGames } from './bpl.ts'
 const legacyTeams = ['Mumbai Tide', 'Jaipur Kites']
 export const lineups = [
   [
@@ -138,11 +138,11 @@ export function designation(name: string) {
   return player?.captain ? ' (C)' : player?.keeper ? ' (WK)' : ''
 }
 
-export function teamsFor(game?: number) {
-  return game ? fixture(game).map((id) => clubs[id].name) : legacyTeams
+export function teamsFor(game?: number, playoffs?: number[][]) {
+  return game ? fixture(game, playoffs).map((id) => clubs[id].name) : legacyTeams
 }
-export function squadsFor(game?: number, roster = 2) {
-  const ids = game ? fixture(game) : [0, 1]
+export function squadsFor(game?: number, roster = 2, playoffs?: number[][]) {
+  const ids = game ? fixture(game, playoffs) : [0, 1]
   return ids.map((id) =>
     id === 0 && (!game || roster === 1)
       ? lineups[id].map((name, i) => (i === 2 ? 'Dev Naik' : name))
@@ -168,6 +168,8 @@ export type State = Total & {
   format?: 'T20'
   bpl?: number
   roster?: number
+  openingSeq?: number
+  playoffs?: number[][]
   cycle: number
   innings: number
   first: Total | null
@@ -235,7 +237,11 @@ export function next(s: State) {
   if (!s.ended) return s
   if (s.first) return fresh(s.cycle + 1, null, (s.bpl ?? 0) + 1)
   const { runs, wickets, legalBalls } = s
-  return fresh(s.cycle, { runs, wickets, legalBalls }, s.bpl ?? null, s.roster ?? 1, s.format === 'T20')
+  return {
+    ...fresh(s.cycle, { runs, wickets, legalBalls }, s.bpl ?? null, s.roster ?? 1, s.format === 'T20'),
+    ...(s.openingSeq ? { openingSeq: s.openingSeq } : {}),
+    ...(s.playoffs ? { playoffs: s.playoffs } : {}),
+  }
 }
 export const overs = (n: number) => Math.floor(n / 6) + '.' + (n % 6)
 export const score = (s: Total) => s.runs + '/' + s.wickets
@@ -246,6 +252,8 @@ export const ballsLeft = (s: State) => Math.max(0, 6 * overLimit(s) - s.legalBal
 export const required = (s: State) => (s.ended || !ballsLeft(s) ? 0 : (6 * needed(s)) / ballsLeft(s))
 export const over = (s: State) => Math.floor(s.legalBalls / 6) + 1
 export function target(s: State) {
+  if ((s.bpl ?? 0) >= leagueGames && s.first && (s.ended || (s.started && over(s) >= overLimit(s))))
+    return null
   const t = next(s)
   const n = over(t) + Number(t.started)
   if (n > overLimit(t))
@@ -274,6 +282,7 @@ export type Chat = {
   timestamp: number
 }
 export type PickRow = Target & {
+  runs?: number | null
   bucket: Bucket
   points: number | null
   actual: Bucket | null
@@ -337,8 +346,8 @@ export function deliver(
   const s = next(prior),
     { cycle, innings } = s,
     n = over(s)
-  const teams = teamsFor(s.bpl),
-    squads = squadsFor(s.bpl, s.roster ?? 1)
+  const teams = teamsFor(s.bpl, s.playoffs),
+    squads = squadsFor(s.bpl, s.roster ?? 1, s.playoffs)
   const [striker, nonStriker] = [s.on, s.off].map((i) => squads[innings - 1][i])
   const bowler = squads[2 - innings][6 + ((n - 1) % 5)]
   const extra = outcome === 'wide' || outcome === 'no-ball' ? outcome : null
@@ -420,13 +429,17 @@ export function rebuild(balls: Ball[]) {
   return balls.reduce(
     (s, b) =>
       deliver(s, b.extra ?? (b.wicket ? 'wicket' : (b.batRuns as Outcome)), b.seq, b.timestamp).score,
-    fresh(
-      balls[0]?.cycle,
-      null,
-      balls.length ? (balls[0].score.bpl ?? null) : 1,
-      balls.length ? (balls[0].score.roster ?? 1) : 2,
-      !balls.length || balls[0].score.format === 'T20',
-    ),
+    {
+      ...fresh(
+        balls[0]?.cycle,
+        null,
+        balls.length ? (balls[0].score.bpl ?? null) : 1,
+        balls.length ? (balls[0].score.roster ?? 1) : 2,
+        !balls.length || balls[0].score.format === 'T20',
+      ),
+      ...(balls[0]?.score.openingSeq ? { openingSeq: balls[0].score.openingSeq } : {}),
+      ...(balls[0]?.score.playoffs ? { playoffs: balls[0].score.playoffs } : {}),
+    },
   )
 }
 export function batting(bs: Ball[], name: string) {

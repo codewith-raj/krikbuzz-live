@@ -34,7 +34,7 @@ const labels: Record<Emoji, string> = {
 const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 
 function MatchPulse({ s, status }: { s: Snapshot; status: string }) {
-  const sides = fixture(s.bpl ?? 1).map((i) => clubs[i])
+  const sides = fixture(s.bpl ?? 1, s.playoffs).map((i) => clubs[i])
   const last = s.balls.at(-1)
   const remaining = ballsLeft(s)
   const info =
@@ -131,7 +131,7 @@ export function FanChat({
   const follow = useRef(true)
   const newest = messages.at(-1)
   const team = clubs.find((c) => c.code === activity?.team)
-  const sides = fixture(s.bpl ?? 1).map((i) => clubs[i])
+  const sides = fixture(s.bpl ?? 1, s.playoffs).map((i) => clubs[i])
   const disabled = status !== 'Live' || busy || !!cooldown
   const match = 'match-' + s.cycle
   const cheers = Object.values(reactions[match]?.counts ?? {}).reduce((n, v) => n + v, 0)

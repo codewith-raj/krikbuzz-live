@@ -15,7 +15,7 @@ import {
   type Snapshot,
 } from '../shared/cricket.ts'
 import { Crest } from './League.tsx'
-import { fixture } from '../shared/bpl.ts'
+import { fixture, leagueGames, stage } from '../shared/bpl.ts'
 export function Icon({ name }: { name: string }) {
   return (
     <svg className="i" aria-hidden="true">
@@ -69,8 +69,8 @@ export function Hero({
   card: () => void
   predict: () => void
 }) {
-  const teams = teamsFor(s.bpl),
-    lineups = squadsFor(s.bpl, s.roster ?? 1)
+  const teams = teamsFor(s.bpl, s.playoffs),
+    lineups = squadsFor(s.bpl, s.roster ?? 1, s.playoffs)
   const current = s.balls.filter((b) => b.innings === s.innings)
   const last = current.at(-1),
     balls = current.filter((b) => b.over === last?.over)
@@ -81,7 +81,7 @@ export function Hero({
       <button
         className={batting ? 'batting-side' : 'fielding-side'}
         disabled={!s.bpl}
-        onClick={() => s.bpl && squad(fixture(s.bpl)[index])}
+        onClick={() => s.bpl && squad(fixture(s.bpl, s.playoffs)[index])}
       >
         <Crest name={teams[index]} />
         <strong>{teams[index]}</strong>
@@ -102,7 +102,8 @@ export function Hero({
       <div className="match-meta">
         <span className="live row">{status === 'Live' ? (s.result ? 'FINAL' : 'LIVE') : 'PAUSED'}</span>
         <span>
-          Match {s.bpl ?? s.cycle} · {s.first ? '2nd' : '1st'} innings
+          {s.bpl && s.bpl > leagueGames ? stage(s.bpl) : 'Match ' + (s.bpl ?? s.cycle)} ·{' '}
+          {s.first ? '2nd' : '1st'} innings
         </span>
         <span>Simulated · {s.format ?? '5 ov'}</span>
       </div>

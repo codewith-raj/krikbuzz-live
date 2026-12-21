@@ -1,3 +1,4 @@
+import { finalGame } from '../shared/bpl.ts'
 import type { Reaction } from '../shared/fans.ts'
 import { useEffect, useRef, useState } from 'react'
 import { get, update } from 'idb-keyval'
@@ -82,7 +83,7 @@ export function useLive(session?: Session) {
   const [missed, setMissed] = useState<Ball[]>([])
   const [reactions, setReactions] = useState<Record<string, Reaction>>({})
   const [messages, setMessages] = useState<Chat[]>([])
-  const [picks, setPicks] = useState<PickRow[]>([])
+  const [history, setHistory] = useState<{ owner?: string; rows: PickRow[] }>()
   const [leaders, setLeaders] = useState<Rank[]>([])
   const [summaries, setSummaries] = useState<Summary[]>([])
   const [syncError, setSyncError] = useState('')
@@ -162,7 +163,9 @@ export function useLive(session?: Session) {
         ws = socket
         function arm() {
           clearTimeout(watch)
-          watch = window.setTimeout(() => socket.close(), 11000)
+          watch = window.setTimeout(() => {
+            if (!(data?.result && data.bpl === finalGame)) socket.close()
+          }, 11000)
         }
         arm()
         socket.onclose = () => {
@@ -284,14 +287,18 @@ export function useLive(session?: Session) {
           request<{ leaderboard: Rank[] }>(path + '/leaderboard'),
           request<{ summaries: Summary[] }>(path + '/summaries'),
           session
-            ? request<{ predictions: PickRow[] }>(path + '/predictions', undefined, session)
+            ? request<{ predictions: PickRow[] }>(
+                path + '/predictions?season=current',
+                undefined,
+                session,
+              )
             : Promise.resolve({ predictions: [] }),
         ])
         if (cancelled) return
         setMessages((old) => old.reduce(mergeChat, chat.messages))
         setLeaders(board.leaderboard)
         setSummaries(wrap.summaries)
-        setPicks(mine.predictions)
+        setHistory({ owner: session?.user.id, rows: mine.predictions })
         setSyncError('')
       } catch (e) {
         if (!cancelled) setSyncError(explain(e))
@@ -309,7 +316,17 @@ export function useLive(session?: Session) {
     messages,
     reactions,
     setReactions,
-    picks: session ? picks : [],
+    picks: session && history?.owner === session.user.id ? history.rows : [],
+    recordPick: (owner: string, row: PickRow) =>
+      setHistory((h) => ({
+        owner,
+        rows: [
+          row,
+          ...(h?.owner === owner ? h.rows : []).filter(
+            (p) => p.cycle !== row.cycle || p.innings !== row.innings || p.over !== row.over,
+          ),
+        ],
+      })),
     leaders,
     summaries,
     syncError,

@@ -1,6 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { get, set } from 'idb-keyval'
-import { clubs, fixture, type GameResult, type League } from '../shared/bpl.ts'
+import {
+  clubs,
+  fixture,
+  finalGame,
+  leagueGames,
+  stage,
+  type Playoff,
+  type GameResult,
+  type League,
+} from '../shared/bpl.ts'
 import { request } from './live.ts'
 import { Crest } from './League.tsx'
 import { Icon } from './score.tsx'
@@ -17,7 +26,7 @@ export function useLeague(
   useEffect(() => {
     if (game === undefined) return
     let active = true
-    const key = 'bpl:standings:v2'
+    const key = 'bpl:standings:v3'
     setFailed(false)
     void (async () => {
       const cached = await get<League>(key).catch(() => undefined)
@@ -47,10 +56,27 @@ export function useLeague(
 }
 
 type OpenTeam = (id: number) => void
-function MatchCard({ game, open, result }: { game: number; open: OpenTeam; result?: GameResult }) {
-  const [a, b] = fixture(game)
+function MatchCard({
+  game,
+  open,
+  result,
+  slot,
+}: {
+  game: number
+  open: OpenTeam
+  result?: GameResult
+  slot?: Playoff
+}) {
+  if (game > leagueGames && !slot?.sides)
+    return (
+      <article className="fixture-card future-round">
+        <div className="match-label">{stage(game)}</div>
+        <strong>{slot?.labels.join(' vs ') ?? 'Awaiting qualification'}</strong>
+      </article>
+    )
+  const [a, b] = slot?.sides ?? fixture(game)
   const tied = result?.first === result?.second
-  const winner = result && !tied ? (result.first > result.second ? a : b) : undefined
+  const winner = slot?.winner ?? (result && !tied ? (result.first > result.second ? a : b) : undefined)
   return (
     <article className="fixture-card">
       {result ? (
@@ -58,7 +84,7 @@ function MatchCard({ game, open, result }: { game: number; open: OpenTeam; resul
           {winner === undefined ? 'Match tied' : clubs[winner].code + ' won'}
         </div>
       ) : (
-        <div className="match-label">Match {game}</div>
+        <div className="match-label">{slot ? stage(game) : 'Match ' + game}</div>
       )}
       <div className="pair">
         {[a, b].map((id, i) => (
@@ -89,6 +115,8 @@ export function Home({
   data: ReturnType<typeof useLeague>
 }) {
   const { league, failed, refresh } = data
+  const left = finalGame - game
+  const champion = league?.playoffs.at(-1)?.winner
   const [offset, setOffset] = useState(0)
   const [perPage, setPerPage] = useState(() => (window.matchMedia('(max-width:600px)').matches ? 2 : 3))
   useEffect(() => {
@@ -100,6 +128,7 @@ export function Home({
     screen.addEventListener('change', resize)
     return () => screen.removeEventListener('change', resize)
   }, [])
+  useEffect(() => setOffset(0), [game])
   return (
     <>
       <section className="league-bar" aria-label="Bharat Premier League">
@@ -134,7 +163,7 @@ export function Home({
         <div className="spotlight">{children}</div>
         <section className="schedule">
           <div className="between">
-            <h2>Upcoming fixtures</h2>
+            <h2>{left ? 'Upcoming fixtures' : 'BPL final'}</h2>
             <div className="schedule-controls">
               <button
                 aria-label="Previous fixtures"
@@ -145,7 +174,7 @@ export function Home({
               </button>
               <button
                 aria-label="Next fixtures"
-                disabled={offset + perPage >= 27}
+                disabled={offset + perPage >= left}
                 onClick={() => setOffset(offset + perPage)}
               >
                 <Icon name="next" />
@@ -153,10 +182,29 @@ export function Home({
             </div>
           </div>
           <div className="game-strip" aria-live="polite">
-            {Array.from({ length: perPage }, (_, i) => i + 1).map((n) => (
-              <MatchCard key={game + n + offset} game={game + n + offset} open={open} />
-            ))}
+            {Array.from({ length: Math.max(0, Math.min(left - offset, perPage)) }, (_, i) => i + 1).map(
+              (n) => (
+                <MatchCard
+                  key={game + n + offset}
+                  game={game + n + offset}
+                  open={open}
+                  slot={league?.playoffs[game + n + offset - leagueGames - 1]}
+                />
+              ),
+            )}
           </div>
+          {!left && (
+            <div className="champion">
+              {champion != null ? (
+                <>
+                  <Crest name={clubs[champion].name} />
+                  {clubs[champion].name} · BPL champions
+                </>
+              ) : (
+                'Championship match in progress'
+              )}
+            </div>
+          )}
         </section>
         <section className="standings">
           <div className="between">
@@ -219,7 +267,13 @@ export function Home({
             )}
             <div className="game-strip">
               {league.recent.map((result, i) => (
-                <MatchCard key={i} game={result.game} result={result} open={open} />
+                <MatchCard
+                  key={i}
+                  game={result.game}
+                  result={result}
+                  slot={league.playoffs[result.game - leagueGames - 1]}
+                  open={open}
+                />
               ))}
             </div>
           </section>

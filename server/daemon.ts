@@ -36,7 +36,7 @@ llama.on('exit', () => {
 const stops = [
   loop(async () => {
     const b = await advance('demo')
-    if (b) await wait(2180)
+    await wait(b ? 2180 : 350)
   }, 75),
   loop(async () => {
     await db.query("DELETE FROM inference WHERE created < now()-interval '30 seconds'")

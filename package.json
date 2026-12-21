@@ -12,6 +12,7 @@
     "typecheck": "tsc",
     "lint": "eslint .",
     "test": "tsx --test tests/unit.test.ts",
+    "test:season": "tsx tests/season.ts",
     "test:contract": "tsx tests/contract.ts",
     "test:realtime": "tsx tests/load.ts",
     "test:dual": "tsx tests/dual.ts",

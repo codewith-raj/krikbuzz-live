@@ -360,13 +360,10 @@ details button {
     gap: 15px;
   }
   .feed {
-    grid-row: 2;
+    grid-row: 1;
   }
   .ask {
-    grid-row: 3;
-  }
-  .predict {
-    grid-row: 1;
+    grid-row: 2;
   }
   .bottombar {
     z-index: 5;

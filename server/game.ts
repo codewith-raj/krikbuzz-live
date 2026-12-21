@@ -4,6 +4,7 @@ import {
   buckets,
   deliver,
   fresh,
+  next,
   type State,
   simulate,
   target,
@@ -12,7 +13,9 @@ import {
   type Ball,
   type Target,
 } from '../shared/cricket.ts'
-import { finishMatch } from './league.ts'
+import { finalGame, leagueGames } from '../shared/bpl.ts'
+import { seasonDelivery } from './season.ts'
+import { finishMatch, league } from './league.ts'
 import { transaction, state, Problem, emit, type Tx } from './db.ts'
 export async function settle(c: Tx, b: Ball) {
   const { matchId: id, cycle, innings, over, score: s } = b
@@ -24,9 +27,9 @@ export async function settle(c: Tx, b: Ball) {
   if (!s.started || s.ended) {
     const actual = bucket(s.overRuns)
     const { rowCount } = await c.query(
-      `UPDATE predictions SET status='settled',actual=$5,points=CASE bucket WHEN '0-5' THEN $6::int WHEN '6-10' THEN $7::int ELSE $8::int END
+      `UPDATE predictions SET status='settled',actual=$5,runs=$9,points=CASE bucket WHEN '0-5' THEN $6::int WHEN '6-10' THEN $7::int ELSE $8::int END
  WHERE match_id=$1 AND cycle=$2 AND innings=$3 AND over_no=$4 AND status='locked'`,
-      [...key, actual, ...buckets.map((x) => award(x, actual))],
+      [...key, actual, ...buckets.map((x) => award(x, actual)), s.overRuns],
     )
     if (s.ended)
       await c.query(
@@ -40,6 +43,10 @@ export async function advance(id: string, force = false, outcome?: Outcome) {
   return transaction(async (c) => {
     const row = await state(id, c, true)
     const now = Date.now()
+    if (id === 'demo' && row.state.result && row.state.bpl === finalGame) {
+      if (force) throw new Problem(409, 'The BPL final is complete.')
+      return
+    }
     if (!force && Number(row.due) > now) return
     return appendBall(c, id, row, now, outcome)
   })
@@ -77,18 +84,21 @@ async function appendBall(
   outcome?: Outcome,
 ) {
   const seq = row.seq + 1
-  const b = deliver(
-    row.state,
+  const current = next(row.state)
+  if (id === 'demo' && current.bpl && !current.first && !current.started && !current.legalBalls) {
+    current.openingSeq = seq
+    if (current.bpl > leagueGames) {
+      const { playoffs } = await league(c)
+      current.playoffs = playoffs.flatMap((slot) => (slot.sides ? [slot.sides] : []))
+      if (!current.playoffs[current.bpl - leagueGames - 1]) throw Error('Unresolved BPL bracket')
+    }
+  }
+  const value =
     outcome ??
-      simulate(
-        seq,
-        Number(process.env.SEED ?? 719),
-        row.state.ended ? { ...row.state, freeHit: false } : row.state,
-      ),
-    seq,
-    now,
-    id,
-  )
+    (current.openingSeq
+      ? seasonDelivery(seq, current)
+      : simulate(seq, Number(process.env.SEED ?? 719), current))
+  const b = deliver(current, value, seq, now, id)
   if (b.cycle !== row.state.cycle)
     await c.query('INSERT INTO cycles VALUES($1,$2,NULL) ON CONFLICT DO NOTHING', [id, b.cycle])
   await c.query(

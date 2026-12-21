@@ -148,10 +148,13 @@ export function routes(app: Express, model: Choose = choose) {
   })
   app.get(root + '/predictions', async (req, res) => {
     const user = await auth(req)
+    const season = req.query.season === 'current'
     res.json({
       predictions: (
         await db.query(
-          'SELECT cycle,innings,over_no AS over,bucket,status,actual,points FROM predictions WHERE match_id=$1 AND user_id=$2 ORDER BY cycle DESC,innings DESC,over_no DESC LIMIT 20',
+          `SELECT cycle,innings,over_no AS over,bucket,status,actual,points${season ? ',runs' : ''} FROM predictions WHERE match_id=$1 AND user_id=$2
+          ${season ? "AND cycle >= (SELECT (state->>'cycle')::int - coalesce((state->>'bpl')::int,1) + 1 FROM matches WHERE id=$1)" : ''}
+          ORDER BY cycle DESC,innings DESC,over_no DESC LIMIT ${season ? 2400 : 20}`,
           [String(req.params.id), user.id],
         )
       ).rows,

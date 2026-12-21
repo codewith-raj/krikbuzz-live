@@ -275,7 +275,7 @@ export async function ask(id: string, question: string, model: Choose = choose):
   const named = lineups.flat().includes(kind)
   if (
     named &&
-    !squadsFor(s.bpl, s.roster ?? 1)
+    !squadsFor(s.bpl, s.roster ?? 1, s.playoffs)
       .flat()
       .includes(kind)
   )

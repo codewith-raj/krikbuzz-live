@@ -88,6 +88,10 @@ for (const width of [360, 390, 768, 1440])
     await page.screenshot({ path: info.outputPath('squad.png') })
     await page.getByRole('button', { name: 'Matches', exact: true }).click()
     await expect(page.locator('.bpl-match')).toHaveCount(1)
+    await expect(page.locator('.knockouts li')).toHaveCount(4)
+    await expect(page.locator('.knockouts li').nth(2)).toContainText('Semifinal loser')
+    await expect(page.locator('.knockouts li').nth(2)).toContainText('Quarterfinal winner')
+    await page.screenshot({ path: info.outputPath('playoffs.png') })
     await page.getByRole('button', { name: 'Fan rankings' }).click()
     await expect(page.locator('dialog')).toContainText('Exact +10')
     await page.keyboard.press('Escape')
@@ -159,7 +163,7 @@ test('Two tabs, real socket cut, recap, historical score isolation, evidence and
 })
 test('Sign-up continues pick, first ball locks, next over settles, login and chat', async ({
   page,
-}) => {
+}, info) => {
   await page.goto('/')
   await page.locator('.picks button').first().click()
   await page.getByText('Confirm pick').click()
@@ -175,6 +179,38 @@ test('Sign-up continues pick, first ball locks, next over settles, login and cha
   await expect(page.locator('.result')).toContainText('locked')
   for (let i = 0; i < 6; i++) await ball(0)
   await expect(page.locator('.result')).toContainText('+10 pts')
+  await expect(page.locator('.pick-stats dd')).toHaveText(['10', '1', '1'])
+  await page.locator('.pick-filter').getByText('This match').click()
+  await expect(page.locator('.pick-log')).toContainText('Actual 1 run')
+  for (const width of [320, 360, 390, 600, 768, 801, 930, 1000, 1440]) {
+    await page.setViewportSize({ width, height: 875 })
+    await page.evaluate(() => document.fonts.ready)
+    await page.locator('#pick').evaluate((el) => el.scrollIntoView())
+    await expect(page.locator('.pick-match .crest')).toHaveCount(2)
+    expect(
+      await page
+        .locator(
+          'html,.predict,.pick-entry,.pick-match,.pick-live,.picks,.pick-history,.pick-log,.pick-stats,.top',
+        )
+        .evaluateAll((els) =>
+          els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.className || 'html'),
+        ),
+      String(width),
+    ).toEqual([])
+    if ([320, 390, 801, 1440].includes(width))
+      await page.screenshot({ path: info.outputPath('prediction-' + width + '.png') })
+  }
+  for (let n = 0; n < 4; n++) {
+    await page.locator('.picks button').nth(1).click()
+    await page.getByText('Confirm pick').click()
+    await expect(page.locator('.tag')).toHaveText('PICKED')
+    for (let i = 0; i < 6; i++) await ball(0)
+    await expect(page.locator('.pick-stats dd').first()).toHaveText(String(10 + (n + 1) * 3))
+  }
+  await page.locator('.pick-pages').getByText('Older').click()
+  await expect(page.locator('.pick-log')).toContainText('+10 pts')
+  await page.locator('.pick-pages').getByText('Newer').click()
+  await expect(page.locator('.pick-log li')).toHaveCount(4)
   await page.locator('.account').click()
   await page.getByText('Sign out').click()
   await page.getByRole('button', { name: 'Fan chat' }).click()
