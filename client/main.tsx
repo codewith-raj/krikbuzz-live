@@ -1,3 +1,4 @@
+import { GoogleSignIn, disableGoogleAutoSelect } from './GoogleSignIn.tsx'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Icons } from './icons.tsx'
@@ -43,6 +44,7 @@ function App() {
   const online = status === 'Live'
   const [sheet, open] = useState<Sheet>(),
     [signup, register] = useState(false),
+    [visiblePassword, revealPassword] = useState(false),
     [selection, pick] = useState<Pick>()
   const [timeline, replay] = useState<{ title: string; balls: Ball[]; info: string }>()
   const [draft, write] = useState(''),
@@ -97,6 +99,8 @@ function App() {
   }, [online, sheet])
   function show(name?: Sheet) {
     warn('')
+    register(false)
+    revealPassword(false)
     open(name)
     intent.current = null
   }
@@ -211,6 +215,12 @@ function App() {
       optimistic(undefined)
     }
   }
+  async function completeSignIn(account: Session) {
+    store(account)
+    const task = intent.current
+    show(task?.action === 'chat' ? 'chat' : task?.action === 'push' ? 'about' : undefined)
+    if (task) await act(task, account)
+  }
   async function sign(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     wait(true)
@@ -218,10 +228,7 @@ function App() {
     const data = Object.fromEntries(new FormData(e.currentTarget))
     try {
       const account = await request<Session>('/auth/' + (signup ? 'signup' : 'login'), data)
-      store(account)
-      const task = intent.current
-      show(task?.action === 'chat' ? 'chat' : task?.action === 'push' ? 'about' : undefined)
-      if (task) await act(task, account)
+      await completeSignIn(account)
     } catch (e) {
       warn(explain(e))
     } finally {
@@ -418,9 +425,22 @@ function App() {
           </button>
         ))}
       </nav>
-      <dialog ref={dialog} aria-labelledby="modalTitle" onCancel={() => show()}>
+      <dialog
+        className={sheet === 'auth' && !session ? 'auth-dialog' : undefined}
+        ref={dialog}
+        aria-labelledby="modalTitle"
+        onCancel={() => show()}
+      >
         <div className="between">
-          <h2 id="modalTitle">{sheet === 'timeline' ? timeline?.title : sheet && names[sheet]}</h2>
+          <h2 id="modalTitle">
+            {sheet === 'auth' && !session
+              ? signup
+                ? 'Join Krikbuzz'
+                : 'Welcome back'
+              : sheet === 'timeline'
+                ? timeline?.title
+                : sheet && names[sheet]}
+          </h2>
           <button className="x" aria-label="Close" onClick={() => show()}>
             <Icon name="close" />
           </button>
@@ -478,6 +498,7 @@ function App() {
                 <button
                   className="textbtn"
                   onClick={() => {
+                    disableGoogleAutoSelect()
                     store()
                     show()
                   }}
@@ -487,34 +508,61 @@ function App() {
               </>
             ) : (
               <form className="login" onSubmit={sign}>
+                <p className="auth-intro">
+                  {signup
+                    ? 'Create your fan account to predict overs and join the conversation.'
+                    : 'Sign in to make your next pick and join the fan chat.'}
+                </p>
+                <GoogleSignIn online={online} onSuccess={completeSignIn} />
                 {signup && (
                   <label>
                     Display name
-                    <input name="name" autoComplete="nickname" maxLength={40} required />
+                    <input
+                      name="name"
+                      placeholder="Your name in fan chat"
+                      autoComplete="nickname"
+                      maxLength={40}
+                      required
+                    />
                   </label>
                 )}
                 <label>
                   Email
-                  <input name="email" type="email" autoComplete="email" required />
+                  <input
+                    name="email"
+                    type="email"
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    required
+                  />
                 </label>
                 <label>
                   Password
                   <input
                     name="password"
-                    type="password"
+                    type={visiblePassword ? 'text' : 'password'}
                     autoComplete={signup ? 'new-password' : 'current-password'}
-                    placeholder="At least 8 characters"
+                    placeholder={signup ? 'At least 8 characters' : 'Enter your password'}
                     minLength={8}
                     required
                   />
                 </label>
+                <button
+                  type="button"
+                  className="password-toggle"
+                  aria-pressed={visiblePassword}
+                  onClick={() => revealPassword(!visiblePassword)}
+                >
+                  {visiblePassword ? 'Hide password' : 'Show password'}
+                </button>
                 <button className="action" disabled={!online || busy}>
-                  {signup ? 'Create account' : 'Sign in'}
+                  {busy ? 'Please wait…' : signup ? 'Create account' : 'Sign in'}
                 </button>
                 <button
                   type="button"
                   className="textbtn"
                   onClick={() => {
+                    revealPassword(false)
                     register(!signup)
                     warn('')
                   }}
@@ -592,15 +640,17 @@ function App() {
           )}
           {sheet && error}
         </div>
-        <button
-          className="action"
-          onClick={() => {
-            show()
-            go('top')
-          }}
-        >
-          Back to live
-        </button>
+        {!(sheet === 'auth' && !session) && (
+          <button
+            className="action"
+            onClick={() => {
+              show()
+              go('top')
+            }}
+          >
+            Back to live
+          </button>
+        )}
       </dialog>
     </>
   )

@@ -19,6 +19,12 @@ npm run dev
 
 Open port 3000. For a production run, stop dev, then use `npm run build` and `npm start`. The service worker is enabled in production. Use a fresh browser profile for dev after visiting production on the same origin. Signup creates a fan. Admin provisioning is optional and private via `npm run seed`. [Deployment, secrets, proxy, worker and rollback](docs/deployment.md)
 
+## Google sign-in
+
+Create a **Web application** client in [Google Auth Platform](https://console.cloud.google.com/auth/clients). Add the exact site origin `https://krikbuzz-live-eight.vercel.app` under Authorized JavaScript origins. Configure the consent screen and audience for the intended fans. For local development add `http://localhost:3000`. Set the public `GOOGLE_CLIENT_ID` on the server and redeploy. The browser fetches its configuration when the fan opens the account form. [Google setup guide](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
+
+Google Identity Services offers its account button and One Tap where supported. First use creates a fan and subsequent visits use Google's stable subject identifier. The server checks the signature, issuer, audience, expiry, verified email and browser nonce. Existing password users with the same email keep their original sign-in method. The email form also works independently. Run `node --import tsx tests/google.ts` against the dedicated test database to check registration, repeat sign-in and claim validation with signed fixtures.
+
 ## Architecture
 
 ```text

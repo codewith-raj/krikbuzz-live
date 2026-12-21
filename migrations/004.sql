@@ -1,0 +1,2 @@
+ALTER TABLE users ADD COLUMN google_sub text UNIQUE;
+ALTER TABLE users ALTER COLUMN hash DROP NOT NULL;

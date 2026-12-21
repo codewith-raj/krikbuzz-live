@@ -16,11 +16,11 @@ export async function createApp(dev: boolean, model: Choose) {
   app.disable('x-powered-by')
   app.use((_, res, next) => {
     res.set('X-Content-Type-Options', 'nosniff')
-    res.set('Referrer-Policy', 'no-referrer')
+    res.set('Referrer-Policy', 'strict-origin-when-cross-origin')
     if (!dev)
       res.set(
         'Content-Security-Policy',
-        "default-src 'self'; connect-src 'self' ws: wss:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; style-src 'self' 'unsafe-inline'",
+        "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; connect-src 'self' ws: wss: https://accounts.google.com/gsi/; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
       )
     next()
   })

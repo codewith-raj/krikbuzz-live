@@ -432,3 +432,90 @@ details button {
     font-size: 66px;
   }
 }
+
+.auth-dialog {
+  padding: 0;
+  width: min(438px, calc(100vw - 24px));
+  max-height: min(92dvh, 820px);
+  border-radius: 22px;
+  background: #fffdfa;
+}
+.auth-dialog > .between {
+  align-items: flex-start;
+  padding: 26px 28px 24px;
+  color: #fff;
+  background:
+    linear-gradient(90deg, #07392f 10%, #07392fee 40%, #07392f55),
+    url('/stadium.svg') right bottom / auto 106% no-repeat,
+    #125944;
+}
+.auth-dialog h2 {
+  font:
+    italic 700 clamp(34px, 7vw, 44px)/1.02 'Barlow Condensed',
+    sans-serif;
+  margin: 18px 0 0;
+}
+.auth-dialog .x {
+  color: white;
+  background: #103e32;
+  border: 1px solid #ffffff60;
+  border-radius: 50%;
+  height: 44px;
+  margin: -10px -10px 0 0;
+}
+.auth-dialog #dialogBody {
+  margin: 0;
+  padding: 20px clamp(18px, 5vw, 30px) 24px;
+}
+.auth-intro {
+  margin: 0 0 18px;
+  line-height: 1.5;
+  font-size: 14px;
+  color: #475953;
+}
+.login label {
+  color: #173d32;
+  font-weight: 700;
+}
+.login input {
+  border-radius: 10px;
+  min-height: 48px;
+  font-weight: 400;
+}
+.login .action {
+  min-height: 48px;
+  margin: 8px 0;
+}
+.login .textbtn {
+  width: 100%;
+  min-height: 44px;
+  text-align: center;
+}
+.password-toggle {
+  display: block;
+  margin-left: auto;
+  color: #135543;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 650;
+  min-height: 44px;
+}
+.google-button {
+  display: grid;
+  justify-items: center;
+}
+.email-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #5e6d65;
+  font-size: 12px;
+  margin: 16px 0;
+}
+.email-divider::before,
+.email-divider::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: #d6ded8;
+}

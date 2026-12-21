@@ -1,3 +1,4 @@
+import { googleFan } from './google.ts'
 import { type Express, type Request } from 'express'
 import { SignJWT, jwtVerify } from 'jose'
 import bcrypt from 'bcryptjs'
@@ -55,10 +56,45 @@ async function auth(req: Request): Promise<Fan> {
   if (!user) throw unauthorized()
   return user
 }
+async function sessionFor(user: Fan) {
+  const token = await new SignJWT({})
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuer('krikbuzz')
+    .setSubject(user.id)
+    .setIssuedAt()
+    .setExpirationTime('12h')
+    .sign(key)
+  return { token, user }
+}
 export const pushReady = () =>
   Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT)
 export function routes(app: Express, model: Choose = choose) {
   if (key.length < 32) throw Error('JWT_SECRET needs at least 32 bytes')
+  const cookie = {
+    httpOnly: true,
+    secure: !!process.env.VERCEL || process.env.NODE_ENV === 'production',
+    sameSite: 'strict' as const,
+    path: '/api/auth/google',
+  }
+  const nonceFrom = (req: Request) =>
+    req.headers.cookie?.match(/(?:^|; *)krikGoogle=([a-f0-9-]{36})(?:;|$)/)?.[1]
+  app.get('/api/auth/google/config', (req, res) => {
+    const clientId = process.env.GOOGLE_CLIENT_ID
+    if (!clientId) return res.json({ clientId: null })
+    const nonce = nonceFrom(req) ?? randomUUID()
+    res.cookie('krikGoogle', nonce, { ...cookie, maxAge: 600000 })
+    res.json({ clientId, nonce })
+  })
+  app.post('/api/auth/google', async (req, res) => {
+    if (!process.env.GOOGLE_CLIENT_ID) throw new Problem(503, 'Google sign-in is unavailable.')
+    await quota('auth:' + req.ip, 20, 60000)
+    const nonce = nonceFrom(req)
+    if (!nonce) throw new Problem(401, 'Reopen the sign-in form to continue with Google.')
+    const { credential } = z.object({ credential: z.string().min(1).max(7168) }).parse(req.body)
+    const fan = await googleFan(credential, process.env.GOOGLE_CLIENT_ID, nonce)
+    res.clearCookie('krikGoogle', cookie)
+    res.json(await sessionFor(fan))
+  })
   for (const path of ['signup', 'login']) {
     app.post('/api/auth/' + path, async (req, res) => {
       await quota('auth:' + req.ip, 20, 60000)
@@ -77,18 +113,11 @@ export function routes(app: Express, model: Choose = choose) {
         const { email, password } = login.parse(req.body)
         const row = (await db.query('SELECT ' + safe + ',hash FROM users WHERE email=$1', [email]))
           .rows[0]
-        if (!row || !(await bcrypt.compare(password, row.hash)))
+        if (!row?.hash || !(await bcrypt.compare(password, row.hash)))
           throw new Problem(401, 'Email or password incorrect.')
         user = { id: row.id, name: row.name, role: row.role }
       }
-      const token = await new SignJWT({})
-        .setProtectedHeader({ alg: 'HS256' })
-        .setIssuer('krikbuzz')
-        .setSubject(user.id)
-        .setIssuedAt()
-        .setExpirationTime('12h')
-        .sign(key)
-      res.json({ token, user })
+      res.json(await sessionFor(user))
     })
   }
   const root = '/api/matches/:id'

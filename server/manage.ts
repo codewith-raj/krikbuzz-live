@@ -25,7 +25,7 @@ export async function seed() {
     .refine((p) => Buffer.byteLength(p) <= 72)
     .parse(process.env.ADMIN_PASSWORD)
   await db.query(
-    "INSERT INTO users(email,name,hash,role) VALUES($1,'Match admin',$2,'admin') ON CONFLICT(email) DO UPDATE SET hash=excluded.hash,role='admin'",
+    "INSERT INTO users(email,name,hash,role) VALUES($1,'Match admin',$2,'admin') ON CONFLICT(email) DO UPDATE SET hash=excluded.hash,google_sub=NULL,role='admin'",
     [email, await bcrypt.hash(password, 12)],
   )
 }
