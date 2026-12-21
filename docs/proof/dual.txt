@@ -8,4 +8,4 @@ Krikbuzz listening 3193
 Dual instance Redis, restart, switch, single settlement and failover passed [
   1, 2, 3, 4,
   5, 6, 7
-] gaps [ 2289, 2270, 2327, 2285, 2279, 2293 ]
+] gaps [ 2281, 2292, 2297, 2296, 2304, 2317 ]

@@ -1,0 +1,9 @@
+
+> krikbuzz@1.0.0 test:public
+> tsx tests/public-browser.ts https://krikbuzz-live-eight.vercel.app
+
+Four widths, keyboard and scorecard passed
+Reconnected after ten seconds 9/0 → 19/1 · 10 runs · 1 wicket
+Ask Who leads this innings?
+Top scorer for Mumbai Tide · Aarav Patil with 13 off 4. AI intent · Match 7 · #381
+Offline reload, disabled picks and real catch-up passed 23/1 → 25/1 · 2 runs · 0 wickets

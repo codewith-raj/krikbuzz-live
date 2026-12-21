@@ -1,0 +1,5 @@
+
+> krikbuzz@1.0.0 test:provider
+> tsx tests/provider.ts
+
+Provider checks passed for model Qwen2.5-0.5B-Instruct

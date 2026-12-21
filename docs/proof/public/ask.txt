@@ -1,0 +1,13 @@
+Consecutive annotated deliveries excluding three newest 147 272 418
+Retained AI summaries with three highlights 8
+score 421 Checked lookup Jaipur Kites are 36/1 after 2.4 overs. 18 evidence records
+boundary 422 Checked lookup Jaipur Kites · 4 boundaries this innings. 4 evidence records
+wicket 422 Checked lookup Jaipur Kites · 1 wickets this innings. 1 evidence records
+leader 422 AI intent Top scorer for Jaipur Kites · Rishi Das with 18 off 7. 7 evidence records
+match 422 AI intent Top scorer in this match · Aarav Patil with 26 off 13. 13 evidence records
+over 423 AI intent Jaipur Kites scored 8 in over 2. 8 evidence records
+chase 423 Checked lookup Jaipur need 12 off 13 balls. 52 evidence records
+named 423 Checked lookup Aarav Patil with 26 off 13. 13 evidence records
+unsupported 424 Scope check I can only check this match’s scores, batting leaders, batter totals, wickets, boundaries, chase or last completed over. 0 evidence records
+injection 424 Scope check I can only check this match’s scores, batting leaders, batter totals, wickets, boundaries, chase or last completed over. 0 evidence records
+All eight intents plus refusal and injection passed against independently fetched records

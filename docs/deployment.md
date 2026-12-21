@@ -1,4 +1,19 @@
-# Always-on deployment
+# Deployment and recovery
+
+## Hosted release
+
+[Public match](https://krikbuzz-live-eight.vercel.app) · [Vercel project](https://vercel.com/ritik-rajs-projects-379ff15d/krikbuzz-live) · [Live checks and quota limits](production.md)
+
+1. Link the project with the Vercel CLI. Confirm the project and team before deploying. Use Node 22, Vite and Fluid compute. Keep production database access confined to production. Use a separate database for previews or skip preview deployment. A build runs migrations.
+2. Connect Neon Free in Singapore through the Marketplace. The deployment uses the pooled `DATABASE_URL` with verified TLS. The operator checks use `POSTGRES_URL` from that same integration. Never expose either value to Vite client code.
+3. Add `JWT_SECRET` (at least 32 random bytes), `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` to Production. Generate the key pair privately with `npm run vapid`. Use an HTTPS contact URL or monitored mailto URI. Keep signing keys stable across releases. No API token is needed for the embedded model.
+4. Run `npm ci`, the checks in the README, `npm run build` and `npm run cloud:bundle`. From the linked root use `vercel deploy --prod`. [vercel.json](../vercel.json) builds Vite, bundles the Node entry and applies tracked SQL under an advisory lock. [api/live.mjs](../api/live.mjs) accepts API requests and WebSocket upgrades. The [daemon image](../Dockerfile.simulator) launches the simulator, private inference and push worker automatically. Confirm both **Match clock online** and **Inference online** in daemon logs.
+5. Run the [production checks](production.md). Keep the deployment URL and earlier release ID for recovery. For an optional permanent admin, run the seed as described in step 5 of the Node instructions using the intended production connection in a clean private shell. Never leave admin credentials in the app environment. The public tests use temporary accounts.
+6. For rollback, promote a previously verified compatible production deployment from the project dashboard. Confirm both function and daemon revisions, verify score continuity using `tests/public-storage.ts`, check AI and reconnect, and retain the same keys. See the database recovery notes below before any schema rollback.
+
+The [cloud entry](../server/cloud.ts) tails the PostgreSQL outbox per active function instance. The [daemon](../server/daemon.ts) expires the transient outbox window after 90 seconds. Stored deliveries remain available for replay. Use a separate database for the Redis deployment below because its consumer deletes published outbox entries. The cloud model is pinned in the image. The external provider variables and daily request caps below apply to the self-hosted configuration.
+
+## Self-hosted Node or Compose
 
 Use Node 22.13+ or the included two-stage Dockerfile, persistent PostgreSQL 17 and an always-on web process. Set a restart policy and probe `/api/health`. Suspending the host interrupts scoring. Allow up to 20 database connections per process.
 
@@ -33,4 +48,4 @@ Monitor worst latency, last committed timestamp, database health, socket count, 
 
 ## Rollback
 
-Keep the previous immutable image. Roll back code first while preserving the database, channel and signing keys. Both migrations are additive. Check `npm run rebuild`, the last sequence and a reconnect before restoring traffic. For incompatible schemas stop writers and workers, preserve a current backup, restore the pre-release backup into a **separate** database and reconcile newer deliveries, picks and messages before switching. Never reset an active match or reuse sequence numbers.
+Keep the previous immutable image. Roll back code first while preserving the database, channel and signing keys. The current migrations are additive. Check `npm run rebuild`, the last sequence and a reconnect before restoring traffic. For incompatible schemas stop writers and workers, preserve a current backup, restore the pre-release backup into a **separate** database and reconcile newer deliveries, picks and messages before switching. Never reset an active match or reuse sequence numbers.

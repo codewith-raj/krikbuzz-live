@@ -1,0 +1,6 @@
+Health, matches, cursor, error codes and public WSS replay passed at 371
+Roles, signup, login and privileged simulation passed
+Moderation, history, broadcast and rate limiting passed
+Live Ask, evidence, refusal and injection checks passed 375
+Settlement, rank, ordered live frames, AI commentary and three highlights passed 14
+Temporary verification identities removed

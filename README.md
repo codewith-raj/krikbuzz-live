@@ -1,10 +1,12 @@
 # Krikbuzz Live
 
-Open [the local match centre](http://localhost:3000) after startup. Tap the connection indicator, choose **Test reconnect** and watch a second tab keep scoring. Rejoin, play the missed deliveries, then ask **Who leads this innings?** and inspect the evidence. [90-second walkthrough](docs/walkthrough.md) · [Rubric and results](docs/acceptance.md) · [Mobile recap](docs/proof/recap.png) · [Desktop](docs/proof/1440.png)
+**[Open Krikbuzz Live](https://krikbuzz-live-eight.vercel.app)** · [Health](https://krikbuzz-live-eight.vercel.app/api/health) · [Public test results](docs/production.md) · [Rubric checklist](docs/acceptance.md)
 
-**Local verification only.** There is no published URL. Without provider credentials the score, replay, predictions, local stat lookup and offline scorecard work. Approved chat, model-written lines and AI summaries require a configured provider. Push requires VAPID keys.
+Open two tabs. Tap the connection indicator in one, choose **Test reconnect**, and watch the other tab keep scoring. Rejoin, play the missed deliveries, ask who leads the innings and open the evidence. Sign up to predict the next over and join the chat. [90-second demo](docs/walkthrough.md) · [Mobile recap](docs/proof/public/recap.png) · [Desktop](docs/proof/public/1440.png)
 
-## Quick start
+The public build runs on Vercel Hobby with persistent Neon Free PostgreSQL, WSS and a private Qwen model. Two 50-client runs delivered 3,000 ordered live frames. Worst latency was 415.5 ms across those runs. A previous release missed the target. [Usage limits, timings and commands](docs/production.md) include that failure. Free quotas can pause the demo.
+
+## Local quick start
 
 Use Node 22.13+, npm and PostgreSQL 17. Copy `.env.example` to `.env`. Generate distinct random values for `POSTGRES_PASSWORD` and `JWT_SECRET` with the command in that file. Use a URL-safe database password and replace REPLACE in both database URLs. Keep secrets out of Git. For existing Postgres, supply URLs to two databases you own, one dedicated to tests with a name ending in `_test`. Skip Compose if both already exist.
 
@@ -32,7 +34,9 @@ React + IndexedDB  <--- HTTP / raw WS --->  Express + ws room
                                annotations + summaries -> outbox
 ```
 
-The simulation runs without viewers. Every process attempts a due-time check under the same match row lock. Each successful tick allocates a sequence and commits everything before publishing. An instance serializes a live frame once for its room. The outbox retries on failure, and an independent per-room cursor scan repairs missing sequences. Socket replay buffers new writes before reading the cutoff. IndexedDB stores only the latest public scorecard and its contiguous cursor. [How replay, Ask and scaling work](docs/walkthrough.md)
+The public deployment runs the simulator, Web Push and llama.cpp in a Singapore daemon. The HTTP and WebSocket function reads the PostgreSQL outbox. The self-hosted Node configuration below supports Redis fan-out and an OpenAI-compatible provider. Without a model, score, replay, predictions and local lookup work while chat stays closed. Push needs VAPID keys.
+
+The simulation runs without viewers while the worker is active. Every process attempts a due-time check under the same match row lock. Each successful tick allocates a sequence and commits everything before publishing. An instance serializes a live frame once for its room. The outbox retries on failure, and an independent per-room cursor scan repairs missing sequences. Socket replay buffers new writes before reading the cutoff. IndexedDB stores only the latest public scorecard and its contiguous cursor. [How replay, Ask and scaling work](docs/walkthrough.md)
 
 ## Public interface
 
@@ -81,4 +85,4 @@ npm run test:realtime -- --base-url http://localhost:3000 --clients 50 --balls 3
 
 Integration tests create and drop only their own random schema in the dedicated test database. Ports 3191–3195 must be free. On Windows the browser suite uses installed Chrome when available. Set `CHROME_CHANNEL` to override. Dual tests need `TEST_REDIS_URL`. To run both web replicas manually use `docker compose --profile dual up --build` on ports 3000 and 3001. Rebuild verifies the stored projection by replaying the current cycle in memory. The load test targets a running service. Use `npm run test:provider` only with authorized live model access. `npm run test:push` uses port 3196, temporary VAPID keys, isolated Chrome and a real browser push subscription. It checks that the background worker completes `showNotification` once for the live wicket. [Recorded run](docs/proof/push.txt). A visible OS banner was not confirmed.
 
-**Observed on local Windows, Node 22.13.1** · Four unit tests, HTTP/WS contracts, eight Chrome tests and two-process Redis checks passed. The [50-client run](docs/proof/load.txt) delivered 1,500/1,500 frames. Latency in milliseconds was p50 36, p95 66, p99 67, max 68. [Measurement method](docs/measurement.md). No remote throughput or live model claim is implied.
+**Observed on local Windows, Node 22.13.1** · Four unit tests, HTTP/WS contracts, eight Chrome tests and two-process Redis checks passed. The [50-client run](docs/proof/load.txt) delivered 1,500/1,500 frames. Latency in milliseconds was p50 36, p95 66, p99 67, max 68. [Measurement method](docs/measurement.md). See the separate [public measurements](docs/production.md) for the hosted configuration.
