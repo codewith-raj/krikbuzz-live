@@ -1,0 +1,48 @@
+<svg class="art" aria-hidden="true" viewBox="0 0 560 270" preserveAspectRatio="xMaxYMid meet" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<pattern id="dotgrid" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.2" fill="#87cf93"/></pattern>
+<pattern id="halftone" width="4.4" height="4.4" patternUnits="userSpaceOnUse" patternTransform="rotate(20)"><circle cx="1" cy="1" r=".82" fill="#23543c"/></pattern>
+<pattern id="seats" width="9" height="7" patternUnits="userSpaceOnUse"><path d="m0 1 4 0M5 4h2" stroke="#74bb87" stroke-width="1.7"/></pattern>
+<pattern id="bulbs" width="9" height="8" patternUnits="userSpaceOnUse"><rect x="0" y="0" width="6" height="5" rx="1" fill="#d4fbb7"/></pattern>
+<linearGradient id="fade"><stop stop-color="black"/><stop offset=".25" stop-color="white"/></linearGradient>
+<linearGradient id="edgeGradient" x1="0" y1="0" x2="0" y2="1"><stop stop-color="black"/><stop offset=".13" stop-color="white"/><stop offset=".84" stop-color="white"/><stop offset="1" stop-color="black"/></linearGradient>
+<mask id="soft" maskUnits="userSpaceOnUse" x="0" y="0" width="560" height="270"><rect width="560" height="270" fill="url(#edgeGradient)"/></mask>
+<mask id="edge"><rect width="560" height="270" fill="url(#fade)"/></mask>
+<g id="tower"><path d="M-8 4-13 152M8 4 13 152M-8 5 9 26-9 45 10 64-11 85 11 106-12 127 13 150M8 5-9 26 9 45-10 64 11 85-11 106 12 127-13 150" stroke="#478571" stroke-width="2" fill="none"/><rect x="-37" y="-19" width="74" height="39" rx="3" fill="#57957b"/><rect x="-34" y="-16" width="69" height="30" fill="url(#bulbs)"/></g>
+<clipPath id="sphere"><circle r="76"/></clipPath>
+</defs>
+<g mask="url(#edge)"><g class="sky">
+<circle cx="382" cy="163" r="207" fill="#105343"/>
+<circle cx="382" cy="163" r="207" fill="url(#dotgrid)" opacity=".3"/>
+<path d="M-10 250 571 17 571 122Z" fill="#24634d"/><path d="m15 211 447-211h-74z" fill="#2c7059" opacity=".65"/>
+<g fill="none" stroke="#4b906b" stroke-width="1.1" opacity=".7"><circle cx="382" cy="163" r="218"/><circle cx="382" cy="163" r="226"/><path d="m30 172 370-161m-290 180 463-168M15 156 284 18"/></g>
+<use href="#tower" transform="translate(150 145) rotate(-13) scale(.65)" opacity=".8"/>
+<use href="#tower" transform="translate(508 66) rotate(13) scale(.92)" opacity=".95"/>
+<path d="M-5 201Q285 305 580 141V279H-5" fill="#24664f"/>
+<path d="M-5 201Q285 305 580 141V279H-5" fill="url(#seats)" opacity=".8"/>
+<path d="M-5 200Q285 304 580 140M-4 227Q286 331 580 167" fill="none" stroke="#88be80" stroke-width="3"/>
+<path d="M-5 231Q285 335 580 171" stroke="#063e34" fill="none" stroke-width="6"/>
+<path d="M-5 256Q309 360 580 206V280H-5Z" fill="#0a4438"/>
+<path d="M250 276Q427 285 580 226" stroke="#96c879" stroke-width="2" fill="none"/>
+<g transform="rotate(-19 345 115)">
+<path d="M24 98 333 51 328 169 131 171 219 142 53 135 288 99" fill="#85b655"/>
+<path d="m-12 116 343-44-19 37-102-2 68-11ZM100 156l217-44-13 36-113 10 49-13Z" fill="#d5fc65"/>
+<path d="m44 88 230-35M55 129l107-7M126 182l133-11" stroke="#dafc81" stroke-width="2"/>
+</g>
+<g transform="translate(346 116) rotate(26)">
+<circle r="83" fill="#042e25" opacity=".54"/>
+<circle r="78" fill="#052e27" stroke="#143727" stroke-width="2"/>
+<g clip-path="url(#sphere)">
+<circle r="76" fill="#d7fb67"/>
+<ellipse cx="-33" cy="-24" rx="70" ry="72" fill="#e5ff8d"/>
+<path d="M-75 24Q20 101 73-35L92 72-30 99Z" fill="#8fc749"/>
+<path d="M-83 0Q-24 64 52-12L81-50 102 80-8 91Z" fill="url(#halftone)" opacity=".7"/>
+<path d="M-14-83Q68-16-9 81" fill="none" stroke="#43702f" stroke-width="19"/>
+<path d="M-14-83Q68-16-9 81" fill="none" stroke="#9cca46" stroke-width="15"/>
+<path d="M-14-83Q68-16-9 81" fill="none" stroke="#254d2b" stroke-width="1.7"/>
+<path d="M-18-83Q64-16-13 81M-10-83Q72-16-5 81" fill="none" stroke="#f8ffd4" stroke-width="2.4" stroke-dasharray="5 2.5"/>
+<path d="M-24-81Q56-16-21 81M-1-83Q81-16 4 81" fill="none" stroke="#43672d" stroke-width="1.2" stroke-dasharray="4 3"/>
+<path d="M-64-19Q-56-49-29-59" stroke="#fbffd8" stroke-width="5" stroke-linecap="round" fill="none" opacity=".8"/>
+</g></g>
+<g fill="#e3ffb0"><path d="m222 54 3 9 9 2-9 3-3 10-3-10-10-3 10-2zM450 141l2 6 7 2-7 2-2 7-2-7-7-2 7-2z"/><circle cx="438" cy="49" r="2.1"/><circle cx="474" cy="124" r="1.6"/><circle cx="216" cy="107" r="2"/></g>
+</g></g></svg>
