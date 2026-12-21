@@ -5,7 +5,7 @@ import {
   needed,
   overs,
   score,
-  teams,
+  squadsFor,
   type Ball,
   type Evidence,
   type Summary,
@@ -234,7 +234,7 @@ export async function ask(id: string, question: string, model: Choose = choose):
         : 'I can only check this match’s scores, batting leaders, batter totals, wickets, boundaries, chase or last completed over.',
     )
   if (!all.length) return answer('The first ball hasn’t been bowled yet.')
-  const team = teams[innings - 1]
+  const team = current.at(-1)!.battingTeam
   if (kind === 'score')
     return answer(
       team +
@@ -250,7 +250,7 @@ export async function ask(id: string, question: string, model: Choose = choose):
     return answer(
       s.result ??
         (s.first
-          ? 'Jaipur need ' + needed(s) + ' off ' + (30 - s.legalBalls) + ' balls.'
+          ? team + ' need ' + needed(s) + ' off ' + (30 - s.legalBalls) + ' balls.'
           : 'The chase hasn’t started yet.'),
       s.first ? all : [],
     )
@@ -272,6 +272,8 @@ export async function ask(id: string, question: string, model: Choose = choose):
     )
   }
   const named = lineups.flat().includes(kind)
+  if (named && !squadsFor(s.bpl).flat().includes(kind))
+    return answer('That batter is outside this match. Choose a name from the scorecard.')
   if (named && !question.toLowerCase().includes(kind.toLowerCase()))
     return answer('Please use the batter’s full name from the scorecard.')
   const scope = kind === 'innings leader' ? current : all
@@ -313,7 +315,7 @@ export async function summarize(bs: Ball[], model: Choose = choose): Promise<Sum
   const intro = team + ' finished on ' + score(s) + ' in ' + overs(s.legalBalls) + ' overs. '
   const options = [
     intro + 'The boundaries brought ' + boundaries.reduce((n, b) => n + b.batRuns, 0) + ' runs.',
-    intro + (s.result ?? 'Jaipur need ' + (s.runs + 1) + ' to win') + '.',
+    intro + (s.result ?? last.bowlingTeam + ' need ' + (s.runs + 1) + ' to win') + '.',
     intro + 'The bowlers gave away ' + extras.length + ' extras.',
   ]
   let source = 'Score report',

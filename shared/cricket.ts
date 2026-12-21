@@ -1,4 +1,5 @@
-export const teams = ['Mumbai Tide', 'Jaipur Kites']
+import { clubs, fixture } from './bpl.ts'
+const legacyTeams = ['Mumbai Tide', 'Jaipur Kites']
 export const lineups = [
   [
     'Aarav Patil',
@@ -26,7 +27,96 @@ export const lineups = [
     'Rohan Joshi',
     'Jay Paul',
   ],
+  [
+    'Manav Rawat',
+    'Deep Bisht',
+    'Rohit Negi',
+    'Himanshu Rana',
+    'Anuj Pal',
+    'Rajat Joshi',
+    'Arvind Pant',
+    'Nikhil Sati',
+    'Varun Bist',
+    'Alok Shah',
+    'Adil Khan',
+  ],
+  [
+    'Aditya Shinde',
+    'Vir Kulkarni',
+    'Soham Naik',
+    'Nitin Desai',
+    'Vivek Pawar',
+    'Siddharth Rao',
+    'Amol Mhatre',
+    'Gaurav Jadhav',
+    'Rohan Bhosle',
+    'Atharv Gokhale',
+    'Amit Kale',
+  ],
+  [
+    'Abhay Rathore',
+    'Harsh Jain',
+    'Gopal Saini',
+    'Karan Raj',
+    'Aman Solanki',
+    'Samar Chauhan',
+    'Ravi Meena',
+    'Arjun Sharma',
+    'Aadesh Singh',
+    'Nitin Malik',
+    'Parth Dutt',
+  ],
+  [
+    'Ankit Bora',
+    'Rupam Deka',
+    'Rohan Das',
+    'Akash Saikia',
+    'Ranjit Gogoi',
+    'Manas Nath',
+    'Arup Roy',
+    'Rituraj Boro',
+    'Nayan Kalita',
+    'Vishal Baruah',
+    'Ravi Hazarika',
+  ],
+  [
+    'Sameer Kapoor',
+    'Jay Khanna',
+    'Nakul Sethi',
+    'Shiv Malhotra',
+    'Kunal Yadav',
+    'Ajay Verma',
+    'Sahil Gulati',
+    'Aryan Bedi',
+    'Mohit Garg',
+    'Deepak Jha',
+    'Laksh Kapoor',
+  ],
+  [
+    'Sai Kumar',
+    'Kiran Reddy',
+    'Surya Raj',
+    'Ajay Varma',
+    'Vamsi Rao',
+    'Rohan Ali',
+    'Karthik Teja',
+    'Arman Baig',
+    'Harsha Goud',
+    'Vijay Krishna',
+    'Farhan Ahmed',
+  ],
 ]
+
+export function teamsFor(game?: number) {
+  return game ? fixture(game).map((id) => clubs[id].name) : legacyTeams
+}
+export function squadsFor(game?: number) {
+  return game ? fixture(game).map((id) => lineups[id]) : lineups.slice(0, 2)
+}
+export function gameForCycle(s: State, cycle: number) {
+  const game = (s.bpl ?? 0) + cycle - s.cycle
+  return game > 0 ? game : undefined
+}
 export const buckets = ['0-5', '6-10', '11+'] as const
 export type Bucket = (typeof buckets)[number]
 export function bucket(r: number) {
@@ -37,6 +127,7 @@ export function award(a: Bucket, b: Bucket) {
 }
 export type Total = { runs: number; wickets: number; legalBalls: number }
 export type State = Total & {
+  bpl?: number
   cycle: number
   innings: number
   first: Total | null
@@ -74,9 +165,10 @@ export type Ball = {
   description: string
   commentary?: string
 }
-export function fresh(cycle = 1, first: Total | null = null): State {
+export function fresh(cycle = 1, first: Total | null = null, bpl: number | null = cycle): State {
   return {
     cycle,
+    ...(bpl ? { bpl } : {}),
     first,
     innings: first ? 2 : 1,
     runs: 0,
@@ -93,9 +185,9 @@ export function fresh(cycle = 1, first: Total | null = null): State {
 }
 export function next(s: State) {
   if (!s.ended) return s
-  if (s.first) return fresh(s.cycle + 1)
+  if (s.first) return fresh(s.cycle + 1, null, (s.bpl ?? 0) + 1)
   const { runs, wickets, legalBalls } = s
-  return fresh(s.cycle, { runs, wickets, legalBalls })
+  return fresh(s.cycle, { runs, wickets, legalBalls }, s.bpl ?? null)
 }
 export const overs = (n: number) => Math.floor(n / 6) + '.' + (n % 6)
 export const score = (s: Total) => s.runs + '/' + s.wickets
@@ -186,8 +278,10 @@ export function deliver(
   const s = next(prior),
     { cycle, innings } = s,
     n = over(s)
-  const [striker, nonStriker] = [s.on, s.off].map((i) => lineups[innings - 1][i])
-  const bowler = lineups[2 - innings][5 + n]
+  const teams = teamsFor(s.bpl),
+    squads = squadsFor(s.bpl)
+  const [striker, nonStriker] = [s.on, s.off].map((i) => squads[innings - 1][i])
+  const bowler = squads[2 - innings][5 + n]
   const extra = outcome === 'wide' || outcome === 'no-ball' ? outcome : null
   const legal = !extra,
     wicket = outcome === 'wicket',
@@ -207,10 +301,10 @@ export function deliver(
   const result =
     ended && s.first
       ? runs > s.first.runs
-        ? 'Jaipur won by ' + (10 - wickets) + ' wickets'
+        ? teams[1].split(' ')[0] + ' won by ' + (10 - wickets) + ' wickets'
         : runs === s.first.runs
           ? 'Match tied'
-          : 'Mumbai won by ' + (s.first.runs - runs) + ' runs'
+          : teams[0].split(' ')[0] + ' won by ' + (s.first.runs - runs) + ' runs'
       : null
   const post: State = {
     ...s,
@@ -267,7 +361,7 @@ export function rebuild(balls: Ball[]) {
   return balls.reduce(
     (s, b) =>
       deliver(s, b.extra ?? (b.wicket ? 'wicket' : (b.batRuns as Outcome)), b.seq, b.timestamp).score,
-    fresh(balls[0]?.cycle),
+    fresh(balls[0]?.cycle, null, balls.length ? (balls[0].score.bpl ?? null) : 1),
   )
 }
 export function batting(bs: Ball[], name: string) {

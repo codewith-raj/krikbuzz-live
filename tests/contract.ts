@@ -67,6 +67,10 @@ try {
       password: process.env.ADMIN_PASSWORD,
     })
   ).token
+  const opening = (await api('/bpl')).table
+  assert.equal(opening.length, 8)
+  assert.equal(opening[0].code, 'PTP')
+  assert.equal(opening[0].points, 14)
   const demo = (await api('/matches')).matches[0]
   assert.equal(demo.id, 'demo')
   assert.equal(demo.seq, 0)
@@ -192,6 +196,12 @@ try {
   await predict('demo', fan.user.id, { cycle: 1, innings: 2, over: 2, bucket: '0-5' })
   while (!(await state('demo')).state.ended) await advance('demo', true, 6)
   assert.ok(t.runs < 36)
+  const updated = (await api('/bpl')).table
+  assert.equal(
+    updated.find((r: { code: string }) => r.code === 'PPK').wins,
+    opening.find((r: { code: string }) => r.code === 'PPK').wins + 1,
+  )
+  assert.equal(updated.find((r: { code: string }) => r.code === 'PTP').losses, 1)
   const modes = [
     'match leader',
     'innings leader',

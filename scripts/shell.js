@@ -2,6 +2,7 @@ import { readdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 const files = [
   '/',
+  ...readdirSync('dist/bpl').map((f) => '/bpl/' + f),
   '/manifest.webmanifest',
   '/mark.svg',
   '/stadium.svg',

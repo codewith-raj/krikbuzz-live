@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react'
 import {
   batting,
-  lineups,
+  squadsFor,
   needed,
   overs,
   rate,
   required,
   score,
-  teams,
+  teamsFor,
+  gameForCycle,
   type Ball,
   type Snapshot,
   type Summary,
 } from '../shared/cricket.ts'
+import { Crest } from './League.tsx'
 import { Team } from './icons.tsx'
 export function Icon({ name }: { name: string }) {
   return (
@@ -54,6 +56,8 @@ export function Badge({ b }: { b?: Ball }) {
 }
 const plural = (n: number, name: string) => n + ' ' + name + (n === 1 ? '' : 's')
 export function Hero({ s, status }: { s: Snapshot; status: string }) {
+  const teams = teamsFor(s.bpl),
+    lineups = squadsFor(s.bpl)
   const current = s.balls.filter((b) => b.innings === s.innings)
   const last = current.at(-1),
     balls = current.filter((b) => b.over === last?.over)
@@ -72,7 +76,7 @@ export function Hero({ s, status }: { s: Snapshot; status: string }) {
             <span className="eyebrow">Simulated</span>
           </div>
           <div className="team row">
-            <Team kites={!!s.first} />
+            {s.bpl ? <Crest name={teams[s.innings - 1]} /> : <Team kites={!!s.first} />}
             {teams[s.innings - 1]}
           </div>
           <div className="figures">
@@ -82,7 +86,7 @@ export function Hero({ s, status }: { s: Snapshot; status: string }) {
             </span>
           </div>
           <div className="opponent row">
-            <Team kites={!s.first} />
+            {s.bpl ? <Crest name={opponent} /> : <Team kites={!s.first} />}
             {s.first ? (
               <>
                 {opponent} <b>{score(s.first)}</b> ({overs(s.first.legalBalls)} ov){' '}
@@ -276,11 +280,11 @@ export function Card({
       {[s.innings, ...(s.first ? [1] : [])].map((n) => {
         const bs = s.balls.filter((b) => b.innings === n),
           total = n === s.innings ? s : s.first!
-        const batters = lineups[n - 1].filter((_, i) => i <= total.wickets + 1)
+        const batters = squadsFor(s.bpl)[n - 1].filter((_, i) => i <= total.wickets + 1)
         return (
           <section className="innings" key={n}>
             <h3>
-              {teams[n - 1]} · {score(total)} ({overs(total.legalBalls)})
+              {teamsFor(s.bpl)[n - 1]} · {score(total)} ({overs(total.legalBalls)})
             </h3>
             <table>
               <caption>Batting</caption>
@@ -346,7 +350,7 @@ export function Card({
       {summaries.map((v) => (
         <details key={v.cycle + '-' + v.innings}>
           <summary>
-            Match {v.cycle} · {teams[v.innings - 1]} · {v.source}
+            Match {v.cycle} · {teamsFor(gameForCycle(s, v.cycle))[v.innings - 1]} · {v.source}
           </summary>
           <p>{v.summary}</p>
           {v.highlights.map((h) => (

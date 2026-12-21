@@ -6,6 +6,12 @@ Open two tabs. Tap the connection indicator in one, choose **Test reconnect**, a
 
 The public build runs on Vercel Hobby with persistent Neon Free PostgreSQL, WSS and a private Qwen model. Two 50-client runs delivered 3,000 ordered live frames. Worst latency was 415.5 ms across those runs. A previous release missed the target. [Usage limits, timings and commands](docs/production.md) include that failure. Free quotas can pause the demo.
 
+## BPL · Bharat Premier League
+
+Select a crest to view a team's region and simulated playing XI. **Points table** shows all eight teams, **Matches** lists the next fixture and recent scores, and **Fan rankings** tracks prediction points separately. The public `GET /api/bpl` response contains the table and four recent results.
+
+The opening 28 simulated fixtures use seed 3111, chosen for a Patna Pirates lead of seven wins and 14 points. PostgreSQL stores these results once under cycle zero. Subsequent live matches add points in the same transaction as the winning or tying delivery. Each team plays the other seven once per round robin, then batting order reverses. Two points per win and one per tie determine standings, with wins and registration order as tie-breakers. Historical pre-league matches keep their original teams.
+
 ## Local quick start
 
 Use Node 22.13+, npm and PostgreSQL 17. Copy `.env.example` to `.env`. Generate distinct random values for `POSTGRES_PASSWORD` and `JWT_SECRET` with the command in that file. Use a URL-safe database password and replace REPLACE in both database URLs. Keep secrets out of Git. For existing Postgres, supply URLs to two databases you own, one dedicated to tests with a name ending in `_test`. Skip Compose if both already exist.
@@ -68,7 +74,7 @@ Bad inputs return 400, expired or absent auth 401, wrong role 403, missing match
 
 ## Match conventions
 
-- Mumbai Tide bat first, Jaipur Kites chase. Each side gets 30 legal balls or ten wickets. Outcomes are seeded. Wides and no-balls add one extra, retain the legal slot and may repeat a display label. No-ball bat runs are zero in this simulator. Free hits suppress bowled dismissals. No other dismissal type is simulated. Overs use integer division and remainder. Rates use legal deliveries and return zero where undefined.
+- The first live BPL fixture pairs Patna Pirates with Punjabi Patakhas. Each side gets 30 legal balls or ten wickets. Outcomes are seeded. Wides and no-balls add one extra, retain the legal slot and may repeat a display label. No-ball bat runs are zero in this simulator. Free hits suppress bowled dismissals. No other dismissal type is simulated. Overs use integer division and remainder. Rates use legal deliveries and return zero where undefined.
 - The score after an innings end stays visible until the next delivery. IDs remain `demo` across cycles. One-based over 4 contains 3.1–3.6. A completed over's strip stays visible until the next delivery. The server offers one target. An over locks on its first delivery, including extras. The last over offers the next innings or next cycle opener. The UI includes optional cycle to guard stale submissions. Three-field clients always address the currently offered target. A three-field body alone cannot distinguish identical numbers a full cycle apart.
 - Buckets are `0-5`, `6-10`, `11+`. A started partial over settles on its actual total including extras. A never-started pick is void. Exact earns 10, adjacent 3, far 0. Scores accumulate across cycles for each public match ID. Equal totals sort by ascending user UUID.
 - AI chooses only approved event templates, grounded summary variants or validated lookup intents. The renderer computes every statistic from a pinned cycle. Generic leader means match leader. Wickets, boundaries and last completed over refer to the current innings. With unavailable AI, the interface labels basic commentary, score reports and local lookups. Unchecked messages stay unpublished. Jobs retry independently of the simulation.

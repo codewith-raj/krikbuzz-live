@@ -1,3 +1,4 @@
+import { fixtures, fixture, standings } from '../shared/bpl.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -55,4 +56,24 @@ test('tie, reset, chase won on wide and all out', () => {
   assert.equal(deliver(end.score, 1, 62, 0).cycle, 2)
   assert.equal(required(deliver(s, 'wide', 61, 0).score), 0)
   assert.ok(deliver({ ...fresh(), wickets: 9 }, 'wicket', 10, 0).score.ended)
+})
+
+test('BPL schedules every pairing once and reverses the return leg', () => {
+  assert.equal(fixtures.length, 28)
+  assert.equal(new Set(fixtures.map((pair) => [...pair].sort().join('-'))).size, 28)
+  for (let i = 0; i < 28; i += 4) assert.equal(new Set(fixtures.slice(i, i + 4).flat()).size, 8)
+  assert.deepEqual(fixture(29), [1, 0])
+  const table = standings([{ game: 1, first: 20, second: 20 }])
+  assert.equal(table[0].points, 1)
+  assert.equal(table[1].ties, 1)
+})
+test('Pre-league scores retain their teams until rollover', () => {
+  const legacy = fresh(89, null, null)
+  const ball = deliver(legacy, 1, 1, 0)
+  assert.equal(ball.battingTeam, 'Mumbai Tide')
+  assert.deepEqual(rebuild([ball]), ball.score)
+  const first = deliver({ ...ball.score, ended: true, first: legacy, innings: 2 }, 2, 2, 0)
+  assert.equal(first.battingTeam, 'Patna Pirates')
+  assert.equal(first.score.bpl, 1)
+  assert.deepEqual(rebuild([first]), first.score)
 })

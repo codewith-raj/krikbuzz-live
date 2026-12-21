@@ -63,6 +63,13 @@ export async function advance(id: string, force = false, outcome?: Outcome) {
       b.score,
       now + 2250,
     ])
+    if (id === 'demo' && b.score.result && b.score.bpl && b.score.first)
+      await c.query('INSERT INTO bpl_results(cycle,game,first,second) VALUES($1,$2,$3,$4)', [
+        b.cycle,
+        b.score.bpl,
+        b.score.first.runs,
+        b.score.runs,
+      ])
     if (b.score.result)
       await c.query('UPDATE cycles SET result=$3 WHERE match_id=$1 AND cycle=$2', [
         id,

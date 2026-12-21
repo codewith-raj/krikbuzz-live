@@ -1,3 +1,4 @@
+import { league } from './league.ts'
 import { googleFan } from './google.ts'
 import { type Express, type Request } from 'express'
 import { SignJWT, jwtVerify } from 'jose'
@@ -120,6 +121,7 @@ export function routes(app: Express, model: Choose = choose) {
       res.json(await sessionFor(user))
     })
   }
+  app.get('/api/bpl', async (_req, res) => res.json(await league()))
   const root = '/api/matches/:id'
   app.use(root, async (req, _res, next) => {
     await state(String(req.params.id))
