@@ -98,6 +98,7 @@ export function worker(model: Choose = choose) {
   ]
   if (pushReady()) stops.push(loop(() => notify(), 500))
   if (configured() || model !== choose)
-    for (let i = 0; i < 4; i++) stops.push(loop(() => work('commentary', model), 450))
+    for (let i = 0; i < (process.env.VERCEL ? 1 : 4); i++)
+      stops.push(loop(() => work('commentary', model), 450))
   return () => stops.forEach((stop) => stop())
 }

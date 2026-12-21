@@ -1,0 +1,16 @@
+FROM node:22-bookworm-slim AS deps
+WORKDIR /srv
+COPY package*.json ./
+RUN npm ci --omit=dev
+RUN node -e "fetch('https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/41ba88dbac95fed2528c92514c131d73eb5a174b/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf').then(r=>{if(!r.ok)throw Error(String(r.status));return require('node:stream/promises').pipeline(r.body,require('node:fs').createWriteStream('/model.gguf'))})" && echo '6eb923e7d26e9cea28811e1a8e852009b21242fb157b26149d3b188f3a8c8653  /model.gguf' | sha256sum -c -
+FROM ghcr.io/ggml-org/llama.cpp:server
+COPY --from=deps /usr/local/bin/node /usr/local/bin/node
+COPY --from=deps /model.gguf /model.gguf
+ENV LD_LIBRARY_PATH=/app
+WORKDIR /srv
+COPY --from=deps /srv/ /srv/
+COPY shared ./shared
+COPY server ./server
+COPY tsconfig.json ./
+USER 1000
+ENTRYPOINT ["node","--import","tsx","server/daemon.ts"]

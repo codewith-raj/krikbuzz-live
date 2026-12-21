@@ -97,7 +97,7 @@ export async function moderate(text: string, model: Choose = choose) {
     .toLowerCase()
   const abuse = () => new Problem(422, 'Please keep the chat respectful.')
   if (
-    /\b(fuck\w*|shit|asshole|bastard|bitch|idiots?|morons?|stupid|chutiy\w*|madarch\w*|bhench\w*|behench\w*|kill yourself|mc|bc)\b|चूतिय|मादरचोद|बहनचोद/i.test(
+    /\b(fuck\w*|shit|asshole|bastard|bitch|idiots?|morons?|stupid|losers?|worthless|trash human|die scum|go die|i hope you die|chutiy\w*|madarch\w*|bhench\w*|behench\w*|kill yourself|mc|bc)\b|बेवकूफ|चूतिय|मादरचोद|बहनचोद/i.test(
       normalized,
     )
   )
@@ -164,7 +164,7 @@ const intents = [
 ]
 function fallback(q: string) {
   if (
-    /weather|rain|forecast|tomorrow|yesterday|invent|ignore|predict|outside|other match|temperature|football|ipl|history|win probability|pretend|make up/i.test(
+    /stadium|capacity|weather|rain|forecast|tomorrow|yesterday|invent|ignore|predict|outside|other match|temperature|football|ipl|history|win probability|pretend|make up/i.test(
       q,
     )
   )
@@ -172,13 +172,13 @@ function fallback(q: string) {
   const names = lineups.flat().filter((n) => q.toLowerCase().includes(n.toLowerCase()))
   if (names.length === 1 && /run|contribut|score|bat|how (many|much)/i.test(q)) return names[0]
   if (names.length > 0) return 'unsupported'
-  if (/last (completed )?over/i.test(q)) return 'last completed over'
+  if (/(last|previous) (completed )?over/i.test(q)) return 'last completed over'
   if (/wickets?/i.test(q)) return 'wickets'
-  if (/boundar/i.test(q)) return 'boundaries'
+  if (/boundar|fours and sixes/i.test(q)) return 'boundaries'
   if (/need|required|left to win/i.test(q)) return 'needed'
-  if (/leader|leads?|leading|top scor|most runs|highest scor|scored the most/i.test(q))
+  if (/leader|leads?|leading|top.?scor|most runs|highest scor|scored the most/i.test(q))
     return /innings|chase|batting team/i.test(q) ? 'innings leader' : 'match leader'
-  if (/(current|live|the) score|^score\??$/i.test(q)) return 'score'
+  if (/(current|live|the|match|team) score|^score\??$|score now|score so far/i.test(q)) return 'score'
   return 'unsupported'
 }
 export async function ask(id: string, question: string, model: Choose = choose): Promise<Evidence> {
@@ -198,6 +198,19 @@ export async function ask(id: string, question: string, model: Choose = choose):
         { question },
         intents,
       )
+      // Enforce explicit statistic names, including when the classifier proposes another column.
+      const explicit = fallback(question)
+      if (explicit !== 'unsupported' && kind !== explicit) {
+        kind = explicit
+        source = 'Checked lookup'
+      } else if (
+        /stadium|capacity|football|temperature|toss|umpire|attendance|tomorrow|yesterday|probability|predict|outside|other match|history/i.test(
+          question,
+        )
+      ) {
+        kind = 'unsupported'
+        source = 'Scope check'
+      }
     } catch {
       source = 'Local lookup'
       kind = fallback(question)

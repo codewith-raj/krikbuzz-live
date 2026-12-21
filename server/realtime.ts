@@ -4,7 +4,8 @@ import type { Server } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as pause } from 'node:timers/promises'
 import { type Event } from '../shared/cricket.ts'
-import { transaction, history, loop, state, Problem } from './db.ts'
+import { advance } from './game.ts'
+import { db, transaction, history, loop, state, Problem } from './db.ts'
 export function cursor(value: unknown) {
   if (value === undefined || value === null) return 0
   if (typeof value !== 'string' || !/^\d+$/.test(value) || Number(value) > 2147483647)
@@ -34,7 +35,11 @@ function drain(p: Peer) {
     p.buffer.delete(++p.last)
   }
 }
-export function realtime(server: Server, afterCutoff?: (id: string, h: number) => Promise<void>) {
+export function realtime(
+  server: Server,
+  afterCutoff?: (id: string, h: number) => Promise<void>,
+  cloud = false,
+) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 2048, perMessageDeflate: false })
   const rooms = new Map<string, Set<Peer>>()
   const source = randomUUID(),
@@ -70,24 +75,58 @@ export function realtime(server: Server, afterCutoff?: (id: string, h: number) =
     }
   })
   void sub?.subscribe(channel).catch(() => console.warn('Redis subscription pending'))
-  const stopOut = loop(async () => {
-    await transaction(async (c) => {
-      const { rows } = await c.query('SELECT * FROM outbox ORDER BY id LIMIT 64 FOR UPDATE SKIP LOCKED')
-      for (const r of rows) {
-        if (redis)
-          await redis.publish(channel, JSON.stringify({ source, id: r.match_id, event: r.body }))
-        publishLocal(r.match_id, r.body)
+  // Each Fluid instance tails a short outbox window. The independent scan repairs delayed commits.
+  let lastId = 0
+
+  const stopOut = loop(
+    async () => {
+      if (cloud) {
+        if (!rooms.size) {
+          lastId = 0
+          return
+        }
+        if (!lastId) {
+          lastId = Number((await db.query('SELECT coalesce(max(id),0) AS id FROM outbox')).rows[0].id)
+          return
+        }
+        const rows = (
+          await db.query('SELECT id,match_id,body FROM outbox WHERE id>$1 ORDER BY id LIMIT 128', [
+            lastId,
+          ])
+        ).rows
+        for (const row of rows) {
+          lastId = Math.max(lastId, Number(row.id))
+          publishLocal(row.match_id, row.body)
+        }
+
+        return
       }
-      if (rows.length)
-        await c.query('DELETE FROM outbox WHERE id=ANY($1::bigint[])', [rows.map((r) => r.id)])
-    })
-  }, 55)
+      await transaction(async (c) => {
+        const { rows } = await c.query(
+          'SELECT * FROM outbox ORDER BY id LIMIT 64 FOR UPDATE SKIP LOCKED',
+        )
+        for (const r of rows) {
+          if (redis)
+            await redis.publish(channel, JSON.stringify({ source, id: r.match_id, event: r.body }))
+          publishLocal(r.match_id, r.body)
+        }
+        if (rows.length)
+          await c.query('DELETE FROM outbox WHERE id=ANY($1::bigint[])', [rows.map((r) => r.id)])
+      })
+    },
+    cloud ? 85 : 55,
+  )
   // One reconciliation read per active room. This also heals a lost final publish.
   const repair = loop(async () => {
     for (const [id, peers] of rooms) {
       let low = Infinity
       for (const p of peers) if (!p.replaying) low = Math.min(low, p.last)
       if (!Number.isFinite(low)) continue
+      if (cloud && id === 'demo') {
+        const current = await state(id)
+        if (Number(current.due) + 160 < Date.now()) await advance(id)
+        if (current.seq === low) continue
+      }
       for (const b of await history(id, low, 2147483647)) publishLocal(id, b)
     }
   }, 320)
@@ -141,7 +180,7 @@ export function realtime(server: Server, afterCutoff?: (id: string, h: number) =
     socket.on('error', () => socket.destroy())
     try {
       const url = new URL(req.url ?? '', 'http://localhost')
-      if (url.pathname !== '/ws') return socket.destroy()
+      if (url.pathname !== '/ws' && !(cloud && url.pathname === '/api/live')) return socket.destroy()
       const id = url.searchParams.get('matchId'),
         since = cursor(url.searchParams.get('since'))
       if (!id || id.length > 80) throw Error()

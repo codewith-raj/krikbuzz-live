@@ -8,7 +8,11 @@ if (
     (!new URL(url).pathname.endsWith('_test') || url === process.env.DATABASE_URL))
 )
   throw Error('Configure a dedicated database. Test database name must end with _test.')
-export const db = new pg.Pool({ connectionString: url, max: 20, connectionTimeoutMillis: 5000 })
+export const db = new pg.Pool({
+  connectionString: url.replace(/([?&])sslmode=require(&|$)/, '$1sslmode=verify-full$2'),
+  max: process.env.VERCEL ? 8 : 20,
+  connectionTimeoutMillis: 5000,
+})
 db.on('error', () => console.error('Lost idle database connection'))
 export type Tx = pg.PoolClient
 export async function transaction<T>(work: (c: Tx) => Promise<T>) {

@@ -10,13 +10,7 @@ import { db, state, history, cycleBalls, Problem, loop } from './db.ts'
 import { advance } from './game.ts'
 import { cursor, realtime } from './realtime.ts'
 
-export async function start(
-  port = Number(process.env.PORT ?? 3000),
-  dev = false,
-  auto = true,
-  model: Choose = choose,
-  afterCutoff?: (id: string, h: number) => Promise<void>,
-) {
+export async function createApp(dev: boolean, model: Choose) {
   const app = express(),
     server = createServer(app)
   app.disable('x-powered-by')
@@ -105,6 +99,16 @@ export async function start(
     res.status(500).json({ error: 'Server error. Please retry.' })
   }
   app.use(errors)
+  return { app, server }
+}
+export async function start(
+  port = Number(process.env.PORT ?? 3000),
+  dev = false,
+  auto = true,
+  model: Choose = choose,
+  afterCutoff?: (id: string, h: number) => Promise<void>,
+) {
+  const { server } = await createApp(dev, model)
   const close = realtime(server, afterCutoff)
   await new Promise<void>((resolve) => server.listen(port, resolve))
   const stopWorker = process.env.WORKER === 'external' ? () => {} : worker(model)
