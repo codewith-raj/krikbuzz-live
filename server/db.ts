@@ -28,8 +28,8 @@ export async function cycleBalls(id:string,cycle:number,h:number){
 }
 export async function emit(c:Tx,id:string,event:Event){await c.query('INSERT INTO outbox(match_id,body) VALUES($1,$2)',[id,event])}
 export function loop(task:()=>Promise<unknown>,ms:number){
- let stopped=false
- async function run(){try{await task()}catch(e){console.error('Background task failed:',e instanceof Error?e.name:'error')}finally{if(!stopped)setTimeout(run,ms)}}
+ let stopped=false,timer:NodeJS.Timeout|undefined
+ async function run(){if(stopped)return;try{await task()}catch(e){if(!stopped)console.error("Background task failed:",e instanceof Error?e.name:"error")}finally{if(!stopped)timer=setTimeout(run,ms)}}
  void run()
- return ()=>{stopped=true}
+ return ()=>{stopped=true;clearTimeout(timer)}
 }

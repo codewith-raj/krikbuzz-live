@@ -1,0 +1,149 @@
+import {useEffect,useRef,useState,type FormEvent} from 'react'
+import {createRoot} from 'react-dom/client'
+import {Icons} from './icons.tsx'
+import {Hero,Icon,Card,Timeline,Recap,Feed,title} from './score.tsx'
+import {Ask} from './Ask.tsx'
+import {Failure,request,mergeChat,explain,useLive,path,type Session} from './live.ts'
+import {buckets,overs,score,teams,type Ball,type Chat,type Bucket,type Summary,type Target} from '../shared/cricket.ts'
+import './reference.css'
+import './style.css'
+
+if('serviceWorker'in navigator&&import.meta.env.PROD)void navigator.serviceWorker.register('/sw.js').catch(()=>console.warn('Offline shell unavailable'))
+const names={card:'Scorecard',leaders:'Leaderboard',chat:'Fan chat',about:'Connection',auth:'Fan account',timeline:'While you were away'}
+type Sheet=keyof typeof names
+type Pick=Target & {bucket:Bucket}
+type Intent={action:'chat';text:string}|{action:'pick';pick:Pick}|{action:'push'}
+function same(a?:Target|null,b?:Target|null){return a&&b&&a.cycle===b.cycle&&a.innings===b.innings&&a.over===b.over}
+function App(){
+ const [session,login]=useState<Session|undefined>(()=>JSON.parse(sessionStorage.getItem('fan')??'null')??undefined)
+ const live=useLive(session),{snapshot:s,status,missed,leaders,picks,summaries,messages}=live
+ const online=status==='Live'
+ const [sheet,open]=useState<Sheet>(),[signup,register]=useState(false),[selection,pick]=useState<Pick>()
+ const [timeline,replay]=useState<{title:string;balls:Ball[];info:string}>()
+ const [draft,write]=useState(''),[notice,warn]=useState(''),[busy,wait]=useState(false),[pending,optimistic]=useState<Chat>()
+ const [reading,read]=useState(false),[cooldown,cool]=useState(0),[subscribed,subscribe]=useState(false),[pushKey,key]=useState('')
+ const dialog=useRef<HTMLDialogElement>(null),intent=useRef<Intent|null>(null),connected=useRef(online)
+ connected.current=online
+ const target=s?.nextPrediction,chosen=same(selection,target)?selection:undefined,saved=picks.find(p=>same(p,target))
+ const rank=leaders.find(r=>r.id===session?.user.id)
+ useEffect(()=>{
+ const scroll=()=>read(window.scrollY>(document.querySelector('.hero')?.getBoundingClientRect().height??350)+50)
+ scroll();window.addEventListener('scroll',scroll,{passive:true});return ()=>window.removeEventListener('scroll',scroll)
+ },[])
+ useEffect(()=>{
+ const d=dialog.current
+ if(sheet&&d){if(!d.open)d.showModal();d.scrollTop=0;d.querySelector<HTMLElement>('input,button')?.focus()}else d?.close()
+ },[sheet])
+ useEffect(()=>{if(cooldown>0){const t=setTimeout(()=>cool(cooldown-1),1000);return ()=>clearTimeout(t)}},[cooldown])
+ useEffect(()=>{
+ if(!online||!('PushManager'in window)||!('serviceWorker'in navigator))return
+ void request<{key:string|null}>(path+'/push').then(r=>key(r.key??'')).catch(()=>{})
+ void navigator.serviceWorker.getRegistration().then(r=>r?.pushManager.getSubscription()).then(s=>subscribe(!!s)).catch(()=>{})
+ },[online,sheet])
+ function show(name?:Sheet){warn('');open(name);intent.current=null}
+ function store(v?:Session){login(v);if(v)sessionStorage.setItem('fan',JSON.stringify(v));else sessionStorage.removeItem('fan')}
+ function needs(i:Intent){intent.current=i;open('auth');register(false)}
+ function review(balls:Ball[],title:string,info:string){if(!balls.length)return;replay({balls,title,info});show('timeline')}
+ async function highlights(v:Summary,ids:number[]){
+ try{
+ const values=s!.balls.filter(b=>ids.includes(b.seq))
+ const balls=values.length===ids.length?values:(await request<{balls:Ball[]}>(path+'/balls?since='+(ids[0]-1))).balls.filter(b=>ids.includes(b.seq))
+ review(balls,'Innings highlights','Match '+v.cycle+' · '+teams[v.innings-1])
+ }catch{warn('Connect to view archived deliveries.')}
+ }
+ async function act(i:Intent,account=session){
+ if(!account){needs(i);return}
+ if(!connected.current){warn('Reconnect before submitting.');return}
+ wait(true);warn('')
+ try{
+ if(i.action==='pick'){
+ await request(path+'/predictions',i.pick,account);live.refresh();pick(undefined)
+ }else if(i.action==='chat'){
+ const m={id:crypto.randomUUID(),timestamp:Date.now(),userId:account.user.id,name:account.user.name,text:i.text}
+ optimistic(m)
+ const sent=await request<{message:Chat}>(path+'/chat',{id:m.id,text:m.text},account)
+ live.setMessages(ms=>mergeChat(ms,sent.message));write('')
+ }else{
+ const reg=await navigator.serviceWorker.getRegistration()
+ if(!reg)throw new Failure('Open the installed production app to enable alerts.',400)
+ const sub=await reg.pushManager.getSubscription()
+ if(sub){
+ await request(path+'/push',{endpoint:sub.endpoint},account,'DELETE');await sub.unsubscribe();subscribe(false)
+ }else{
+ const next=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushKey})
+ try{await request(path+'/push',next.toJSON(),account);subscribe(true)}catch(e){await next.unsubscribe();throw e}
+ }
+ }
+ }catch(e){
+ if(e instanceof Failure&&e.status===401){store();needs(i)}
+ if(e instanceof Failure&&e.retryAfter)cool(e.retryAfter)
+ warn(e instanceof DOMException&&e.name==='NotAllowedError'?'Notifications blocked in browser settings.':explain(e))
+ }finally{wait(false);optimistic(undefined)}
+ }
+ async function sign(e:FormEvent<HTMLFormElement>){
+ e.preventDefault();wait(true);warn('')
+ const data=Object.fromEntries(new FormData(e.currentTarget))
+ try{
+ const account=await request<Session>('/auth/'+(signup?'signup':'login'),data)
+ store(account)
+ const task=intent.current
+ show(task?.action==='chat'?'chat':task?.action==='push'?'about':undefined)
+ if(task)await act(task,account)
+ }catch(e){warn(explain(e))}finally{wait(false)}
+ }
+ function go(id:string){
+ if(id==='top'){window.scrollTo({top:0});return}
+ const section=document.getElementById(id)
+ section?.scrollIntoView({block:'center'})
+ section?.querySelector<HTMLElement>('input,button:not(:disabled)')?.focus({preventScroll:true})
+ }
+ if(!s)return <main className="page loading"><h2>Krikbuzz Live</h2><div className="skeleton"/><p>{status==='Offline'?'Offline. Visit once online to save a scorecard.':status+' to the match…'}</p><button className="textbtn" onClick={()=>live.retry()}>Retry connection</button></main>
+ const latest=s.balls.at(-1),mine=picks.find(p=>p.status!=='picked'),active=target&&!saved&&online&&!busy
+ const error=notice&&<p role="alert">{notice}</p>
+ const preview=<button className="preview" aria-label="Connection details" onClick={()=>show('about')}><Icon name="signal"/>{status}</button>
+ return <><Icons/><header><div className="page top">
+ <div className="brand"><img className="mark" alt="" src="/mark.svg"/><strong>Krikbuzz</strong><small>LIVE</small></div>
+ <nav className="nav" aria-label="Main"><button className="active" onClick={()=>go('top')}>Match centre</button><button onClick={()=>show('card')}>Scorecard</button><button onClick={()=>show('leaders')}>Leaderboard</button><button onClick={()=>show('chat')}>Fan chat</button></nav>
+ <div className="profile row">{preview}<button className="account" onClick={()=>show('auth')}>{session?<span className="avatar" aria-label={'Account '+session.user.name}>{session.user.name.slice(0,2).toUpperCase()}</span>:'Sign in'}</button></div></div></header>
+ <main className="page">
+ <span className="sr" aria-live="polite" aria-atomic="true">{latest&&teams[s.innings-1]+' '+score(s)+' · '+overs(s.legalBalls)+' · '+title(latest)}</span>
+ {reading&&<div className="ticker"><button onClick={()=>go('top')}>{teams[s.innings-1]} · {score(s)} ({overs(s.legalBalls)}) · {status} ↑</button></div>}
+ {!online&&<div className="between pause"><span>{status} · Last updated {latest?new Date(latest.timestamp).toLocaleTimeString():'—'}</span><button className="textbtn" onClick={()=>live.retry()}>Reconnect now</button></div>}
+ {live.syncError&&<div className="between pause">{live.syncError}<button className="textbtn" onClick={()=>session&&live.syncError.includes('sign in')?store():live.refresh()}>Retry</button></div>}
+ <Hero s={s} status={status}/>
+ <Recap balls={missed} open={()=>review(missed,'While you were away','Tap any delivery to review its score.')} dismiss={live.dismiss}/>
+ <div className="layout">
+ <Feed s={s} reading={reading}/>
+ <section id="pick" className="panel predict"><div className="between"><h3>{target?'Predict over '+target.over:'Final over'}</h3><span className="tag">{!online?'PAUSED':saved?'PICKED':target?'OPEN':'LOCKED'}</span></div>
+ <p>{target?'How many runs will '+teams[target.innings-1].split(' ')[0]+' score?':'Picks reopen in the next match.'}</p>
+ <div className="picks" aria-label="Choose a runs bucket">{buckets.map(bucket=><button key={bucket} disabled={!active} aria-pressed={(saved??chosen)?.bucket===bucket} onClick={()=>{if(target)pick({...target,bucket});warn('')}}>{bucket.replace('-','–')}</button>)}</div>
+ <div className="between panelFoot"><span>{saved?'Your pick · '+saved.bucket:'Exact +10 · Adjacent +3'}</span><button className="textbtn" onClick={()=>show('leaders')}>Leaderboard <Icon name="next"/></button></div>
+ {chosen&&!saved&&<button className="action full" disabled={!active} onClick={()=>act({action:'pick',pick:chosen})}>Confirm pick <Icon name="next"/></button>}
+ {mine&&<p className="result">Match {mine.cycle} · {teams[mine.innings-1].split(' ')[0]} over {mine.over} · {mine.bucket} {mine.status}{mine.actual&&' · '+mine.actual+' runs · +'+mine.points+' pts'}{rank&&' · #'+rank.rank}</p>}
+ {!sheet&&error}
+ </section>
+ <Ask online={online} innings={s.innings} show={v=>review(v.balls,'Supporting deliveries',v.answer+' · Through #'+v.asOfSeq)}/>
+ </div>
+ <div className="foot">Krikbuzz Live · Simulated match {s.cycle} · Five overs per side</div>
+ </main>
+ <nav className="mobile bottombar" aria-label="Match navigation">{[['signal','Live','top'],['list','Scorecard','card'],['predict','Predict','pick'],['chat','Chat','chat'],['spark','Ask','ask']].map(([icon,name,id])=><button key={id} className={id==='top'?'active':''} onClick={()=>id==='card'||id==='chat'?show(id):go(id)}><Icon name={icon}/>{name}</button>)}</nav>
+ <dialog ref={dialog} aria-labelledby="modalTitle" onCancel={()=>show()}><div className="between"><h2 id="modalTitle">{sheet==='timeline'?timeline?.title:sheet&&names[sheet]}</h2><button className="x" aria-label="Close" onClick={()=>show()}><Icon name="close"/></button></div>
+ <div id="dialogBody">
+ {sheet==='timeline'&&timeline&&<><p className="note">{timeline.info}</p><Timeline balls={timeline.balls}/><small>{status} · {teams[s.innings-1]} {score(s)} ({overs(s.legalBalls)})</small></>}
+ {sheet==='card'&&<Card s={s} summaries={summaries} show={highlights}/>}
+ {sheet==='about'&&<><p className="note">{status} · Delivery #{s.seq} · Match {s.cycle}</p><p>Disconnect this tab for ten seconds. Other fans keep watching. Rejoin to replay every missed delivery.</p>
+ <button className="textbtn" onClick={()=>{live.retry(online);show();go('top')}}>{online?'Test reconnect':'Reconnect now'}</button><h3>Wicket alerts</h3>
+ {pushKey?<button className="textbtn" disabled={!online||busy} onClick={()=>act({action:'push'})}>{subscribed?'Disable alerts':'Enable alerts'}</button>:<p className="note">Notifications unavailable on this browser or server.</p>}</>}
+ {sheet==='auth'&&(session?<><p>{session.user.name} · {session.user.role}</p><button className="textbtn" onClick={()=>{store();show()}}>Sign out</button></>:<form className="login" onSubmit={sign}>
+ {signup&&<label>Display name<input name="name" autoComplete="nickname" maxLength={40} required/></label>}
+ <label>Email<input name="email" type="email" autoComplete="email" required/></label>
+ <label>Password<input name="password" type="password" autoComplete={signup?'new-password':'current-password'} placeholder="At least 8 characters" minLength={8} required/></label>
+ <button className="action" disabled={!online||busy}>{signup?'Create account':'Sign in'}</button><button type="button" className="textbtn" onClick={()=>{register(!signup);warn('')}}>{signup?'Already registered? Sign in':'Create an account'}</button></form>)}
+ {sheet==='leaders'&&<><p className="note">All matches · Exact +10, adjacent +3 · Ties by fan ID</p>{!leaders.length&&<p>No picks yet. Be first to predict an over.</p>}{leaders.map(p=><div className="evidence between" key={p.id}><span>#{p.rank} · {p.name}{p.id===session?.user.id?' · You':''}</span><b>{p.points} pts</b></div>)}
+ {!!picks.length&&<><h3>Your predictions</h3>{picks.map(p=><div className="evidence between" key={p.cycle+'-'+p.innings+'-'+p.over}><span>#{p.cycle} · {teams[p.innings-1]} · Over {p.over}<br/>{p.bucket} · {p.status} {p.actual&&'· '+p.actual+' runs'}</span><b>{p.points===null?'—':'+'+p.points}</b></div>)}</>}</>}
+ {sheet==='chat'&&<><p className="note">Match room · Messages are checked before posting.</p>
+ <div className="messages">{(pending?mergeChat(messages,pending):messages).slice().reverse().map(m=><div className="chatmsg" key={m.id}><b>{m.name}</b> · {m.id===pending?.id?'Checking…':new Date(m.timestamp).toLocaleTimeString()}<p>{m.text}</p></div>)}{!messages.length&&!pending&&<p className="note">No messages yet.</p>}</div>
+ <form className="row composer" onSubmit={e=>{e.preventDefault();void act({action:'chat',text:draft})}}><input value={draft} onChange={e=>write(e.target.value)} maxLength={320} disabled={busy} aria-label="Fan message" placeholder="Join the conversation"/><button className="action" disabled={!online||busy||!!cooldown||!draft.trim()}>{cooldown?cooldown+'s':'Send'}</button></form></>}
+ {sheet&&error}</div><button className="action" onClick={()=>{show();go('top')}}>Back to live</button></dialog></>
+}
+createRoot(document.getElementById('root')!).render(<App/>)
