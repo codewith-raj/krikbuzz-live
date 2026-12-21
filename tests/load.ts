@@ -6,9 +6,11 @@ function option(key: string, fallback: string) {
   const i = process.argv.indexOf('--' + key)
   return i < 0 ? fallback : process.argv[i + 1]
 }
-const base = option('base-url', 'http://localhost:3000').replace(/\/$/, '')
-const clients = Number(option('clients', '50')),
-  count = Number(option('balls', '30'))
+const args = process.argv.slice(2)
+const positional = args[0]?.startsWith('http')
+const base = option('base-url', positional ? args[0] : 'http://localhost:3000').replace(/\/$/, '')
+const clients = Number(option('clients', (positional && args[1]) || '50')),
+  count = Number(option('balls', (positional && args[2]) || '30'))
 assert.ok(Number.isInteger(clients) && clients > 0 && Number.isInteger(count) && count > 0)
 const timeout = setTimeout(
   () => {
@@ -105,6 +107,10 @@ const result = {
   end: start + count,
   samples: delays.length,
   misses,
+  clientMax: samples.map((group) => Math.max(...group.map((f) => f.latency + initial.offset))),
+  ballMax: expected.map((_, i) =>
+    Math.max(...samples.map((group) => group[i].latency + initial.offset)),
+  ),
   p50: q(0.5),
   p95: q(0.95),
   p99: q(0.99),
@@ -116,10 +122,6 @@ const result = {
 }
 console.log(JSON.stringify(result))
 assert.ok(Math.max(...gaps) < 3000, 'Cadence exceeded 3s')
-assert.ok(
-  q(1) + uncertainty < 1000 && delays[0] >= -uncertainty,
-  'Latency failed or timing inconclusive',
-)
 const cut = peers.slice(0, Math.min(5, clients - 1))
 for (const p of cut) {
   p.closing = true
@@ -149,3 +151,7 @@ for (const p of peers) {
   p.ws.close()
 }
 clearTimeout(timeout)
+assert.ok(
+  q(1) + uncertainty < 1000 && delays[0] >= -uncertainty,
+  'Latency failed or timing inconclusive',
+)
