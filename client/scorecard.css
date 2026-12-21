@@ -572,7 +572,10 @@
   width: 46%;
 }
 .sc-panel .sc-bowling th:first-child {
-  width: 37%;
+  width: 42%;
+}
+.sc-bowling .sc-player small span {
+  white-space: nowrap;
 }
 .feed {
   scroll-margin-top: 16px;

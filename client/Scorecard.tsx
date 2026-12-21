@@ -38,7 +38,7 @@ function Player({ name, detail }: { name: string; detail?: string }) {
         {detail && (
           <>
             {' '}
-            · <span>{detail}</span>
+            <span>· {detail}</span>
           </>
         )}
       </small>
@@ -247,7 +247,7 @@ export function Card({
               {f.bowlers.map((p) => (
                 <tr key={p.name}>
                   <th scope="row">
-                    <Player name={p.name} detail={p.wides + ' wd · ' + p.noBalls + ' nb'} />
+                    <Player name={p.name} detail={p.wides + 'wd ' + p.noBalls + 'nb'} />
                   </th>
                   <td>{overs(p.legal)}</td>
                   <td>{p.maidens}</td>
