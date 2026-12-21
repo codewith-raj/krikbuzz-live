@@ -1,0 +1,676 @@
+main.page:has(.league-bar) {
+  padding-top: 0;
+}
+.crest {
+  display: block;
+  flex: none;
+  object-fit: contain;
+}
+.league-bar,
+.bpl-title,
+.clubs,
+.club-name,
+.match-meta,
+.match-actions,
+.schedule-controls,
+.club-banner {
+  display: flex;
+  align-items: center;
+}
+.league-bar {
+  justify-content: space-between;
+  padding: 17px 0;
+  gap: 15px;
+}
+.bpl-title {
+  font: 700 clamp(29px, 3vw, 41px)/1 var(--display);
+  letter-spacing: -0.8px;
+  margin: 0;
+  gap: 14px;
+}
+.bpl-title b {
+  font: italic 700 29px/1 var(--display);
+  color: #ffe29d;
+  background: var(--green);
+  border-radius: 8px;
+  transform: skew(-7deg);
+  padding: 8px 12px;
+  letter-spacing: 0.3px;
+}
+.clubs {
+  gap: clamp(6px, 1.2vw, 18px);
+}
+.clubs button {
+  flex-direction: column;
+  gap: 2px;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+.clubs .crest {
+  width: clamp(50px, 4.8vw, 68px);
+  height: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button .crest {
+    transition: transform 0.18s ease;
+  }
+}
+button:hover .crest,
+button:focus-visible .crest {
+  transform: translateY(-3px) scale(1.05);
+}
+.home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(364px, 1fr);
+  grid-template-areas: 'hero points' 'schedule points' 'recent recent';
+  gap: 20px 24px;
+  margin-bottom: 32px;
+}
+.home-grid > * {
+  min-width: 0;
+}
+.home-grid h2 {
+  font: 700 24px/1.12 var(--text);
+  letter-spacing: -0.9px;
+  margin: 0;
+}
+.spotlight {
+  grid-area: hero;
+}
+.match-card {
+  background:
+    radial-gradient(ellipse at 10% 30%, #14624e, transparent 50%),
+    radial-gradient(ellipse at 94% 33%, #155846, transparent 50%), #032f29;
+  container-type: inline-size;
+}
+.match-card:before {
+  content: '';
+  position: absolute;
+  inset: 0 0 25%;
+  z-index: -1;
+  opacity: 0.19;
+  background-image: radial-gradient(#bcedbf 1px, transparent 1.4px);
+  background-size: 7px 7px;
+  mask-image: linear-gradient(100deg, black, transparent 33%, transparent 65%, black);
+}
+.match-meta {
+  justify-content: space-between;
+  padding: 19px 24px 0;
+  color: #d4e6dc;
+  letter-spacing: 1.1px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.match-meta .live {
+  background: #052922a6;
+  padding: 6px 12px;
+  border-radius: 30px;
+}
+.match-sides {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr 1fr;
+  align-items: center;
+  padding: 4px 3% 0;
+}
+.match-sides button {
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+  align-self: start;
+}
+.match-sides button .crest {
+  width: clamp(78px, 22cqw, 177px);
+  height: auto;
+  filter: drop-shadow(0 6px 7px #001b1673);
+}
+.match-sides button strong {
+  font-size: clamp(14px, 2.55cqw, 20px);
+  line-height: 1.1;
+  letter-spacing: -0.4px;
+}
+.match-sides button span,
+.live-total p {
+  font-size: clamp(11px, 1.8cqw, 14px);
+  font-weight: 500;
+  color: #c3dece;
+}
+.match-sides .batting-side span {
+  color: var(--lime);
+}
+.live-total {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  font-weight: 700;
+  font-size: clamp(16px, 3.3cqw, 25px);
+}
+.match-card .score {
+  font-size: clamp(48px, 13cqw, 110px);
+  letter-spacing: -0.025em;
+}
+.live-total small {
+  font-size: 0.68em;
+  font-weight: 500;
+  color: #c3dece;
+}
+.live-total p {
+  margin: 0;
+}
+.match-state {
+  color: var(--lime);
+  font-weight: 700;
+  text-align: center;
+  padding: 8px 0 16px;
+  font-size: clamp(13px, 2.4cqw, 18px);
+}
+.match-card .rail {
+  padding: 12px 20px;
+  min-height: 58px;
+  background: #001e1b80;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-around;
+}
+.match-card .thisover {
+  max-width: 100%;
+  width: auto;
+  justify-content: center;
+}
+.match-card .dots {
+  gap: 6px;
+  margin: 0 10px;
+}
+.match-card .outcome {
+  width: 27px;
+  height: 27px;
+  font-size: 12px;
+}
+.match-card .players {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.match-card .players > span + span {
+  padding-left: 12px;
+  display: inline;
+}
+.match-actions {
+  justify-content: center;
+  gap: 16px;
+  padding: 12px;
+}
+.match-actions button {
+  border-radius: 10px;
+  border: 1px solid #ffffff55;
+  font-size: 14px;
+  padding: 0 22px;
+}
+.match-actions button:last-child {
+  background: var(--lime);
+  border-color: transparent;
+  color: var(--green);
+}
+.match-actions button:hover {
+  background: #fff;
+  color: var(--ink);
+}
+.schedule {
+  grid-area: schedule;
+}
+.schedule-controls {
+  gap: 8px;
+}
+.schedule-controls button {
+  width: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  border: 1px solid #cad5c8;
+  border-radius: 50%;
+  background: #fff;
+}
+.schedule-controls button:first-child svg {
+  transform: rotate(180deg);
+}
+.schedule-controls button:disabled {
+  opacity: 0.4;
+}
+.recent {
+  grid-area: recent;
+}
+.recent h2 {
+  margin: 5px 0 16px;
+}
+.schedule .between {
+  margin-bottom: 11px;
+}
+.game-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.recent .game-strip {
+  grid-template-columns: repeat(4, 1fr);
+}
+.fixture-card,
+.standings {
+  background: #fffefa;
+  border: 1px solid #d9e0d5;
+  border-radius: 16px;
+  box-shadow: 0 3px 6px #132d2204;
+}
+.fixture-card {
+  padding: 13px 8px;
+  text-align: center;
+  min-width: 0;
+}
+.match-label {
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #52685f;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin-top: 5px;
+}
+.pair:before {
+  content: 'VS';
+  grid-column: 2;
+  grid-row: 1;
+  font: italic 700 18px var(--display);
+  color: #738279;
+}
+.pair button {
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+}
+.pair .crest {
+  width: clamp(52px, 5vw, 70px);
+  height: auto;
+}
+.recent .pair strong {
+  font: 700 28px/1 var(--display);
+}
+.recent .match-label {
+  color: #22614f;
+}
+.standings {
+  grid-area: points;
+  padding: 13px 17px;
+  display: flex;
+  flex-direction: column;
+}
+.table-link {
+  color: #186252;
+  font-size: 13px;
+  gap: 2px;
+}
+.table-link svg {
+  width: 17px;
+}
+.standings table {
+  margin: 7px 0 0;
+  height: 100%;
+  font-size: 14px;
+}
+.standings th,
+.standings td {
+  padding: 5px 6px;
+  font-weight: 500;
+  text-align: center;
+}
+.standings thead th {
+  color: var(--muted);
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.6px;
+  font-weight: 700;
+}
+.standings th:first-child {
+  text-align: left;
+}
+.standings thead th:first-child {
+  padding-left: 12px;
+}
+.standings tr:last-child > * {
+  border: 0;
+}
+.standings thead tr:last-child > * {
+  padding-bottom: 11px;
+}
+.standings th button {
+  display: flex;
+  font-size: 14px;
+  gap: 6px;
+  text-align: left;
+  line-height: 1.2;
+}
+.standings button span {
+  color: var(--muted);
+  font-size: 12px;
+  width: 17px;
+  text-align: center;
+}
+.standings td:last-child {
+  font-weight: 800;
+}
+.standings .crest {
+  width: 46px;
+  height: auto;
+}
+.standings tbody tr:first-child {
+  background: #f9efd1;
+}
+.standings tbody tr:first-child th {
+  border-radius: 10px 0 0 10px;
+}
+.standings tbody tr:first-child td:last-child {
+  border-radius: 0 10px 10px 0;
+}
+.standings tbody tr:hover {
+  background: #edf4e7;
+}
+.club-info {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  overflow: hidden;
+}
+.club-banner {
+  background: linear-gradient(115deg, #114d3f, #032f29);
+  color: white;
+  padding: 10px 18px;
+  gap: 15px;
+}
+.club-banner .crest {
+  width: clamp(78px, 23vw, 126px);
+  height: auto;
+}
+.club-banner h3 {
+  font: 700 28px/1.1 var(--display);
+  margin: 5px 0;
+}
+.club-banner small {
+  color: var(--lime);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 700;
+}
+.club-banner p {
+  margin: 0;
+  color: #d8e9dd;
+  font-size: 13px;
+}
+.club-info ol {
+  list-style: none;
+  padding: 0 16px;
+  margin: 0;
+  font-size: 14px;
+}
+.club-info li {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-height: 42px;
+  padding: 6px 0;
+}
+.club-info li + li {
+  border-top: 1px solid #e7ebe3;
+}
+.club-info .slot {
+  font-size: 11px;
+  color: var(--muted);
+}
+.position {
+  margin-left: auto;
+  color: #4f665d;
+  font-size: 13px;
+  text-align: right;
+}
+.captain {
+  font-size: 11px;
+  padding: 3px 6px;
+  border-radius: 5px;
+  color: #694812;
+  background: #fff0bd;
+}
+@media (max-width: 1060px) {
+  .home-grid {
+    column-gap: 16px;
+    grid-template-columns: minmax(0, 1.6fr) minmax(342px, 1fr);
+  }
+  .standings {
+    padding: 10px 12px;
+  }
+  .standings th button {
+    font-size: 13px;
+  }
+  .standings .crest {
+    width: 40px;
+  }
+  .standings th,
+  .standings td {
+    padding: 4px;
+  }
+  .league-bar {
+    padding: 15px 0;
+  }
+  .clubs {
+    gap: 5px;
+  }
+  .clubs .crest {
+    width: 48px;
+  }
+}
+@media (max-width: 900px) {
+  .home-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'hero' 'schedule' 'recent' 'points';
+  }
+  .league-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 13px;
+  }
+  .clubs {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 0;
+  }
+  .clubs button {
+    min-width: 0;
+  }
+  .clubs .crest {
+    width: min(100%, 68px);
+  }
+  .standings table {
+    height: auto;
+  }
+  .standings th button {
+    font-size: 14px;
+  }
+  .standings .crest {
+    width: 47px;
+  }
+  .bpl-title {
+    font-size: 32px;
+  }
+  .bpl-title b {
+    font-size: 23px;
+    padding: 6px 10px;
+  }
+  .pair .crest {
+    width: 64px;
+  }
+}
+@media (max-width: 600px) {
+  .home-grid {
+    row-gap: 16px;
+    margin-bottom: 18px;
+  }
+  .home-grid h2 {
+    font-size: 20px;
+  }
+  .bpl-title {
+    font-size: 28px;
+    gap: 10px;
+  }
+  .bpl-title b {
+    font-size: 20px;
+  }
+  .clubs {
+    margin: 0 -5px;
+  }
+  .clubs button {
+    font-size: 9px;
+    letter-spacing: 0.3px;
+  }
+  .league-bar {
+    gap: 9px;
+    padding: 14px 0;
+  }
+  .game-strip,
+  .recent .game-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .fixture-card {
+    padding: 10px 3px;
+  }
+  .pair .crest {
+    width: clamp(44px, 13vw, 62px);
+  }
+  .pair button {
+    font-size: 12px;
+    min-width: 0;
+  }
+  .pair:before {
+    font-size: 14px;
+  }
+  .match-card .rail {
+    padding: 10px 5px;
+  }
+  .match-card .players {
+    gap: 7px;
+    font-size: 11px;
+  }
+  .match-card .players > span + span {
+    padding-left: 7px;
+  }
+  .match-meta {
+    font-size: 9px;
+    letter-spacing: 0.4px;
+    padding: 12px 11px 0;
+  }
+  .match-meta .live {
+    font-size: 9px;
+    gap: 5px;
+    padding: 5px 7px;
+  }
+  .match-sides {
+    padding: 6px 1% 0;
+  }
+  .match-sides button {
+    gap: 4px;
+  }
+  .match-sides button .crest {
+    width: clamp(79px, 26cqw, 145px);
+  }
+  .match-sides button strong {
+    font-size: 13px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .match-sides button span {
+    font-size: 10px;
+  }
+  .match-card .score {
+    font-size: clamp(43px, 13.7cqw, 80px);
+  }
+  .live-total {
+    gap: 4px;
+  }
+  .live-total p {
+    font-size: 10px;
+    max-width: 75px;
+  }
+  .match-state {
+    padding: 10px 0;
+  }
+  .match-actions {
+    gap: 8px;
+    padding: 10px;
+  }
+  .match-actions button {
+    font-size: 12px;
+    gap: 6px;
+    padding: 0 8px;
+    flex: 1;
+  }
+  .match-actions .i {
+    width: 16px;
+  }
+  .match-card .dots {
+    gap: 4px;
+    margin: 0 6px;
+  }
+  .match-card .outcome {
+    width: 23px;
+    height: 23px;
+  }
+  .match-card .eyebrow {
+    font-size: 9px;
+    letter-spacing: 0.5px;
+  }
+  .match-card .tally {
+    font-size: 11px;
+  }
+  .standings .crest {
+    width: 36px;
+  }
+  .standings th button {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .standings table {
+    font-size: 12px;
+  }
+  .standings th,
+  .standings td {
+    padding: 5px 3px;
+  }
+  .club-banner {
+    padding: 10px;
+    gap: 8px;
+  }
+  .club-banner h3 {
+    font-size: 23px;
+  }
+  .club-banner p {
+    font-size: 11px;
+  }
+  .club-info ol {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  .club-info li {
+    gap: 5px;
+  }
+  .position {
+    font-size: 11px;
+  }
+  .captain {
+    font-size: 10px;
+  }
+}

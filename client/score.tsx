@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   batting,
+  designation,
   squadsFor,
   needed,
   overs,
@@ -14,7 +15,7 @@ import {
   type Summary,
 } from '../shared/cricket.ts'
 import { Crest } from './League.tsx'
-import { Team } from './icons.tsx'
+import { fixture } from '../shared/bpl.ts'
 export function Icon({ name }: { name: string }) {
   return (
     <svg className="i" aria-hidden="true">
@@ -55,86 +56,82 @@ export function Badge({ b }: { b?: Ball }) {
   )
 }
 const plural = (n: number, name: string) => n + ' ' + name + (n === 1 ? '' : 's')
-export function Hero({ s, status }: { s: Snapshot; status: string }) {
+export function Hero({
+  s,
+  status,
+  squad,
+  card,
+  predict,
+}: {
+  s: Snapshot
+  status: string
+  squad: (id: number) => void
+  card: () => void
+  predict: () => void
+}) {
   const teams = teamsFor(s.bpl),
-    lineups = squadsFor(s.bpl)
+    lineups = squadsFor(s.bpl, s.roster ?? 1)
   const current = s.balls.filter((b) => b.innings === s.innings)
   const last = current.at(-1),
     balls = current.filter((b) => b.over === last?.over)
   const players = [s.on, s.off].map((i) => batting(current, lineups[s.innings - 1][i]))
-  const opponent = teams[2 - s.innings]
+  function side(index: number) {
+    const batting = index === s.innings - 1
+    return (
+      <button
+        className={batting ? 'batting-side' : 'fielding-side'}
+        disabled={!s.bpl}
+        onClick={() => s.bpl && squad(fixture(s.bpl)[index])}
+      >
+        <Crest name={teams[index]} />
+        <strong>{teams[index]}</strong>
+        <span>
+          {batting
+            ? s.ended
+              ? 'Innings complete'
+              : 'Batting'
+            : s.first
+              ? score(s.first) + ' · ' + overs(s.first.legalBalls) + ' ov'
+              : 'Bowling'}
+        </span>
+      </button>
+    )
+  }
   return (
-    <section className="hero" aria-label="Live scoreboard">
-      <img src="/stadium.svg" className="art" alt="" />
-      <div className="heroMain">
-        <div>
-          <div className="eyeline row">
-            <span className="live row">{status === 'Live' ? 'LIVE' : 'PAUSED'}</span>
-            <span className="rule" />
-            <span className="eyebrow">{s.first ? '2nd' : '1st'} innings</span>
-            <span className="rule" />
-            <span className="eyebrow">Simulated</span>
-          </div>
-          <div className="team row">
-            {s.bpl ? <Crest name={teams[s.innings - 1]} /> : <Team kites={!!s.first} />}
-            {teams[s.innings - 1]}
-          </div>
-          <div className="figures">
-            <span className="score">{score(s)}</span>
-            <span className="overs">
-              <b>{overs(s.legalBalls)}</b> / 5 ov
-            </span>
-          </div>
-          <div className="opponent row">
-            {s.bpl ? <Crest name={opponent} /> : <Team kites={!s.first} />}
-            {s.first ? (
-              <>
-                {opponent} <b>{score(s.first)}</b> ({overs(s.first.legalBalls)} ov){' '}
-                <span className="mobile">· Target {s.first.runs + 1}</span>
-              </>
-            ) : (
-              <>vs {opponent}</>
-            )}
-          </div>
+    <section className="hero match-card" aria-label="Live scoreboard">
+      <div className="match-meta">
+        <span className="live row">{status === 'Live' ? (s.result ? 'FINAL' : 'LIVE') : 'PAUSED'}</span>
+        <span>
+          Match {s.bpl ?? s.cycle} · {s.first ? '2nd' : '1st'} innings
+        </span>
+        <span>Simulated · 5 ov</span>
+      </div>
+      <div className="match-sides">
+        {side(s.innings - 1)}
+        <div className="live-total">
+          <span className="score">{score(s)}</span>
+          <span>
+            {overs(s.legalBalls)} <small>/ 5 overs</small>
+          </span>
+          <p>
+            CRR {rate(s).toFixed(2)}
+            {s.first && !s.ended ? ' · RRR ' + required(s).toFixed(2) : ''}
+          </p>
         </div>
-        <div className="chase">
-          <div className="eyebrow desktop">
-            {s.first ? 'Target ' + (s.first.runs + 1) : 'First innings · 5 overs'}
-          </div>
-          <div className={'equation ' + (s.ended ? 'finished' : '')}>
-            {s.result ??
-              (s.ended ? (
-                <>
-                  Target <span>{s.runs + 1}</span>
-                </>
-              ) : s.first ? (
-                <>
-                  Need <span>{needed(s)}</span> off <span>{30 - s.legalBalls}</span>
-                </>
-              ) : (
-                <>
-                  Run rate <span>{rate(s).toFixed(2)}</span>
-                </>
-              ))}
-          </div>
-          <div className="rates row">
-            {s.first ? (
-              <>
-                <span>
-                  <small>CRR</small> {rate(s).toFixed(2)}
-                </span>
-                <span className="rule" />
-                <span>
-                  <small>RRR</small> {required(s).toFixed(2)}
-                </span>
-              </>
-            ) : (
-              <span>
-                <small>BALLS LEFT</small> {s.ended ? 0 : 30 - s.legalBalls}
-              </span>
-            )}
-          </div>
-        </div>
+        {side(2 - s.innings)}
+      </div>
+      <div className="match-state">
+        {s.result ??
+          (s.ended
+            ? 'Target ' + (s.runs + 1)
+            : s.first
+              ? 'Need ' +
+                needed(s) +
+                ' off ' +
+                (30 - s.legalBalls) +
+                ' balls · Target ' +
+                (s.first.runs + 1)
+              : 30 - s.legalBalls + ' balls left')}
       </div>
       <div className="rail">
         <div className="row thisover">
@@ -152,7 +149,8 @@ export function Hero({ s, status }: { s: Snapshot; status: string }) {
         <div className="players row">
           {players.map((p, i) => (
             <span key={p.name}>
-              {p.name}{' '}
+              {p.name}
+              {designation(p.name)}{' '}
               <b>
                 {p.runs}
                 {!i && !s.ended && <span className="star">*</span>}
@@ -161,6 +159,16 @@ export function Hero({ s, status }: { s: Snapshot; status: string }) {
             </span>
           ))}
         </div>
+      </div>
+      <div className="match-actions">
+        <button onClick={card}>
+          <Icon name="list" />
+          Full scorecard
+        </button>
+        <button onClick={predict}>
+          <Icon name="predict" />
+          Predict an over
+        </button>
       </div>
     </section>
   )
@@ -195,7 +203,7 @@ export function Recap({
               <p key={a.seq}>
                 {groups.length > 1 && (
                   <>
-                    #{a.cycle} · {a.battingTeam} ·{' '}
+                    #{a.score.bpl ?? a.cycle} · {a.battingTeam} ·{' '}
                   </>
                 )}
                 <b>
@@ -232,7 +240,7 @@ export function Timeline({ balls }: { balls: Ball[] }) {
     <>
       <div className="board">
         <div className="eyebrow">
-          #{b.cycle} · {b.battingTeam} · {b.label} · {title(b)}
+          #{b.score.bpl ?? b.cycle} · {b.battingTeam} · {b.label} · {title(b)}
         </div>
         <strong>{score(b.score)}</strong>
         <p>{b.commentary ?? b.description}</p>
@@ -280,7 +288,7 @@ export function Card({
       {[s.innings, ...(s.first ? [1] : [])].map((n) => {
         const bs = s.balls.filter((b) => b.innings === n),
           total = n === s.innings ? s : s.first!
-        const batters = squadsFor(s.bpl)[n - 1].filter((_, i) => i <= total.wickets + 1)
+        const batters = squadsFor(s.bpl, s.roster ?? 1)[n - 1].filter((_, i) => i <= total.wickets + 1)
         return (
           <section className="innings" key={n}>
             <h3>
@@ -303,7 +311,9 @@ export function Card({
                   return (
                     <tr key={name}>
                       <td>
-                        {name} {p.out ? <small> b {p.faced.at(-1)?.bowler}</small> : <b> *</b>}
+                        {name}
+                        {designation(name)}{' '}
+                        {p.out ? <small> b {p.faced.at(-1)?.bowler}</small> : <b> *</b>}
                       </td>
                       <td>{p.runs}</td>
                       <td>{p.balls}</td>
@@ -333,7 +343,10 @@ export function Card({
                   const deliveries = bs.filter((b) => b.bowler === name)
                   return (
                     <tr key={name}>
-                      <td>{name}</td>
+                      <td>
+                        {name}
+                        {designation(name)}
+                      </td>
                       <td>{overs(deliveries.filter((b) => b.legal).length)}</td>
                       <td>{deliveries.reduce((n, b) => n + b.totalRuns, 0)}</td>
                       <td>{deliveries.filter((b) => b.wicket).length}</td>
@@ -350,7 +363,8 @@ export function Card({
       {summaries.map((v) => (
         <details key={v.cycle + '-' + v.innings}>
           <summary>
-            Match {v.cycle} · {teamsFor(gameForCycle(s, v.cycle))[v.innings - 1]} · {v.source}
+            Match {gameForCycle(s, v.cycle) ?? v.cycle} ·{' '}
+            {teamsFor(gameForCycle(s, v.cycle))[v.innings - 1]} · {v.source}
           </summary>
           <p>{v.summary}</p>
           {v.highlights.map((h) => (

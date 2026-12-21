@@ -16,10 +16,12 @@ const speech = window as Window & {
 }
 const Recognition = speech.SpeechRecognition ?? speech.webkitSpeechRecognition
 export function Ask({
+  matchNumber,
   online,
   innings,
   show,
 }: {
+  matchNumber: (cycle: number) => number
   online: boolean
   innings: number
   show: (v: Evidence) => void
@@ -102,7 +104,7 @@ export function Ask({
             {answer.answer}
           </p>
           <small>
-            {answer.source} · Match {answer.cycle} · #{answer.asOfSeq}
+            {answer.source} · Match {matchNumber(answer.cycle)} · #{answer.asOfSeq}
           </small>
           <br />
           {answer.balls.length > 0 && (

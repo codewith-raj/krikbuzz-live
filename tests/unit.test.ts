@@ -2,6 +2,7 @@ import { fixtures, fixture, standings } from '../shared/bpl.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  squads,
   deliver,
   fresh,
   award,
@@ -76,4 +77,22 @@ test('Pre-league scores retain their teams until rollover', () => {
   assert.equal(first.battingTeam, 'Patna Pirates')
   assert.equal(first.score.bpl, 1)
   assert.deepEqual(rebuild([first]), first.score)
+})
+
+test('BPL assigns one captain and keeper per XI and preserves earlier batting records', () => {
+  assert.equal(squads.length, 8)
+  for (const xi of squads) {
+    assert.equal(xi.length, 11)
+    assert.equal(xi.filter((p) => p.captain).length, 1)
+    assert.equal(xi.filter((p) => p.keeper).length, 1)
+    assert.ok(xi.every((p) => p.role))
+  }
+  assert.equal(squads[0][2].name, 'Ritik Raj')
+  assert.ok(squads[0][2].captain)
+  for (const version of [1, 2]) {
+    const wicket = deliver(fresh(1, null, 1, version), 'wicket', 1, 0)
+    const ball = deliver(wicket.score, 4, 2, 1)
+    assert.equal(ball.striker, version === 1 ? 'Dev Naik' : 'Ritik Raj')
+    assert.deepEqual(rebuild([wicket, ball]), ball.score)
+  }
 })

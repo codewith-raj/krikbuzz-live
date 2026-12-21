@@ -4,7 +4,7 @@ export const lineups = [
   [
     'Aarav Patil',
     'Ishan Shah',
-    'Dev Naik',
+    'Ritik Raj',
     'Ayaan Khan',
     'Yash More',
     'Neel Gupta',
@@ -107,11 +107,46 @@ export const lineups = [
   ],
 ]
 
+// Batting order also drives the simulation. The last five players bowl one over each.
+const captains = [2, 0, 3, 1, 0, 2, 1, 3]
+const keepers = [1, 3, 0, 2, 3, 1, 2, 0]
+const roles = [
+  'Batter',
+  'Batter',
+  'Batter',
+  'Batter',
+  'All-rounder',
+  'All-rounder',
+  'All-rounder',
+  'Spin bowler',
+  'Pace bowler',
+  'Spin bowler',
+  'Pace bowler',
+]
+export const squads = lineups.map((names, club) =>
+  names.map((name, slot) => ({
+    name,
+    captain: captains[club] === slot,
+    keeper: keepers[club] === slot,
+    role: keepers[club] === slot ? 'Wicketkeeper' : roles[slot],
+  })),
+)
+const playersByName = new Map(squads.flat().map((p) => [p.name, p]))
+export function designation(name: string) {
+  const player = playersByName.get(name)
+  return player?.captain ? ' (C)' : player?.keeper ? ' (WK)' : ''
+}
+
 export function teamsFor(game?: number) {
   return game ? fixture(game).map((id) => clubs[id].name) : legacyTeams
 }
-export function squadsFor(game?: number) {
-  return game ? fixture(game).map((id) => lineups[id]) : lineups.slice(0, 2)
+export function squadsFor(game?: number, roster = 2) {
+  const ids = game ? fixture(game) : [0, 1]
+  return ids.map((id) =>
+    id === 0 && (!game || roster === 1)
+      ? lineups[id].map((name, i) => (i === 2 ? 'Dev Naik' : name))
+      : lineups[id],
+  )
 }
 export function gameForCycle(s: State, cycle: number) {
   const game = (s.bpl ?? 0) + cycle - s.cycle
@@ -128,6 +163,7 @@ export function award(a: Bucket, b: Bucket) {
 export type Total = { runs: number; wickets: number; legalBalls: number }
 export type State = Total & {
   bpl?: number
+  roster?: number
   cycle: number
   innings: number
   first: Total | null
@@ -165,10 +201,16 @@ export type Ball = {
   description: string
   commentary?: string
 }
-export function fresh(cycle = 1, first: Total | null = null, bpl: number | null = cycle): State {
+export function fresh(
+  cycle = 1,
+  first: Total | null = null,
+  bpl: number | null = cycle,
+  roster = 2,
+): State {
   return {
     cycle,
     ...(bpl ? { bpl } : {}),
+    ...(bpl && roster === 2 ? { roster } : {}),
     first,
     innings: first ? 2 : 1,
     runs: 0,
@@ -187,7 +229,7 @@ export function next(s: State) {
   if (!s.ended) return s
   if (s.first) return fresh(s.cycle + 1, null, (s.bpl ?? 0) + 1)
   const { runs, wickets, legalBalls } = s
-  return fresh(s.cycle, { runs, wickets, legalBalls }, s.bpl ?? null)
+  return fresh(s.cycle, { runs, wickets, legalBalls }, s.bpl ?? null, s.roster ?? 1)
 }
 export const overs = (n: number) => Math.floor(n / 6) + '.' + (n % 6)
 export const score = (s: Total) => s.runs + '/' + s.wickets
@@ -279,7 +321,7 @@ export function deliver(
     { cycle, innings } = s,
     n = over(s)
   const teams = teamsFor(s.bpl),
-    squads = squadsFor(s.bpl)
+    squads = squadsFor(s.bpl, s.roster ?? 1)
   const [striker, nonStriker] = [s.on, s.off].map((i) => squads[innings - 1][i])
   const bowler = squads[2 - innings][5 + n]
   const extra = outcome === 'wide' || outcome === 'no-ball' ? outcome : null
@@ -361,7 +403,12 @@ export function rebuild(balls: Ball[]) {
   return balls.reduce(
     (s, b) =>
       deliver(s, b.extra ?? (b.wicket ? 'wicket' : (b.batRuns as Outcome)), b.seq, b.timestamp).score,
-    fresh(balls[0]?.cycle, null, balls.length ? (balls[0].score.bpl ?? null) : 1),
+    fresh(
+      balls[0]?.cycle,
+      null,
+      balls.length ? (balls[0].score.bpl ?? null) : 1,
+      balls.length ? (balls[0].score.roster ?? 1) : 2,
+    ),
   )
 }
 export function batting(bs: Ball[], name: string) {

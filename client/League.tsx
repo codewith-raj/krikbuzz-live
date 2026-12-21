@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { clubs, fixture, type League } from '../shared/bpl.ts'
-import { lineups } from '../shared/cricket.ts'
-import { request } from './live.ts'
+import { squads } from '../shared/cricket.ts'
 
 export function Crest({ name }: { name: string }) {
   const club = clubs.find((c) => c.name === name)
@@ -9,62 +8,49 @@ export function Crest({ name }: { name: string }) {
   return <img className="crest" src={'/bpl/' + club.code + '.webp'} alt="" width="42" height="42" />
 }
 
-export function LeagueBar({ open }: { open: (team?: number) => void }) {
+export function Squad({ id }: { id: number }) {
+  const club = clubs[id]
   return (
-    <section className="league-bar" aria-label="Bharat Premier League">
-      <button className="bpl-title" onClick={() => open()}>
-        <b>BPL</b>
-        <span>Bharat Premier League</span>
-      </button>
-      <div className="clubs">
-        {clubs.map((club, i) => (
-          <button key={club.code} title={club.name} aria-label={club.name} onClick={() => open(i)}>
-            <Crest name={club.name} />
-            <span>{club.code}</span>
-          </button>
-        ))}
+    <section className="club-info">
+      <div className="club-banner">
+        <Crest name={club.name} />
+        <div>
+          <small>{club.code} · Playing XI</small>
+          <h3>{club.name}</h3>
+          <p>{club.region}</p>
+        </div>
       </div>
-      <button className="table-link" onClick={() => open()}>
-        Points table{' '}
-        <svg className="i" aria-hidden="true">
-          <use href="#next" />
-        </svg>
-      </button>
+      <ol>
+        {squads[id].map((player, i) => (
+          <li key={player.name}>
+            <span className="slot">{String(i + 1).padStart(2, '0')}</span>
+            <strong>{player.name}</strong>
+            {player.captain && <b className="captain">Captain</b>}
+            <span className="position">{player.role}</span>
+          </li>
+        ))}
+      </ol>
     </section>
   )
 }
 export function LeagueBoard({
   game,
-  finished,
+  league,
+  failed,
+  refresh,
   initial,
-  online,
   children,
 }: {
   game: number
-  finished: boolean
+  league?: League
+  failed: boolean
+  refresh: () => void
   initial: number | 'fans' | undefined
-  online: boolean
+
   children: ReactNode
 }) {
   const [view, setView] = useState(initial === 'fans' ? 'Fan rankings' : 'BPL table')
   const [team, select] = useState(typeof initial === 'number' ? initial : undefined)
-  const [league, setLeague] = useState<League>()
-  const [failed, setFailed] = useState(false)
-  const [attempt, retry] = useState(0)
-  useEffect(() => {
-    let active = true
-    setFailed(false)
-    void request<League>('/bpl')
-      .then((data) => {
-        if (active) setLeague(data)
-      })
-      .catch(() => {
-        if (active) setFailed(true)
-      })
-    return () => {
-      active = false
-    }
-  }, [game, finished, online, attempt])
   useEffect(() => {
     if (league && team !== undefined)
       document.querySelector('.club-info')?.scrollIntoView({ block: 'nearest' })
@@ -92,7 +78,7 @@ export function LeagueBoard({
         <>
           {failed && (
             <p role="alert">
-              Couldn’t refresh league results. <button onClick={() => retry(attempt + 1)}>Retry</button>
+              Couldn’t refresh league results. <button onClick={refresh}>Retry</button>
             </p>
           )}
           {!failed && !league && <p role="status">Loading results…</p>}
@@ -157,20 +143,7 @@ export function LeagueBoard({
                       <span>{row.ties}</span>
                       <strong>{row.points}</strong>
                     </button>
-                    {team === row.id && (
-                      <section className="club-info">
-                        <div>
-                          <Crest name={row.name} />
-                          <h3>{row.name}</h3>
-                          <p>{row.region}</p>
-                        </div>
-                        <ol>
-                          {lineups[row.id].map((player) => (
-                            <li key={player}>{player}</li>
-                          ))}
-                        </ol>
-                      </section>
-                    )}
+                    {team === row.id && <Squad id={row.id} />}
                   </div>
                 ))}
                 <p className="note">
