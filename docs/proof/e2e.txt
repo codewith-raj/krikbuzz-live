@@ -1,0 +1,18 @@
+
+> krikbuzz@1.0.0 test:e2e
+> playwright test
+
+
+Running 8 tests using 1 worker
+
+Krikbuzz listening 3195
+  ok 1 tests\browser.spec.ts:18:3 › Layout, focus and keyboard 360 (1.6s)
+  ok 2 tests\browser.spec.ts:18:3 › Layout, focus and keyboard 390 (1.3s)
+  ok 3 tests\browser.spec.ts:18:3 › Layout, focus and keyboard 768 (1.3s)
+  ok 4 tests\browser.spec.ts:18:3 › Layout, focus and keyboard 1440 (1.3s)
+  ok 5 tests\browser.spec.ts:40:1 › Two tabs, real socket cut, recap, historical score isolation, evidence and offline restart (3.6s)
+  ok 6 tests\browser.spec.ts:96:1 › Sign-up continues pick, first ball locks, next over settles, login and chat (1.6s)
+  ok 7 tests\browser.spec.ts:128:1 › Voice transcript stays editable and permission denial supports text (604ms)
+  ok 8 tests\browser.spec.ts:154:1 › Automatic ten second reconnect, no gap and a missed innings transition (10.7s)
+
+  8 passed (24.1s)

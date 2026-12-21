@@ -1,0 +1,9 @@
+
+> krikbuzz@1.0.0 test:push
+> tsx tests/push.ts
+
+Krikbuzz listening 3196
+Chrome resolved showNotification on background synthetic push. OS notification count: 0
+Live push subscription saved. Match tab closed.
+Received one live wicket through the browser push network. Chrome resolved showNotification with the match tab closed.
+Retained browser notifications: 0

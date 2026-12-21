@@ -1,14 +1,26 @@
-# Submission checklist
+# Evaluation checklist
 
-| Area | Implementation and tests | Observed status |
+**Environment** · Windows, Node 22.13.1, PostgreSQL 17.12, Chrome and two Node processes with a private loopback Redis 3.0.503 test instance. The Compose target uses Redis 7. Simulation and all local proof used real PostgreSQL. Browser and contract suites inject isolated provider doubles. No remote deployment or live provider was verified.
+
+| Requirement | Implementation and checks | Observed status |
 |---|---|---|
-| M1 · 10 | Auth, roles, input safety | Pending |
-| M2 · 12 | Durable demo, scoring, rebuild | Pending |
-| M3 · 20 | Realtime, replay, gap repair, 50 clients | Pending |
-| M4 · 15 | Picks, settlement and ranking | Pending |
-| M5 · 10 | Moderation, rolling quota and history | Pending |
-| M6 · 18 | Commentary, Ask and evidence | Pending |
-| G1 | Dual processes, failover and Redis | Pending |
-| G2 | Summary and 3 highlights | Pending |
-| Bonus | PWA, voice, wicket push | Pending |
-| UX and engineering · 15 | Reference, responsive UI, reconnect, tests and deployment | Pending |
+| M1 · 10 · identity | [routes](../server/routes.ts), [seed](../server/manage.ts). Email normalization, unique signup, bcrypt, expiring bearer, safe fan identity, role lookup, 8 KiB body limit, auth quota, plain-text chat. [Contracts](proof/contract.txt) cover duplicate and injected role, login, 401/403 and successful admin advancement. CLI seed and dev startup also exercised in an isolated schema. | Verified locally |
+| M2 · 12 · scoring | [Rules](../shared/cricket.ts), [transaction](../server/game.ts), [schema](../migrations/001.sql). Seeded 5-over loop, strike, wickets, boundaries, typed extras, free hit, tie, chase, all-out, rates, persistent sequence, jobs and score projection. [Unit suite](../tests/unit.test.ts) passed 4/4 including 8 deliveries, 6 legal, 9/1 at 1.0 and 9.00. Projection matched before restart at 430 and again at 485. | Verified locally |
+| M3 · 20 · public contract and replay | [Server](../server/realtime.ts), [client](../client/live.ts), [contracts](../tests/contract.ts). Exact health, snapshot, raw frames, exclusive REST, malformed body, unknown match, cross-room isolation, insert during replay, missing final publish and repeated reconnects. Per-peer buffering, heartbeat, bounded replay, deduplication, gap repair, jitter and ancillary resync. | Verified locally |
+| M3 · latency | [Load proof](proof/load.txt), [method](measurement.md). Range 441–470, 50 clients, 1,500 ordered live frames, no misses, duplicates or reordering. p50/p95/p99/max 36/66/67/68 ms. Gaps 2,255–2,356 ms. Five clients then recovered three balls each. | Verified locally. Remote timing unverified |
+| M4 · 15 · predictions | [game](../server/game.ts), [routes](../server/routes.ts), [UI](../client/main.tsx). Exact body, active target, shared row lock, unique pick, illegal opener, concurrent picks, writer race, repeated settlement, all 9 awards, bucket edges, partial/void, new cycle, durable rank and push refresh. [Chrome](proof/e2e.txt) verified pick through signup, lock and +10. | Verified locally |
+| M5 · 10 · fan chat | [Quota and persistence](../server/routes.ts), [moderation](../server/ai.ts). Tests cover rolling expiry, sixth attempt 429, local and model-double 422 without broadcast, approval/history, offline classifier rejection, optimism and ID merge. | Verified locally with doubles. Live moderation unverified |
+| M6 · 18 · AI | [Worker](../server/jobs.ts), [adapter and reducers](../server/ai.ts). Local HTTP double exercised strict enum validation, retry and cap. Delayed model double completed one annotation per sequence, 36/36. Two histories, pinned evidence through mid-query write, all supported intents, unsupported weather and fabrication refusal checked. [Provider smoke](../tests/provider.ts) stopped before requests because no key was available. | Verified locally with doubles. Live model quality, capacity and costs unverified |
+| G1 · two instances | [Dual harness](../tests/dual.ts), [output](proof/dual.txt). Real pub/sub, public clients on both instances, cross-instance recovery, process termination and restart, 7 distinct sequences, one settled pick. | Verified locally |
+| G2 · reports | [Jobs](../server/jobs.ts), [scorecard](../client/score.tsx). Two archived reports through cycle change, exactly three highlights with source IDs, deterministic report while waiting. | Verified locally with doubles. Live generation unverified |
+| Bonus · offline PWA | [Service worker](../scripts/sw.js), [IndexedDB](../client/live.ts), manifest and local icons. Production Chrome offline refresh at 26/2, disabled picks and public scorecard, online recovery to 32/2. No authenticated response caching. | Verified locally |
+| Bonus · Voice Ask | [Ask](../client/Ask.tsx). Editable transcript, cancel and text fallback. Recognition double verified editing, denial and the same evidence endpoint. | Verified locally with double. Physical microphone unverified |
+| Bonus · wicket push | [Subscriptions](../server/routes.ts), [claims](../server/jobs.ts), [notification handler](../scripts/sw.js). Temporary VAPID keys and a send double exercised subscribe, wicket, repeat dequeue and unsubscribe. [Chrome push check](proof/push.txt) then used a real push subscription, closed the tab and observed one fulfilled notification call for a new wicket. | Verified locally through live browser push transport. Headless Chrome retained 0 notifications. OS banner unverified |
+| Engineering and UX · 15 | [8 Chrome tests](proof/e2e.txt). Reviewed [360](proof/360.png), [390](proof/390.png), [768](proof/768.png), [1440](proof/1440.png) and [recap](proof/recap.png). Delayed snapshot, keyboard, overflow, two tabs, early and automatic reconnect, zero gap, split innings, history isolation and evidence. Includes focus styles, reduced motion, polite score updates, stale state, new-balls control, retry and error states. | Verified locally. No independent accessibility audit |
+| Build and deployment | Clean npm ci, migrate, dev, ephemeral admin seed, production build/start, rebuild, TypeScript and ESLint passed. [Runbook](deployment.md), [demo](walkthrough.md), Dockerfile and Compose included. | Local Node verified. Compose YAML parsed. Docker unavailable. No authorized public host |
+
+## Remaining external checks
+
+- [ ] Configure approved LLM capacity and run the live provider smoke, then inspect actual commentary coverage, moderation and innings highlights during continuous play.
+- [ ] Verify the visible OS banner, no alerts for replay and silence after unsubscribe on the production HTTPS origin. Test actual speech in a supported browser.
+- [ ] Build the container on a Docker host, deploy to an authorized always-on TLS origin and repeat health, cadence, replay, offline reload and the 50-client command. Record public URL and remote timing separately.

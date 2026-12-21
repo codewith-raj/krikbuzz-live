@@ -1,0 +1,10 @@
+
+> krikbuzz@1.0.0 test:contract
+> tsx tests/contract.ts
+
+Krikbuzz listening 3191
+Health, signup, safe roles, login, validation, authorization and room isolation passed
+Prediction race, illegal first ball, repeated settlement, admin simulation, replay handoff and pinned Ask passed
+Rebuilt and verified seq 36
+Lost final publish, real provider adapter with local HTTP double, retries and budget cap passed
+Moderation, rolling quota, push double, cycling, void and partial settlement, summaries, reconnects and slow AI passed. 36 of 36 sequences annotated by test double

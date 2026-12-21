@@ -1,0 +1,84 @@
+# Krikbuzz Live
+
+Open [the local match centre](http://localhost:3000) after startup. Tap the connection indicator, choose **Test reconnect** and watch a second tab keep scoring. Rejoin, play the missed deliveries, then ask **Who leads this innings?** and inspect the evidence. [90-second walkthrough](docs/walkthrough.md) · [Rubric and results](docs/acceptance.md) · [Mobile recap](docs/proof/recap.png) · [Desktop](docs/proof/1440.png)
+
+**Local verification only.** There is no published URL. Without provider credentials the score, replay, predictions, local stat lookup and offline scorecard work. Approved chat, model-written lines and AI summaries require a configured provider. Push requires VAPID keys.
+
+## Quick start
+
+Use Node 22.13+, npm and PostgreSQL 17. Copy `.env.example` to `.env`. Generate distinct random values for `POSTGRES_PASSWORD` and `JWT_SECRET` with the command in that file. Use a URL-safe database password and replace REPLACE in both database URLs. Keep secrets out of Git. For existing Postgres, supply URLs to two databases you own, one dedicated to tests with a name ending in `_test`. Skip Compose if both already exist.
+
+```sh
+npm ci
+docker compose up -d --wait postgres
+npm run migrate
+npm run dev
+```
+
+Open port 3000. For a production run, stop dev, then use `npm run build` and `npm start`. The service worker is enabled in production. Use a fresh browser profile for dev after visiting production on the same origin. Signup creates a fan. Admin provisioning is optional and private via `npm run seed`. [Deployment, secrets, proxy, worker and rollback](docs/deployment.md)
+
+## Architecture
+
+```text
+React + IndexedDB  <--- HTTP / raw WS --->  Express + ws room
+                                                |      ^
+                 due tick or admin -> row lock  |      | outbox + optional Redis
+                                                v      |
+                                     PostgreSQL transaction
+                              balls, match state, picks, jobs, alerts
+                                           |           |
+                                  leased AI worker   Web Push
+                                           |
+                               annotations + summaries -> outbox
+```
+
+The simulation runs without viewers. Every process attempts a due-time check under the same match row lock. Each successful tick allocates a sequence and commits everything before publishing. An instance serializes a live frame once for its room. The outbox retries on failure, and an independent per-room cursor scan repairs missing sequences. Socket replay buffers new writes before reading the cutoff. IndexedDB stores only the latest public scorecard and its contiguous cursor. [How replay, Ask and scaling work](docs/walkthrough.md)
+
+## Public interface
+
+JSON over one origin. Use `Content-Type: application/json` and `Authorization: Bearer TOKEN` for writes that require an account. The public read path and Ask need no session.
+
+| Request | Body or result |
+|---|---|
+| GET /api/health | Exactly `{"status":"ok"}` |
+| POST /api/auth/signup | `{"email":"fan@example.org","name":"Fan","password":"YOUR_PASSWORD"}` |
+| POST /api/auth/login | Same without name. Both return `{token,user:{id,name,role}}`. Tokens expire in 12 hours. Passwords require at least 8 characters and at most 72 bytes. |
+| GET /api/matches | `{matches:[{id,seq,cycle,innings,over,runs,wickets,legalBalls,first,nextPrediction,balls,...}]}`. The active cycle's deliveries are pinned to seq. |
+| GET /api/matches/demo/balls?since=100 | `{balls:[...]}` with every seq above 100 through the read cutoff. Default cursor 0. |
+| WS /ws?matchId=demo&since=100 | One JSON frame per delivery, `{type:"ball",seq,matchId,timestamp,cycle,innings,over,label,striker,nonStriker,bowler,batRuns,extra,extras,totalRuns,legal,wicket,dismissal,score,...}`. `replay-complete` carries cutoff. Other types are `commentary`, `chat`, `leaderboard`, `summary`. |
+| POST /api/matches/demo/predictions | Fan or admin. Use the current target, e.g. `{"innings":1,"over":3,"bucket":"6-10"}`. Returns `{prediction}`. GET with bearer returns `{predictions}` for your latest 20. |
+| GET /api/matches/demo/leaderboard | `{leaderboard:[{rank,id,name,points}]}` |
+| POST /api/matches/demo/chat | Fan or admin. `{"text":"What an over!"}` returns `{message}`. GET returns `{messages}` with up to 60 approved entries. |
+| POST /api/matches/demo/ask | `{"question":"Who leads this innings?"}` returns `{answer,asOfSeq,cycle,innings,ballIds,balls,source}`. Ball IDs are sequences in this match. |
+| POST /api/matches/demo/simulate | Admin. Empty body advances once through the same transaction. Returns `{ball}`. |
+| GET /api/matches/demo/summaries | Latest eight innings reports with evidence IDs. Older reports remain persisted. |
+| GET /api/matches/demo/push | Public VAPID key or null. Authenticated POST accepts a browser subscription and DELETE accepts `{endpoint}`. |
+
+Bad inputs return 400, expired or absent auth 401, wrong role 403, missing match 404, conflict 409, oversized payload 413, abuse 422, rate limits 429 with Retry-After, uncertain moderation 503. Errors have a top-level `error`. See [shared types and scoring](shared/cricket.ts).
+
+## Match conventions
+
+- Mumbai Tide bat first, Jaipur Kites chase. Each side gets 30 legal balls or ten wickets. Outcomes are seeded. Wides and no-balls add one extra, retain the legal slot and may repeat a display label. No-ball bat runs are zero in this simulator. Free hits suppress bowled dismissals. No other dismissal type is simulated. Overs use integer division and remainder. Rates use legal deliveries and return zero where undefined.
+- The score after an innings end stays visible until the next delivery. IDs remain `demo` across cycles. One-based over 4 contains 3.1–3.6. A completed over's strip stays visible until the next delivery. The server offers one target. An over locks on its first delivery, including extras. The last over offers the next innings or next cycle opener. The UI includes optional cycle to guard stale submissions. Three-field clients always address the currently offered target. A three-field body alone cannot distinguish identical numbers a full cycle apart.
+- Buckets are `0-5`, `6-10`, `11+`. A started partial over settles on its actual total including extras. A never-started pick is void. Exact earns 10, adjacent 3, far 0. Scores accumulate across cycles for each public match ID. Equal totals sort by ascending user UUID.
+- AI chooses only approved event templates, grounded summary variants or validated lookup intents. The renderer computes every statistic from a pinned cycle. Generic leader means match leader. Wickets, boundaries and last completed over refer to the current innings. With unavailable AI, the interface labels basic commentary, score reports and local lookups. Unchecked messages stay unpublished. Jobs retry independently of the simulation.
+
+## Checks
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run test:contract
+npm run build
+npx playwright install chromium
+npm run test:e2e
+docker compose --profile cache up -d redis
+npm run test:dual
+npm run rebuild
+npm run test:realtime -- --base-url http://localhost:3000 --clients 50 --balls 30
+```
+
+Integration tests create and drop only their own random schema in the dedicated test database. Ports 3191–3195 must be free. On Windows the browser suite uses installed Chrome when available. Set `CHROME_CHANNEL` to override. Dual tests need `TEST_REDIS_URL`. To run both web replicas manually use `docker compose --profile dual up --build` on ports 3000 and 3001. Rebuild verifies the stored projection by replaying the current cycle in memory. The load test targets a running service. Use `npm run test:provider` only with authorized live model access. `npm run test:push` uses port 3196, temporary VAPID keys, isolated Chrome and a real browser push subscription. It checks that the background worker completes `showNotification` once for the live wicket. [Recorded run](docs/proof/push.txt). A visible OS banner was not confirmed.
+
+**Observed on local Windows, Node 22.13.1** · Four unit tests, HTTP/WS contracts, eight Chrome tests and two-process Redis checks passed. The [50-client run](docs/proof/load.txt) delivered 1,500/1,500 frames. Latency in milliseconds was p50 36, p95 66, p99 67, max 68. [Measurement method](docs/measurement.md). No remote throughput or live model claim is implied.
