@@ -368,13 +368,13 @@ button:focus-visible .crest {
   width: 46px;
   height: auto;
 }
-.standings tbody tr:first-child {
+.standings .has-results tbody tr:first-child {
   background: #f9efd1;
 }
-.standings tbody tr:first-child th {
+.standings .has-results tbody tr:first-child th {
   border-radius: 10px 0 0 10px;
 }
-.standings tbody tr:first-child td:last-child {
+.standings .has-results tbody tr:first-child td:last-child {
   border-radius: 0 10px 10px 0;
 }
 .standings tbody tr:hover {

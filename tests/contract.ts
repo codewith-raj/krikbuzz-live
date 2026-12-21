@@ -6,7 +6,7 @@ import { fresh, type Ball } from '../shared/cricket.ts'
 import { generateVAPIDKeys } from 'web-push'
 const cleanup = await isolated()
 const { db, state, transaction } = await import('../server/db.ts')
-const { advance, settle, predict } = await import('../server/game.ts')
+const { advance, settle, predict, restartBpl } = await import('../server/game.ts')
 const { seed, verify } = await import('../server/manage.ts')
 const { work, notify } = await import('../server/jobs.ts')
 const { ask, commentary, moderate } = await import('../server/ai.ts')
@@ -70,7 +70,9 @@ try {
   const opening = (await api('/bpl')).table
   assert.equal(opening.length, 8)
   assert.equal(opening[0].code, 'PTP')
-  assert.equal(opening[0].points, 14)
+  assert.ok(
+    opening.every((team: { played: number; points: number }) => team.played === 0 && team.points === 0),
+  )
   const demo = (await api('/matches')).matches[0]
   assert.equal(demo.id, 'demo')
   assert.equal(demo.seq, 0)
@@ -308,6 +310,27 @@ try {
     all.length,
     'sequences annotated by test double',
   )
+  const previous = await api('/bpl')
+  assert.equal(previous.completed, 1)
+  assert.ok(previous.players.length > 0)
+  assert.ok(previous.table.find((t: { code: string }) => t.code === 'PPK').nrr > 0)
+  const cursor = (await state('demo')).seq
+  const pendingPick = (await api('/matches')).matches[0].nextPrediction
+  await predict('demo', fan.user.id, { ...pendingPick, bucket: '0-5' })
+  const reset = await restartBpl(previous.startCycle)
+  assert.equal(reset.seq, cursor + 1)
+  assert.equal(reset.game, 1)
+  await assert.rejects(restartBpl(previous.startCycle), /Season already changed/)
+  const clean = await api('/bpl')
+  assert.deepEqual(clean.table, opening)
+  assert.deepEqual(clean.players, [])
+  assert.deepEqual(clean.recent, [])
+  assert.equal(clean.startCycle, reset.startCycle)
+  assert.equal((await api(root + '/predictions', 200, undefined, token)).predictions[0].status, 'void')
+  assert.equal((await api(root + '/balls?since=' + cursor)).balls.length, 1)
+  await verify()
+  await until(() => first.seqs().at(-1) === reset.seq)
+  console.log('Season reset, roster, replay continuity and prediction isolation passed')
   first.ws.close()
   side.ws.close()
 } finally {

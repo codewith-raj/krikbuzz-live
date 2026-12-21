@@ -3,6 +3,8 @@ import {
   bucket,
   buckets,
   deliver,
+  fresh,
+  type State,
   simulate,
   target,
   type Bucket,
@@ -10,6 +12,7 @@ import {
   type Ball,
   type Target,
 } from '../shared/cricket.ts'
+import { finishMatch } from './league.ts'
 import { transaction, state, Problem, emit, type Tx } from './db.ts'
 export async function settle(c: Tx, b: Ball) {
   const { matchId: id, cycle, innings, over, score: s } = b
@@ -38,56 +41,79 @@ export async function advance(id: string, force = false, outcome?: Outcome) {
     const row = await state(id, c, true)
     const now = Date.now()
     if (!force && Number(row.due) > now) return
-    const seq = row.seq + 1
-    const b = deliver(
-      row.state,
-      outcome ??
-        simulate(
-          seq,
-          Number(process.env.SEED ?? 719),
-          row.state.ended ? { ...row.state, freeHit: false } : row.state,
-        ),
-      seq,
-      now,
-      id,
-    )
-    if (b.cycle !== row.state.cycle)
-      await c.query('INSERT INTO cycles VALUES($1,$2,NULL) ON CONFLICT DO NOTHING', [id, b.cycle])
-    await c.query(
-      'INSERT INTO balls(match_id,seq,cycle,innings,over_no,body) VALUES($1,$2,$3,$4,$5,$6)',
-      [id, seq, b.cycle, b.innings, b.over, b],
-    )
-    await c.query('UPDATE matches SET seq=$2,state=$3,due=$4 WHERE id=$1', [
-      id,
-      seq,
-      b.score,
-      now + 2250,
-    ])
-    if (id === 'demo' && b.score.result && b.score.bpl && b.score.first)
-      await c.query('INSERT INTO bpl_results(cycle,game,first,second) VALUES($1,$2,$3,$4)', [
-        b.cycle,
-        b.score.bpl,
-        b.score.first.runs,
-        b.score.runs,
-      ])
-    if (b.score.result)
-      await c.query('UPDATE cycles SET result=$3 WHERE match_id=$1 AND cycle=$2', [
-        id,
-        b.cycle,
-        b.score.result,
-      ])
-    await emit(c, id, b)
-    await settle(c, b)
-    await c.query("INSERT INTO jobs(match_id,seq,kind) VALUES($1,$2,'commentary')", [id, seq])
-    if (b.score.ended)
-      await c.query("INSERT INTO jobs(match_id,seq,kind) VALUES($1,$2,'summary')", [id, seq])
-    if (b.wicket)
-      await c.query(
-        'INSERT INTO alerts(sub_id,seq) SELECT id,$2 FROM subscriptions WHERE match_id=$1',
-        [id, seq],
-      )
-    return b
+    return appendBall(c, id, row, now, outcome)
   })
+}
+
+export async function restartBpl(expectedStart: number) {
+  return transaction(async (c) => {
+    const row = await state('demo', c, true)
+    const current = row.state.cycle - (row.state.bpl ?? 0) + 1
+    if (expectedStart !== current)
+      throw Error('Season already changed or missing expected season start')
+    // A first-over pick can reserve the next cycle before the fixture begins.
+    const { rows } = await c.query("SELECT max(cycle)+1 AS start FROM cycles WHERE match_id='demo'")
+    const start = rows[0].start
+    await c.query(
+      "UPDATE predictions SET status='void' WHERE match_id='demo' AND cycle >= $1 AND status IN ('picked','locked')",
+      [row.state.cycle],
+    )
+    await c.query("INSERT INTO cycles VALUES('demo',$1,NULL)", [start])
+    const first = await appendBall(
+      c,
+      'demo',
+      { seq: row.seq, state: fresh(start, null, 1) },
+      Date.now(),
+    )
+    return { startCycle: start, game: first.score.bpl, seq: first.seq }
+  })
+}
+
+async function appendBall(
+  c: Tx,
+  id: string,
+  row: { seq: number; state: State },
+  now: number,
+  outcome?: Outcome,
+) {
+  const seq = row.seq + 1
+  const b = deliver(
+    row.state,
+    outcome ??
+      simulate(
+        seq,
+        Number(process.env.SEED ?? 719),
+        row.state.ended ? { ...row.state, freeHit: false } : row.state,
+      ),
+    seq,
+    now,
+    id,
+  )
+  if (b.cycle !== row.state.cycle)
+    await c.query('INSERT INTO cycles VALUES($1,$2,NULL) ON CONFLICT DO NOTHING', [id, b.cycle])
+  await c.query(
+    'INSERT INTO balls(match_id,seq,cycle,innings,over_no,body) VALUES($1,$2,$3,$4,$5,$6)',
+    [id, seq, b.cycle, b.innings, b.over, b],
+  )
+  await c.query('UPDATE matches SET seq=$2,state=$3,due=$4 WHERE id=$1', [id, seq, b.score, now + 2250])
+  if (id === 'demo' && b.score.result && b.score.bpl && b.score.first) await finishMatch(c, b)
+  if (b.score.result)
+    await c.query('UPDATE cycles SET result=$3 WHERE match_id=$1 AND cycle=$2', [
+      id,
+      b.cycle,
+      b.score.result,
+    ])
+  await emit(c, id, b)
+  await settle(c, b)
+  await c.query("INSERT INTO jobs(match_id,seq,kind) VALUES($1,$2,'commentary')", [id, seq])
+  if (b.score.ended)
+    await c.query("INSERT INTO jobs(match_id,seq,kind) VALUES($1,$2,'summary')", [id, seq])
+  if (b.wicket)
+    await c.query('INSERT INTO alerts(sub_id,seq) SELECT id,$2 FROM subscriptions WHERE match_id=$1', [
+      id,
+      seq,
+    ])
+  return b
 }
 export async function predict(
   id: string,

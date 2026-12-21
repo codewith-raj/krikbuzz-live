@@ -1,34 +1,71 @@
-import { fixtures, standings, type GameResult } from '../shared/bpl.ts'
-import { deliver, fresh, simulate } from '../shared/cricket.ts'
+import {
+  combinePlayers,
+  matchPlayers,
+  nrrBalls,
+  standings,
+  type League,
+  type GameResult,
+  type MatchStats,
+} from '../shared/bpl.ts'
+import { overLimit, type Ball } from '../shared/cricket.ts'
 import { db, type Tx } from './db.ts'
 
-// Reproduce the historical five-over opening round on new installations.
-export function openingRound(seed: number) {
-  const results: GameResult[] = []
-  let seq = 0
-  for (let game = 1; game <= fixtures.length; game++) {
-    let s = fresh(game, null, game, 2, false)
-    while (!s.result) {
-      seq++
-      s = deliver(s, simulate(seq, seed, s), seq, 0).score
-    }
-    results.push({ game, first: s.first!.runs, second: s.runs })
+function summary(balls: Ball[]): MatchStats {
+  const s = balls.at(-1)?.score
+  if (!s?.result || !s.first || !s.bpl) throw Error('Missing BPL result')
+  return {
+    firstBalls: nrrBalls(s.first, overLimit(s)),
+    secondBalls: nrrBalls(s, overLimit(s)),
+    players: matchPlayers(s.bpl, balls),
   }
-  return results
 }
 
-export async function seedLeague(c: Tx) {
-  if ((await c.query('SELECT 1 FROM bpl_results WHERE cycle=0 LIMIT 1')).rowCount) return
-  const results = openingRound(3111)
-  await c.query(
-    'INSERT INTO bpl_results(cycle,game,first,second) SELECT 0,* FROM jsonb_to_recordset($1::jsonb) AS r(game int,first int,second int) ON CONFLICT DO NOTHING',
-    [JSON.stringify(results)],
+// Persist a single projection on the winning/tied delivery, inside its transaction.
+export async function finishMatch(c: Tx, b: Ball) {
+  const { rows } = await c.query<{ body: Ball }>(
+    'SELECT body FROM balls WHERE match_id=$1 AND cycle=$2 ORDER BY seq',
+    [b.matchId, b.cycle],
   )
+  const stats = summary(rows.map((r) => r.body))
+  await c.query('INSERT INTO bpl_results(cycle,game,first,second,stats) VALUES($1,$2,$3,$4,$5)', [
+    b.cycle,
+    b.score.bpl,
+    b.score.first!.runs,
+    b.score.runs,
+    stats,
+  ])
 }
 
-export async function league() {
-  const { rows } = await db.query<GameResult>(
-    'SELECT game,first,second FROM bpl_results ORDER BY cycle DESC, game DESC',
-  )
-  return { table: standings(rows), recent: rows.slice(0, 4) }
+type Result = GameResult & { cycle: number; stats: MatchStats | null }
+export async function league(): Promise<League> {
+  // Public match numbers restart at one. Storage cycles and replay cursors never rewind.
+  const { rows } = await db.query<Result & { start_cycle: number }>(`
+    WITH season AS (
+      SELECT (state->>'cycle')::int - coalesce((state->>'bpl')::int,0) + 1 AS start_cycle
+      FROM matches WHERE id='demo'
+    )
+    SELECT start_cycle,r.* FROM season LEFT JOIN bpl_results r ON r.cycle>=start_cycle
+    ORDER BY r.cycle`)
+  const startCycle = rows[0].start_cycle
+  const finished = rows.filter((r) => r.cycle != null)
+  const missing = finished.filter((r) => !r.stats).map((r) => r.cycle)
+  // A rollout can briefly include results written by the preceding simulator.
+  if (missing.length) {
+    const legacy = await db.query<{ body: Ball }>(
+      "SELECT body FROM balls WHERE match_id='demo' AND cycle=ANY($1::int[]) ORDER BY seq",
+      [missing],
+    )
+    const groups = Object.groupBy(legacy.rows, (r) => r.body.cycle)
+    for (const r of finished) if (!r.stats) r.stats = summary(groups[r.cycle]!.map((item) => item.body))
+  }
+  return {
+    startCycle,
+    completed: finished.length,
+    table: standings(finished.map((r) => ({ ...r, ...r.stats! }))),
+    recent: finished
+      .slice(-4)
+      .reverse()
+      .map(({ game, first, second }) => ({ game, first, second })),
+    players: combinePlayers(finished.map((r) => r.stats!.players)),
+  }
 }

@@ -9,6 +9,7 @@ import { Ask } from './Ask.tsx'
 import { Failure, request, mergeChat, explain, useLive, path, type Session } from './live.ts'
 import {
   buckets,
+  overLimit,
   overs,
   score,
   teamsFor,
@@ -48,9 +49,13 @@ function App() {
     () => JSON.parse(sessionStorage.getItem('fan') ?? 'null') ?? undefined,
   )
   const live = useLive(session),
-    { snapshot: s, status, missed, leaders, picks, summaries, messages } = live
+    { snapshot: s, status, leaders, messages } = live
+  const startCycle = s ? s.cycle - (s.bpl ?? 0) + 1 : 0
+  const picks = live.picks.filter((p) => p.cycle >= startCycle)
+  const summaries = live.summaries.filter((p) => p.cycle >= startCycle)
+  const missed = live.missed.filter((p) => p.cycle >= startCycle)
   const online = status === 'Live'
-  const leagueData = useLeague(s?.bpl, !!s?.result, online)
+  const leagueData = useLeague(s?.bpl, !!s?.result, online, startCycle)
   function squad(id: number) {
     setBoard(id)
     show('squad')
@@ -450,7 +455,7 @@ function App() {
           />
         </div>
         <div className="foot">
-          Krikbuzz Live · Simulated match {s.bpl ?? s.cycle} · Five overs per side
+          Krikbuzz Live · Simulated match {s.bpl ?? s.cycle} · {overLimit(s)} overs per side
         </div>
       </main>
       <nav className="mobile bottombar" aria-label="Match navigation">
@@ -475,11 +480,13 @@ function App() {
         className={
           sheet === 'card'
             ? 'sc-dialog'
-            : sheet === 'leaders' || sheet === 'squad'
-              ? 'league-dialog'
-              : sheet === 'auth' && !session
-                ? 'auth-dialog'
-                : undefined
+            : sheet === 'leaders'
+              ? 'rank-dialog'
+              : sheet === 'squad'
+                ? 'league-dialog'
+                : sheet === 'auth' && !session
+                  ? 'auth-dialog'
+                  : undefined
         }
         ref={dialog}
         aria-labelledby="modalTitle"
@@ -645,8 +652,8 @@ function App() {
               </form>
             ))}
           {sheet === 'leaders' && (
-            <LeagueBoard game={s.bpl ?? 0} {...leagueData} initial={board}>
-              <p className="note">All matches · Exact +10, adjacent +3 · Ties by fan ID</p>
+            <LeagueBoard key={startCycle} snapshot={s} online={online} {...leagueData} initial={board}>
+              <p className="note">All seasons · Exact +10, adjacent +3 · Ties by fan ID</p>
               {!leaders.length && <p>No picks yet. Be first to predict an over.</p>}
               {leaders.map((p) => (
                 <div className="evidence between" key={p.id}>
@@ -659,7 +666,7 @@ function App() {
               ))}
               {!!picks.length && (
                 <>
-                  <h3>Your predictions</h3>
+                  <h3>Your predictions this season</h3>
                   {picks.map((p) => (
                     <div className="evidence between" key={p.cycle + '-' + p.innings + '-' + p.over}>
                       <span>

@@ -1,4 +1,3 @@
-import { seedLeague } from './league.ts'
 import { readdir, readFile } from 'node:fs/promises'
 import { db, transaction, state, cycleBalls } from './db.ts'
 import { fresh, rebuild } from '../shared/cricket.ts'
@@ -14,7 +13,6 @@ export async function migrate() {
       await c.query(await readFile('migrations/' + file, 'utf8'))
       await c.query('INSERT INTO migrations VALUES($1)', [file])
     }
-    await seedLeague(c)
     await c.query("INSERT INTO matches(id,state) VALUES('demo',$1) ON CONFLICT DO NOTHING", [fresh()])
     await c.query("INSERT INTO cycles VALUES('demo',1,NULL) ON CONFLICT DO NOTHING")
   })

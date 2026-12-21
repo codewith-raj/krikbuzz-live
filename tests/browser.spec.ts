@@ -28,7 +28,7 @@ for (const width of [360, 390, 768, 1440])
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
     await expect(page.locator('.standings tbody tr')).toHaveCount(8)
     await expect(page.locator('.schedule .fixture-card')).toHaveCount(width <= 600 ? 2 : 3)
-    await expect(page.locator('.recent .fixture-card')).toHaveCount(4)
+    await expect(page.locator('.recent')).toContainText('first result')
     await page.evaluate(() => document.fonts.ready)
     await page.screenshot({ path: info.outputPath('viewport.png') })
     await page.locator('.clubs button').first().click()
@@ -75,12 +75,19 @@ for (const width of [360, 390, 768, 1440])
     await expect(page.locator('.bpl-row')).toHaveCount(8)
     await expect(page.locator('.bpl-row').first()).toContainText('Patna Pirates')
     await page.screenshot({ path: info.outputPath('standings.png') })
+    await expect(page.locator('.bpl-row .rank-pts')).toHaveText(Array(8).fill('0'))
+    await expect(page.locator('.rank-form i')).toHaveCount(40)
+    await page.locator('.bpl-tabs').getByText('Players').click()
+    await expect(page.locator('.orange tbody tr').first()).toContainText('Ritik Raj')
+    await expect(page.locator('.purple tbody tr').first()).toContainText('Arnav Ali')
+    await page.screenshot({ path: info.outputPath('players.png') })
+    await page.locator('.bpl-tabs').getByText('Points table').click()
     await page.locator('.bpl-row').first().click()
     await expect(page.locator('.club-info li')).toHaveCount(11)
     expect(await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy()
     await page.screenshot({ path: info.outputPath('squad.png') })
     await page.getByRole('button', { name: 'Matches', exact: true }).click()
-    await expect(page.locator('.bpl-match')).toHaveCount(5)
+    await expect(page.locator('.bpl-match')).toHaveCount(1)
     await page.getByRole('button', { name: 'Fan rankings' }).click()
     await expect(page.locator('dialog')).toContainText('Exact +10')
     await page.keyboard.press('Escape')
@@ -267,4 +274,52 @@ test('T20 innings navigation, compact over history and responsive figures', asyn
     if (width === 390 || width === 1440)
       await page.screenshot({ path: info.outputPath('score-' + width + '.png') })
   }
+})
+
+test('Populated BPL standings and live season restart across viewport sizes', async ({
+  page,
+}, info) => {
+  const { state } = await import('../server/db.ts')
+  const { restartBpl } = await import('../server/game.ts')
+  const { league } = await import('../server/league.ts')
+  const { simulate } = await import('../shared/cricket.ts')
+  for (let i = 0; i < 6; i++) {
+    let current = await state('demo')
+    do {
+      await ball(simulate(current.seq + 1, 719, current.state))
+      current = await state('demo')
+    } while (!current.state.result)
+  }
+  const stats = await league()
+  expect(stats.completed).toBe(6)
+  await page.goto('/')
+  await expect(page.locator('.preview')).toHaveText('Live')
+  await page.locator('.table-link').click()
+  await expect(page.locator('.rank-hero')).toContainText('6 matches completed')
+  await expect(page.locator('.rank-form i[data-outcome]')).toHaveCount(12)
+  await expect(page.locator('.top-club .rank-name')).toContainText(stats.table[0].name)
+  await expect(page.locator('.top-club .rank-rate')).toContainText(stats.table[0].nrr!.toFixed(3))
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [320, 360, 371, 390, 600, 655, 656, 750, 768, 900, 901, 1024, 1121, 1440]) {
+    await page.setViewportSize({ width, height: 1000 })
+    expect(
+      await page
+        .locator('dialog,.rank-block,.bpl-row,.rank-hero,.rank-form,.rank-side,.rank-name')
+        .evaluateAll((els) =>
+          els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.className),
+        ),
+      String(width),
+    ).toEqual([])
+    if (width === 390 || width === 1440)
+      await page.screenshot({ path: info.outputPath('populated-' + width + '.png') })
+  }
+  await page.locator('.purple .rank-title button').click()
+  await expect(page.locator('.rank-players section').first()).toHaveClass(/purple/)
+  await page.locator('.bpl-tabs').getByText('Points table').click()
+  await restartBpl(stats.startCycle)
+  await expect(page.locator('.rank-hero')).toContainText('Opening match')
+  await expect(page.locator('.bpl-row .rank-pts')).toHaveText(Array(8).fill('0'))
+  await expect(page.locator('.rank-form i[data-outcome]')).toHaveCount(0)
+  await expect(page.locator('.rank-fixture')).toContainText('PTP vs PPK')
+  await expect(page.locator('.recent .fixture-card')).toHaveCount(0)
 })

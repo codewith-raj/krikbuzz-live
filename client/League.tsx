@@ -1,6 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { clubs, fixture, type League } from '../shared/bpl.ts'
-import { squads } from '../shared/cricket.ts'
+import {
+  clubs,
+  combinePlayers,
+  economy,
+  fixture,
+  matchPlayers,
+  playerLeaders,
+  strikeRate,
+  type PlayerStats,
+  type League,
+} from '../shared/bpl.ts'
+import { squads, overs, type Snapshot } from '../shared/cricket.ts'
 
 export function Crest({ name }: { name: string }) {
   const club = clubs.find((c) => c.name === name)
@@ -33,58 +43,274 @@ export function Squad({ id }: { id: number }) {
     </section>
   )
 }
+
+type Standing = League['table'][number]
+function Points({ league, initial }: { league: League; initial?: number }) {
+  const [team, select] = useState(initial)
+  useEffect(() => {
+    if (team !== undefined)
+      document.querySelector('.rank-details')?.scrollIntoView({ block: 'nearest' })
+  }, [team])
+  function rowContent(row: Standing, i: number) {
+    const rate = row.nrr
+    const formatted =
+      rate === null
+        ? '—'
+        : (rate >= 0.0005 ? '+' : '') + (Math.abs(rate) < 0.0005 ? 0 : rate).toFixed(3)
+    return (
+      <div key={row.code}>
+        <button
+          className={'bpl-row' + (i === 0 && league.completed ? ' top-club' : '')}
+          aria-expanded={team === row.id}
+          onClick={() => select(team === row.id ? undefined : row.id)}
+        >
+          <span className="rank-no">{i + 1}</span>
+          <Crest name={row.name} />
+          <span className="rank-name">
+            {row.name}
+            <small>{row.code}</small>
+          </span>
+          <span aria-label={row.played + ' played'}>{row.played}</span>
+          <span aria-label={row.wins + ' wins'}>{row.wins}</span>
+          <span aria-label={row.losses + ' losses'}>{row.losses}</span>
+          <span aria-label={row.ties + ' ties'}>{row.ties}</span>
+          <span className="rank-rate" aria-label={'Net run rate ' + formatted}>
+            <small>NRR </small>
+            {formatted}
+          </span>
+          <strong className="rank-pts" aria-label={row.points + ' points'}>
+            {row.points}
+          </strong>
+          <span
+            className="rank-form"
+            aria-label={row.form.length ? 'Form, oldest first ' + row.form.join(' ') : 'No results'}
+          >
+            {Array.from({ length: 5 }, (_, j) => (
+              <i key={j} data-outcome={row.form[j]}>
+                {row.form[j] ?? '–'}
+              </i>
+            ))}
+          </span>
+        </button>
+        {team === row.id && (
+          <div className="rank-details">
+            <div className="between">
+              <b>{row.name}</b>
+              <button onClick={() => select(undefined)}>Close squad</button>
+            </div>
+            <p className="note">
+              NRR totals · For {row.runsFor} in {overs(row.ballsFor)} ov · Against {row.runsAgainst} in{' '}
+              {overs(row.ballsAgainst)} ov
+            </p>
+            <Squad id={row.id} />
+          </div>
+        )}
+      </div>
+    )
+  }
+  return (
+    <div className="rank-block">
+      <div className="rank-title">
+        <h3>Points table</h3>
+        <span>{clubs.length} teams</span>
+      </div>
+      <div className="bpl-head">
+        <span>#</span>
+        <span className="rank-head-name">Team</span>
+        <span title="Played">P</span>
+        <span title="Wins">W</span>
+        <span title="Losses">L</span>
+        <span title="Ties">T</span>
+        <span className="rank-rate">NRR</span>
+        <span className="rank-pts">Pts</span>
+        <span className="rank-form">Last 5</span>
+      </div>
+      {league.table.map(rowContent)}
+      <p className="rank-key">
+        {league.completed
+          ? 'Form reads left to right, newest last.'
+          : 'Standings update after the first result.'}{' '}
+        Select a team for its squad.
+      </p>
+      <details className="rank-help">
+        <summary>Points and net run rate</summary>
+        <p>
+          2 points for a win, 1 for a tie. Level teams are ranked by net run rate, wins, then
+          registration order.
+        </p>
+        <p>
+          NRR is runs per over scored minus runs per over conceded across completed matches. All-out
+          innings count for their full quota. Form shows wins (W), losses (L) and ties (T).
+        </p>
+      </details>
+    </div>
+  )
+}
+
+function PlayerBoard({
+  players,
+  bowling = false,
+  expand,
+}: {
+  players: PlayerStats[]
+  bowling?: boolean
+  expand?: () => void
+}) {
+  const primary = bowling ? 'Wkts' : 'Runs'
+  const heading = bowling ? 'Top wicket takers' : 'Top run scorers'
+  return (
+    <section className={'rank-block player-board ' + (bowling ? 'purple' : 'orange')}>
+      <div className="rank-title">
+        <h3>
+          <svg aria-hidden="true" viewBox="0 0 48 32" width="32" height="24">
+            <path d="M3 21C3 0 28-4 34 16L46 22Q48 27 39 27L21 24Q13 28 3 24Z" fill="currentColor" />
+            <path
+              d="M21 23Q22 8 14 6M3 21L21 22L33 17"
+              fill="none"
+              stroke="white"
+              strokeOpacity=".75"
+              strokeWidth="1.8"
+            />
+          </svg>
+          {heading}
+        </h3>
+        {expand && (
+          <button aria-label={'View all ' + heading.toLowerCase()} onClick={expand}>
+            View all
+          </button>
+        )}
+      </div>
+      {players.length ? (
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Player</th>
+              {!expand && <th scope="col">{bowling ? 'Overs' : 'Balls'}</th>}
+              <th scope="col" title={bowling ? 'Economy' : 'Strike rate'}>
+                {bowling ? 'Econ' : 'SR'}
+              </th>
+              <th scope="col">{primary}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {players.slice(0, expand ? 3 : undefined).map((p, i) => (
+              <tr key={p.team + p.name}>
+                <th scope="row">
+                  <div className="rank-player">
+                    <span>{i + 1}</span>
+                    <Crest name={clubs[p.team].name} />
+                    <div>
+                      {p.name}
+                      <small>{clubs[p.team].code}</small>
+                    </div>
+                  </div>
+                </th>
+                {!expand && <td>{bowling ? overs(p.bowled) : p.faced}</td>}
+                <td>{(bowling ? economy(p) : strikeRate(p)).toFixed(2)}</td>
+                <td>
+                  <b>{bowling ? p.wickets : p.runs}</b>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className="rank-key">
+          {bowling
+            ? 'The first wicket will open the bowling rankings.'
+            : 'Batting rankings start with the first run off the bat.'}
+        </p>
+      )}
+    </section>
+  )
+}
+
 export function LeagueBoard({
-  game,
+  snapshot,
+  online,
   league,
   failed,
   refresh,
   initial,
   children,
 }: {
-  game: number
+  snapshot: Snapshot
+  online: boolean
   league?: League
   failed: boolean
   refresh: () => void
   initial: number | 'fans' | undefined
-
   children: ReactNode
 }) {
-  const [view, setView] = useState(initial === 'fans' ? 'Fan rankings' : 'BPL table')
-  const [team, select] = useState(typeof initial === 'number' ? initial : undefined)
-  useEffect(() => {
-    if (league && team !== undefined)
-      document.querySelector('.club-info')?.scrollIntoView({ block: 'nearest' })
-  }, [league, team])
+  const game = snapshot.bpl ?? 1
+  const [view, setView] = useState(initial === 'fans' ? 'Fan rankings' : 'Points table')
+  const [bowlFirst, setBowlFirst] = useState(false)
+  const sides = fixture(game).map((id) => clubs[id])
   const next = fixture(game + 1).map((id) => clubs[id])
+  const live = league && game > league.completed ? matchPlayers(game, snapshot.balls) : []
+  const { scorers, takers } = playerLeaders(combinePlayers([league?.players ?? [], live]))
+  function change(tab: string, bowling = false) {
+    setView(tab)
+    setBowlFirst(bowling)
+    const d = document.querySelector('dialog')
+    if (d) d.scrollTop = 0
+  }
+  const runs = (
+    <PlayerBoard players={scorers} expand={view === 'Players' ? undefined : () => change('Players')} />
+  )
+  const wickets = (
+    <PlayerBoard
+      bowling
+      players={takers}
+      expand={view === 'Players' ? undefined : () => change('Players', true)}
+    />
+  )
   return (
     <>
+      <section className="rank-hero">
+        <div>
+          <small>BPL · T20</small>
+          <h3>Bharat Premier League</h3>
+          <p>
+            {league
+              ? league.completed === 0
+                ? 'Opening match'
+                : league.completed + ' ' + (league.completed === 1 ? 'match' : 'matches') + ' completed'
+              : 'Season standings'}
+          </p>
+        </div>
+        <div className="rank-fixture">
+          <Crest name={sides[0].name} />
+          <span>
+            <small>Match {game}</small>
+            {sides[0].code} vs {sides[1].code}
+          </span>
+          <Crest name={sides[1].name} />
+        </div>
+      </section>
       <div className="bpl-tabs">
-        {['BPL table', 'Matches', 'Fan rankings'].map((label) => (
-          <button
-            key={label}
-            aria-pressed={view === label}
-            onClick={() => {
-              setView(label)
-              select(undefined)
-            }}
-          >
+        {['Points table', 'Players', 'Matches', 'Fan rankings'].map((label) => (
+          <button key={label} aria-pressed={view === label} onClick={() => change(label)}>
             {label}
           </button>
         ))}
       </div>
       {view === 'Fan rankings' ? (
-        children
+        <section className="rank-fans">{children}</section>
       ) : (
         <>
-          {failed && (
+          {failed ? (
             <p role="alert">
               Couldn’t refresh league results. <button onClick={refresh}>Retry</button>
             </p>
-          )}
-          {!failed && !league && <p role="status">Loading results…</p>}
+          ) : !online ? (
+            <p className="note">Offline · Rankings paused</p>
+          ) : !league ? (
+            <p role="status">Loading standings…</p>
+          ) : null}
           {view === 'Matches' ? (
-            <>
-              <h3>Up next</h3>
+            <div className="rank-block rank-matches">
+              <h3>Up next · Match {game + 1}</h3>
               <div className="bpl-match">
                 <Crest name={next[0].name} />
                 <b>{next[0].name}</b>
@@ -93,15 +319,22 @@ export function LeagueBoard({
                 <Crest name={next[1].name} />
               </div>
               <h3>Recent results</h3>
-              {league?.recent.map(({ game, first, second }, i) => {
+              {league && !league.recent.length && (
+                <p className="note">The first result will appear when Match 1 ends.</p>
+              )}
+              {league?.recent.map(({ game, first, second }) => {
                 const [a, b] = fixture(game).map((id) => clubs[id])
                 return (
-                  <div className="bpl-match" key={i}>
+                  <div className="bpl-match" key={game}>
                     <Crest name={a.name} />
                     <b>
                       {a.code} {first}
                     </b>
-                    <small>{first === second ? 'Tie' : (first > second ? a : b).code + ' won'}</small>
+                    <small>
+                      Match {game}
+                      <br />
+                      {first === second ? 'Tie' : (first > second ? a : b).code + ' won'}
+                    </small>
                     <b>
                       {second} {b.code}
                     </b>
@@ -109,49 +342,30 @@ export function LeagueBoard({
                   </div>
                 )
               })}
-            </>
+            </div>
           ) : (
-            league && (
+            league &&
+            (view === 'Players' ? (
               <>
-                <div className="bpl-head">
-                  <span aria-label="Position">#</span>
-                  <span>Team</span>
-                  <span>P</span>
-                  <span>W</span>
-                  <span>L</span>
-                  <span>T</span>
-                  <span>Pts</span>
-                </div>
-                {league.table.map((row, i) => (
-                  <div key={row.code}>
-                    <button
-                      className={'bpl-row' + (i === 0 ? ' top-club' : '')}
-                      aria-expanded={team === row.id}
-                      onClick={() => select(team === row.id ? undefined : row.id)}
-                    >
-                      <span>{i + 1}</span>
-                      <span className="club-name">
-                        <Crest name={row.name} />
-                        <span>
-                          {row.name}
-                          <small>{row.code}</small>
-                        </span>
-                      </span>
-                      <span>{row.played}</span>
-                      <span>{row.wins}</span>
-                      <span>{row.losses}</span>
-                      <span>{row.ties}</span>
-                      <strong>{row.points}</strong>
-                    </button>
-                    {team === row.id && <Squad id={row.id} />}
-                  </div>
-                ))}
-                <p className="note">
-                  Simulated league · 2 points per win, 1 per tie. Equal points are ranked by wins, then
-                  team number. Select a team to see its squad.
+                <p className="rank-key">
+                  Season totals include the current match. Ties are sorted by higher strike rate or
+                  lower economy.
                 </p>
+                <div className="rank-players">
+                  {bowlFirst ? wickets : runs}
+                  {bowlFirst ? runs : wickets}
+                </div>
               </>
-            )
+            ) : (
+              <div className="rank-overview">
+                <Points league={league} initial={typeof initial === 'number' ? initial : undefined} />
+                <div className="rank-side">
+                  {runs}
+                  {wickets}
+                  <p className="rank-key">Player totals include the current match.</p>
+                </div>
+              </div>
+            ))
           )}
         </>
       )}

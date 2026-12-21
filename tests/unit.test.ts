@@ -1,5 +1,13 @@
 import { figures } from '../shared/figures.ts'
-import { fixtures, fixture, standings } from '../shared/bpl.ts'
+import {
+  fixtures,
+  fixture,
+  standings,
+  nrrBalls,
+  playerLeaders,
+  combinePlayers,
+  matchPlayers,
+} from '../shared/bpl.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -68,7 +76,7 @@ test('BPL schedules every pairing once and reverses the return leg', () => {
   assert.equal(new Set(fixtures.map((pair) => [...pair].sort().join('-'))).size, 28)
   for (let i = 0; i < 28; i += 4) assert.equal(new Set(fixtures.slice(i, i + 4).flat()).size, 8)
   assert.deepEqual(fixture(29), [1, 0])
-  const table = standings([{ game: 1, first: 20, second: 20 }])
+  const table = standings([{ game: 1, first: 20, second: 20, firstBalls: 120, secondBalls: 120 }])
   assert.equal(table[0].points, 1)
   assert.equal(table[1].ties, 1)
 })
@@ -167,4 +175,44 @@ test('Scorecard counts maidens, wickets, dot balls, extras and boundaries', () =
   })
   assert.deepEqual(stats.partnership, { runs: 1, balls: 1 })
   assert.equal(figures(balls.slice(6, 7), []).bowlers[0].economy, '—')
+})
+
+test('Net run rate uses aggregate runs and legal balls, full all-out quotas and latest five results', () => {
+  assert.equal(nrrBalls({ runs: 81, wickets: 10, legalBalls: 74 }, 20), 120)
+  assert.equal(nrrBalls({ runs: 82, wickets: 2, legalBalls: 75 }, 20), 75)
+  const match = { game: 1, first: 120, second: 100, firstBalls: 120, secondBalls: 120 }
+  const table = standings([match, { ...match, game: 29, first: 150, second: 151, secondBalls: 91 }])
+  const ptp = table.find((r) => r.code === 'PTP')!
+  assert.equal(ptp.nrr, (6 * 271) / 211 - (6 * 250) / 240)
+  assert.equal(ptp.points, 4)
+  assert.equal(table.find((r) => r.code === 'RJR')!.nrr, null)
+  const recent = standings([
+    match,
+    match,
+    { ...match, first: 10 },
+    match,
+    { ...match, first: 100 },
+    match,
+  ])
+  assert.deepEqual(recent[0].form, ['W', 'L', 'W', 'T', 'W'])
+  const tied = standings([match, { ...match, game: 2, first: 170 }])
+  assert.equal(tied[0].nrr, 3.5)
+})
+test('Player totals follow batting and bowling sides and count both innings only once', () => {
+  let s = fresh()
+  const balls = ([4, 'wide', 'wicket', 6] as const).map((outcome, i) => {
+    const b = deliver(s, outcome, i + 1, 0)
+    s = b.score
+    return b
+  })
+  const innings = matchPlayers(1, balls)
+  const board = playerLeaders(combinePlayers([innings, innings]))
+  assert.equal(board.scorers[0].name, 'Ritik Raj')
+  assert.equal(board.scorers[0].runs, 12)
+  assert.equal(board.scorers[0].team, 0)
+  assert.equal(board.takers[0].wickets, 2)
+  assert.equal(board.takers[0].team, 1)
+  assert.equal(board.takers[0].bowled, 6)
+  assert.equal(board.takers[0].conceded, 22)
+  assert.equal(board.scorers[1].faced, 4)
 })

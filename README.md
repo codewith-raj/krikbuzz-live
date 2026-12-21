@@ -8,11 +8,13 @@ The public build runs on Vercel Hobby with persistent Neon Free PostgreSQL, WSS 
 
 ## BPL · Bharat Premier League
 
-Select a crest to view a team's region and simulated playing XI. **Points table** shows all eight teams, **Matches** lists the next fixture and recent scores, and **Fan rankings** tracks prediction points separately. The public `GET /api/bpl` response contains the table and four recent results.
+Select a crest to view a team's region and simulated playing XI. **Points table** shows all eight teams, **Matches** lists the next fixture and recent scores, and **Fan rankings** tracks prediction points separately. **Players** shows top run scorers and wicket takers, including current deliveries. The public `GET /api/bpl` response contains the standings, last four results, first storage cycle, number of completed matches and player totals from completed matches. The client adds the live match once, until it appears in the saved results.
 
 Open **Full scorecard** for the batting and bowling tables, dismissal details, partnerships, fall of wickets, playing roles and runs per over. During a chase, select either team crest to switch innings. **C** marks the captain and **WK** the wicketkeeper. Choose **This over** on the live card to read compact ball-by-ball commentary. Select an earlier over from either innings, then use **Latest over** to resume following play.
 
-The original 28 simulated five-over fixtures use seed 3111, chosen for a Patna Pirates lead of seven wins and 14 points. PostgreSQL stores these results once under cycle zero. Subsequent live matches add points in the same transaction as the winning or tying delivery. Each team plays the other seven once per round robin, then batting order reverses. Two points per win and one per tie determine standings, with wins and registration order as tie-breakers. Historical pre-league matches keep their original teams.
+All eight teams start on zero points. Each plays the other seven once per round robin, then batting order reverses. Wins earn two points and ties earn one. Tiebreakers are aggregate net run rate, wins and registration order. NRR uses legal balls, charging the full quota for all-out innings. Form shows the last five completed results with the newest on the right. Select a team for the underlying totals and playing XI.
+
+To restart a tournament, first check the target database and read the current `startCycle` from its BPL endpoint. Run `node --import tsx server/cli.ts restart-bpl <startCycle>` against that same database. This explicit operator action locks the match, voids unfinished picks, and starts Match 1 with a new storage cycle and the next delivery sequence. The expected start prevents duplicate resets. Public team and player rankings, recent results and reports start fresh. Accounts, all-time fan totals and archived deliveries are preserved. Migrations and ordinary deployments never restart play.
 
 ## Local quick start
 

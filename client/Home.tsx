@@ -5,23 +5,29 @@ import { request } from './live.ts'
 import { Crest } from './League.tsx'
 import { Icon } from './score.tsx'
 
-export function useLeague(game: number | undefined, finished: boolean, online: boolean) {
+export function useLeague(
+  game: number | undefined,
+  finished: boolean,
+  online: boolean,
+  startCycle: number,
+) {
   const [league, setLeague] = useState<League>()
   const [failed, setFailed] = useState(false)
   const [attempt, retry] = useState(0)
   useEffect(() => {
     if (game === undefined) return
     let active = true
-    const key = 'bpl:standings'
+    const key = 'bpl:standings:v2'
     setFailed(false)
     void (async () => {
       const cached = await get<League>(key).catch(() => undefined)
       if (!active) return
-      if (cached) setLeague((old) => old ?? cached)
+      if (cached?.startCycle === startCycle)
+        setLeague((old) => (old?.startCycle === startCycle ? old : cached))
       if (!online) return
       try {
         const data = await request<League>('/bpl')
-        if (active) {
+        if (active && data.startCycle === startCycle) {
           setLeague(data)
           void set(key, data).catch(() => {})
         }
@@ -32,8 +38,12 @@ export function useLeague(game: number | undefined, finished: boolean, online: b
     return () => {
       active = false
     }
-  }, [game, finished, online, attempt])
-  return { league, failed, refresh: () => retry((value) => value + 1) }
+  }, [game, finished, online, attempt, startCycle])
+  return {
+    league: league?.startCycle === startCycle ? league : undefined,
+    failed,
+    refresh: () => retry((value) => value + 1),
+  }
 }
 
 type OpenTeam = (id: number) => void
@@ -93,9 +103,24 @@ export function Home({
   return (
     <>
       <section className="league-bar" aria-label="Bharat Premier League">
-        <h1 className="bpl-title">
-          <b>BPL</b>Bharat Premier League
-        </h1>
+        <div className="bpl-heading">
+          <h1 className="bpl-title">
+            <b>BPL</b>Bharat Premier League
+          </h1>
+          <button className="bpl-shortcut" aria-label="Open BPL leaderboard" onClick={board}>
+            <svg
+              viewBox="0 0 24 24"
+              width="21"
+              height="21"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              aria-hidden="true"
+            >
+              <path d="M6 4h12v4a6 6 0 0 1-12 0zM6 6H2q0 6 6 6m10-6h4q0 6-6 6m-4 2v5m-5 1h10" />
+            </svg>
+          </button>
+        </div>
         <div className="clubs">
           {clubs.map((club, i) => (
             <button key={club.code} title={club.name} aria-label={club.name} onClick={() => open(i)}>
@@ -150,7 +175,7 @@ export function Home({
             <p role="status">Loading standings…</p>
           ) : null}
           {league && (
-            <table>
+            <table className={league.completed ? 'has-results' : ''}>
               <thead>
                 <tr>
                   <th scope="col">Team</th>
@@ -189,6 +214,9 @@ export function Home({
         {league && (
           <section className="recent">
             <h2>Recent results</h2>
+            {!league.recent.length && (
+              <p className="note">The first result will appear when Match 1 ends.</p>
+            )}
             <div className="game-strip">
               {league.recent.map((result, i) => (
                 <MatchCard key={i} game={result.game} result={result} open={open} />
