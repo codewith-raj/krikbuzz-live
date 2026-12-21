@@ -1,3 +1,6 @@
+import { clubs } from '../shared/bpl.ts'
+import { emojis } from '../shared/fans.ts'
+import { activity, react } from './fans.ts'
 import { league } from './league.ts'
 import { googleFan } from './google.ts'
 import { type Express, type Request } from 'express'
@@ -161,6 +164,31 @@ export function routes(app: Express, model: Choose = choose) {
     )
     res.json({ leaderboard: rows.map((r, i) => ({ ...r, rank: i + 1 })) })
   })
+  app.get(root + '/chat/activity', async (req, res) => {
+    const fan = req.headers.authorization ? await auth(req) : undefined
+    res.json(await activity(String(req.params.id), fan?.id))
+  })
+  app.post(root + '/chat/badge', async (req, res) => {
+    const fan = await auth(req)
+    const { team } = z
+      .object({ team: z.enum(clubs.map((club) => club.code)).nullable() })
+      .parse(req.body)
+    await quota('badge:' + fan.id, 12, 10000)
+    await db.query('UPDATE users SET fan_team=$1 WHERE id=$2', [team, fan.id])
+    res.json({ team })
+  })
+  app.post(root + '/chat/reactions', async (req, res) => {
+    const fan = await auth(req),
+      id = String(req.params.id)
+    const { target, emoji } = z
+      .object({
+        target: z.union([z.uuid().toLowerCase(), z.string().regex(/^match-[1-9][0-9]{0,9}$/)]),
+        emoji: z.enum(emojis).nullable(),
+      })
+      .parse(req.body)
+    await quota('react:' + fan.id + ':' + id, 20, 10000)
+    res.json({ reaction: await react(id, fan.id, target, emoji) })
+  })
   app.get(root + '/chat', async (req, res) => {
     res.json({
       messages: (
@@ -181,7 +209,15 @@ export function routes(app: Express, model: Choose = choose) {
       .parse(req.body)
     await quota('chat:' + user.id + ':' + id, 5, 10000)
     await moderate(text, model)
+    const {
+      rows: [meta],
+    } = await db.query(
+      "SELECT u.fan_team, (m.state->>'cycle')::int AS cycle,(m.state->>'bpl')::int AS game FROM matches m JOIN users u ON u.id=$2 WHERE m.id=$1",
+      [id, user.id],
+    )
     const message: Chat = {
+      ...(meta.fan_team ? { team: meta.fan_team } : {}),
+      ...(meta.game ? { cycle: meta.cycle, game: meta.game } : {}),
       text,
       id: messageId ?? randomUUID(),
       userId: user.id,

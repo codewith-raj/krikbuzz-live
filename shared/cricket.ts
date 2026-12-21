@@ -1,3 +1,4 @@
+import type { Reaction } from './fans.ts'
 import { clubs, fixture } from './bpl.ts'
 const legacyTeams = ['Mumbai Tide', 'Jaipur Kites']
 export const lineups = [
@@ -262,7 +263,16 @@ export type Snapshot = State & {
   balls: Ball[]
 }
 export type Fan = { id: string; name: string; role: 'admin' | 'fan' }
-export type Chat = { id: string; userId: string; name: string; text: string; timestamp: number }
+export type Chat = {
+  team?: string
+  game?: number
+  cycle?: number
+  id: string
+  userId: string
+  name: string
+  text: string
+  timestamp: number
+}
 export type PickRow = Target & {
   bucket: Bucket
   points: number | null
@@ -292,6 +302,7 @@ export type Event =
   | { type: 'commentary'; seq: number; commentary: string }
   | { type: 'summary'; summary: Summary }
   | { type: 'chat'; message: Chat }
+  | { type: 'reaction'; reaction: Reaction }
   | { type: 'leaderboard' }
 export function simulate(seq: number, seed: number, s: State): Outcome {
   let x = Math.imul(seq + seed, 0x9e3779b9)

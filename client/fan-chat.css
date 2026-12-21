@@ -1,0 +1,703 @@
+.fan-dialog {
+  width: min(1010px, 96vw);
+  max-width: 100%;
+  height: min(760px, 94dvh);
+  max-height: 100dvh;
+  padding: 0 20px 20px;
+  background: var(--paper);
+  overscroll-behavior: contain;
+}
+.fan-dialog > .between .x {
+  margin-right: 0;
+}
+.fan-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.fan-dialog > .between {
+  flex: none;
+  padding: 8px 2px;
+}
+.fan-dialog #dialogBody {
+  margin: 0;
+  min-height: 0;
+  flex: 1;
+}
+.fan-room {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(310px, 37%) minmax(0, 1fr);
+  gap: 18px;
+}
+.fan-live,
+.fan-thread {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.fan-live {
+  gap: 12px;
+  overflow: auto;
+}
+.fan-cheers .fan-emoji button {
+  flex: 1;
+}
+.fan-cheers .fan-emoji {
+  gap: clamp(4px, calc(3vw - 24px), 8px);
+}
+.fan-score {
+  padding: 18px 16px;
+  background: radial-gradient(ellipse at 50% 15%, #16644d, transparent 76%), #03392f;
+  border-radius: 18px;
+  color: white;
+  text-align: center;
+}
+.fan-meta,
+.fan-duel,
+.fan-over,
+.fan-update,
+.fan-byline,
+.fan-emoji,
+.fan-compose form,
+.fan-empty > div {
+  display: flex;
+  align-items: center;
+}
+.fan-meta,
+.fan-duel,
+.fan-compose form,
+.fan-emoji {
+  justify-content: space-between;
+}
+.fan-meta {
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  color: #ffdf96;
+}
+.fan-meta strong {
+  color: var(--lime);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fan-meta strong:before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 100%;
+}
+.fan-duel {
+  margin: 18px 0 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 6px;
+}
+.fan-side {
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  line-height: 1.22;
+  font-size: 13px;
+}
+.fan-side .crest {
+  width: min(100%, 96px);
+  height: auto;
+  filter: drop-shadow(0 3px 4px #02261d88);
+}
+.fan-side span {
+  display: none;
+}
+.fan-total {
+  grid-column: 2;
+  grid-row: 1;
+  font-weight: 600;
+  color: #ddeee6;
+  font-size: 13px;
+}
+.fan-total b {
+  display: block;
+  color: white;
+  font: 700 42px/1.1 var(--display);
+  margin-bottom: 4px;
+}
+.fan-need {
+  font-weight: 700;
+  color: var(--lime);
+  font-size: 14px;
+}
+.fan-over {
+  margin: 14px -2px 0;
+  border-top: 1px solid #ffffff29;
+  padding-top: 14px;
+  justify-content: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.fan-over .outcome,
+.fan-update .outcome {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+}
+.fan-over > span:first-child {
+  margin-right: 5px;
+}
+.fan-recent,
+.fan-cheers,
+.fan-thread {
+  background: #fffefa;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+}
+.fan-recent {
+  padding: 14px;
+}
+.fan-update + .fan-update {
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+  margin-top: 9px;
+  font-size: 12px;
+}
+.fan-update + .fan-update p {
+  margin: 0;
+}
+.fan-update {
+  padding-top: 10px;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.fan-update p {
+  margin-top: 4px;
+  color: var(--muted);
+}
+.fan-cheers {
+  padding: 14px 12px;
+}
+.fan-room h3 {
+  font-size: 17px;
+  letter-spacing: -0.45px;
+}
+.fan-room small,
+.fan-empty p {
+  font-size: 12px;
+  color: var(--muted);
+}
+.fan-cheers .between {
+  margin-bottom: 10px;
+}
+.fan-emoji {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.fan-emoji button {
+  min-height: 44px;
+  border: 1px solid #dfe5db;
+  border-radius: 13px;
+  background: #f8f8f2;
+  min-width: 44px;
+  gap: 2px;
+  padding: 4px;
+  flex-direction: column;
+}
+.fan-emoji button[aria-pressed='true'] {
+  background: #e2f6ca;
+  border-color: #307852;
+  box-shadow: inset 0 0 0 1px #307852;
+}
+.fan-emoji button:hover,
+.fan-clubs button:hover,
+.fan-empty button:hover {
+  background: #eaf3e4;
+  filter: none;
+}
+.fan-emoji button span {
+  font:
+    20px/1.15 'Apple Color Emoji',
+    'Segoe UI Emoji',
+    'Noto Color Emoji',
+    sans-serif;
+}
+.fan-emoji b {
+  font-size: 11px;
+}
+.fan-thread {
+  position: relative;
+  overflow: hidden;
+}
+.fan-thread-heading {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.fan-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 6px 18px;
+  outline-offset: -3px;
+}
+.fan-scroll:focus-visible {
+  outline-offset: -3px;
+}
+.fan-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 100%;
+  padding: 12px 0;
+  gap: 6px;
+}
+.fan-empty > .i {
+  width: 44px;
+  height: 44px;
+  color: #197257;
+  margin-bottom: 10px;
+  stroke-width: 1.35;
+}
+.fan-empty p {
+  font-size: 14px;
+}
+.fan-empty > div {
+  gap: 10px;
+  margin-top: 10px;
+}
+.fan-empty button {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 4px 12px 4px 7px;
+  font-size: 13px;
+}
+.fan-empty .crest {
+  width: 40px;
+  height: auto;
+}
+.chatmsg {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 0 6px;
+}
+.chatmsg + .chatmsg {
+  border-top: 1px solid #ebeee6;
+}
+.chatmsg .crest,
+.fan-avatar {
+  width: 46px;
+  height: 46px;
+  flex: none;
+}
+.fan-avatar {
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+  font-weight: 700;
+  border-radius: 50%;
+  background: #e2ede6;
+  color: var(--green);
+}
+.fan-body {
+  flex: 1;
+  min-width: 0;
+}
+.fan-byline {
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.fan-byline small {
+  margin-left: auto;
+  font-size: 11px;
+}
+.fan-tag {
+  display: inline-block;
+  border-radius: 6px;
+  background: #fbedc5;
+  color: #67480b;
+  padding: 3px 6px;
+  font-weight: 700;
+  font-size: 11px;
+}
+.fan-own .fan-tag {
+  background: #d3f0de;
+  color: #135236;
+}
+.fan-body p {
+  margin: 5px 0 2px;
+  line-height: 1.45;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.fan-react {
+  justify-content: flex-start;
+}
+.fan-react button {
+  flex-direction: row;
+  border-radius: 12px;
+  gap: 5px;
+  padding: 4px 8px;
+  background: white;
+}
+.fan-react button span {
+  font-size: 17px;
+}
+.fan-dialog[data-keyboard] .fan-live {
+  display: none;
+}
+.fan-react .fan-add {
+  border: none;
+  background: transparent;
+  color: #41695b;
+  margin-left: -8px;
+}
+.fan-react .fan-add:hover {
+  color: var(--green);
+  background: #f2f4ed;
+}
+.fan-compose {
+  padding: 0 16px 16px;
+  border-top: 1px solid var(--line);
+  position: relative;
+  background: #fafaf5;
+}
+.fan-compose form {
+  gap: 9px;
+}
+.fan-compose form input {
+  flex: 1;
+  min-width: 0;
+  border-radius: 12px;
+}
+.fan-compose form button {
+  border-radius: 12px;
+  background: var(--green);
+  color: white;
+  padding: 0 15px;
+  font-size: 14px;
+}
+.fan-compose form .i {
+  color: var(--lime);
+  width: 16px;
+}
+.fan-tools button,
+.fan-select .between button {
+  font-size: 13px;
+  color: #0b5a47;
+}
+.fan-badge {
+  gap: 6px;
+  border-radius: 9px;
+  padding-inline: 4px;
+}
+.fan-badge .crest {
+  width: 31px;
+  height: auto;
+}
+.fan-badge .i {
+  width: 15px;
+}
+.fan-tools small {
+  text-align: right;
+}
+.fan-compose .fan-unread {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--green);
+  color: white;
+  font-size: 13px;
+  padding: 0 14px;
+  border-radius: 24px;
+}
+.fan-compose [role='alert'] {
+  font-size: 13px;
+  color: var(--red);
+  padding-top: 8px;
+}
+.fan-select {
+  position: absolute;
+  bottom: 100%;
+  left: 6px;
+  right: 6px;
+  max-height: min(340px, 46dvh);
+  overflow: auto;
+  background: #fffefa;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 24px #17352924;
+  padding: 2px 12px;
+  z-index: 1;
+}
+.fan-select .between button {
+  min-width: 44px;
+}
+.fan-clubs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.fan-clubs button {
+  padding: 5px;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 12px;
+  font-size: 12px;
+  border: 1px solid var(--line);
+}
+.fan-clubs button[aria-pressed='true'] {
+  background: #e2f6ca;
+  border-color: var(--green);
+}
+.fan-clubs .crest {
+  width: clamp(36px, 12vw, 58px);
+  height: auto;
+}
+@media (max-width: 760px) {
+  .fan-dialog {
+    width: 100%;
+    height: var(--fan-height, 100dvh);
+    margin: 0;
+    padding-top: env(safe-area-inset-top);
+    border-radius: 0;
+    padding-inline: 10px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .fan-dialog > .between {
+    padding: 2px 5px;
+  }
+  .fan-dialog h2 {
+    font-size: 22px;
+  }
+  .fan-room {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .fan-live {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    flex: none;
+    overflow: visible;
+  }
+  .fan-score {
+    padding: 7px 12px 9px;
+    border-radius: 14px;
+  }
+  .fan-meta {
+    font-size: 10px;
+  }
+  .fan-duel {
+    margin: 2px auto;
+    max-width: 400px;
+  }
+  .fan-side .crest {
+    width: clamp(52px, 7dvh, 72px);
+  }
+  .fan-side {
+    gap: 2px;
+    font-weight: 700;
+    font-size: 11px;
+  }
+  .fan-side strong,
+  .fan-over,
+  .fan-cheers .between,
+  .fan-thread-heading {
+    display: none;
+  }
+  .fan-side span {
+    display: block;
+  }
+  .fan-total b {
+    font-size: 35px;
+    margin-bottom: 0;
+  }
+  .fan-total span,
+  .fan-need {
+    font-size: 12px;
+  }
+  .fan-recent {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .fan-recent h3,
+  .fan-update + .fan-update {
+    display: none;
+  }
+  .fan-update {
+    padding: 6px 8px;
+    font-size: 12px;
+    gap: 7px;
+    border: none;
+    background: transparent;
+    align-items: center;
+    line-height: 1.35;
+  }
+  .fan-update strong,
+  .fan-update p {
+    display: inline;
+    margin: 0;
+  }
+  .fan-update strong {
+    margin-right: 6px;
+  }
+  .fan-update > div {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .fan-cheers {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .fan-cheers .fan-emoji {
+    gap: 4px;
+    max-width: 390px;
+    margin: auto;
+    justify-content: center;
+  }
+  .fan-cheers button {
+    flex: 1;
+    background: #fffefa;
+    flex-direction: row;
+    padding: 2px;
+  }
+  .fan-cheers button:has(b) {
+    flex-direction: column;
+  }
+  .fan-emoji button span {
+    font-size: 18px;
+  }
+  .fan-thread {
+    flex: 1;
+  }
+  .fan-scroll {
+    padding: 4px 10px;
+  }
+  .chatmsg {
+    gap: 7px;
+    padding: 10px 0 4px;
+  }
+  .chatmsg .crest,
+  .fan-avatar {
+    width: 36px;
+    height: 36px;
+  }
+  .fan-body p {
+    font-size: 14px;
+  }
+  .fan-byline {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .fan-compose {
+    padding: 0 8px 8px;
+  }
+  .fan-tools small {
+    font-size: 11px;
+  }
+  .fan-compose form {
+    gap: 6px;
+  }
+  .fan-compose form button {
+    padding: 0 12px;
+  }
+  .fan-compose form .i {
+    display: none;
+  }
+  .fan-compose input {
+    padding: 8px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 760px) and (max-height: 690px) {
+  .fan-live {
+    gap: 3px;
+  }
+  .fan-dialog > .between {
+    min-height: 42px;
+    padding: 0;
+  }
+  .fan-score {
+    position: relative;
+    padding: 4px 10px;
+  }
+  .fan-side {
+    flex-direction: row;
+    justify-content: center;
+  }
+  .fan-side .crest {
+    width: 36px;
+  }
+  .fan-total b {
+    font-size: 23px;
+    display: inline-block;
+    margin-right: 4px;
+  }
+  .fan-total span {
+    font-size: 11px;
+  }
+  .fan-duel {
+    margin: 0 auto;
+  }
+  .fan-meta,
+  .fan-need {
+    font-size: 10px;
+  }
+  .fan-empty > .i {
+    display: none;
+  }
+}
+@media (max-width: 760px) and (max-height: 510px) {
+  .fan-room {
+    min-height: 250px;
+  }
+  .fan-dialog #dialogBody {
+    overflow: auto;
+  }
+  .fan-need,
+  .fan-recent,
+  .fan-meta {
+    display: none;
+  }
+  .fan-scroll {
+    padding: 0 10px;
+  }
+  .fan-compose {
+    padding-bottom: 3px;
+  }
+  .fan-select {
+    max-height: 44dvh;
+  }
+}
+@media (max-width: 350px) {
+  .fan-dialog {
+    padding-inline: 6px;
+  }
+  .fan-tools button {
+    font-size: 12px;
+  }
+  .fan-tools small {
+    font-size: 10px;
+  }
+  .fan-select {
+    padding-inline: 6px;
+  }
+  .fan-emoji {
+    gap: 3px;
+  }
+}

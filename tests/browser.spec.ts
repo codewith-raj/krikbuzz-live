@@ -323,3 +323,98 @@ test('Populated BPL standings and live season restart across viewport sizes', as
   await expect(page.locator('.rank-fixture')).toContainText('PTP vs PPK')
   await expect(page.locator('.recent .fixture-card')).toHaveCount(0)
 })
+
+test('Fan room shares live scores, badges and reactions across tabs', async ({
+  page,
+  context,
+}, info) => {
+  const guest = await context.newPage()
+  for (const tab of [page, guest]) {
+    await tab.goto('/')
+    await expect(tab.locator('.preview')).toHaveText('Live')
+    await tab.getByRole('button', { name: 'Fan chat', exact: true }).click()
+    await expect(tab.locator('.fan-score .crest')).toHaveCount(2)
+    await expect(tab.locator('.fan-cheers button')).toHaveCount(6)
+  }
+  await page.locator('.fan-badge').click()
+  await expect(page.locator('.fan-clubs button')).toHaveCount(8)
+  await page.locator('.fan-clubs').getByRole('button', { name: 'Patna Pirates' }).click()
+  await page.getByText('Create an account').click()
+  await page.getByLabel('Display name').fill('BPL Supporter')
+  await page.getByLabel('Email').fill('supporter@example.com')
+  await page.getByLabel('Password').fill('test-password')
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.locator('.fan-badge')).toContainText('PTP fan')
+  const previous = await page.locator('.fan-total b').innerText()
+  await ball(4)
+  await expect(page.locator('.fan-total b')).not.toHaveText(previous)
+  await expect(guest.locator('.fan-total b')).toHaveText(await page.locator('.fan-total b').innerText())
+  await page.getByLabel('Fan message').fill('Great boundary!')
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  const msg = page.locator('.chatmsg').filter({ hasText: 'Great boundary!' })
+  const received = guest.locator('.chatmsg').filter({ hasText: 'Great boundary!' })
+  await expect(received.locator('.fan-tag')).toHaveText('PTP fan')
+  const fire = page.locator('.fan-cheers button').first()
+  await fire.click()
+  await expect(fire).toHaveAttribute('aria-pressed', 'true')
+  await expect(guest.locator('.fan-cheers button').first()).toHaveAccessibleName('Fire, 1')
+  await msg.locator('.fan-add').click()
+  await msg.getByRole('button', { name: 'Applause, 0' }).click()
+  await expect(received.getByRole('button', { name: 'Applause, 1' })).toBeVisible()
+  await page.reload()
+  await expect(page.locator('.preview')).toHaveText('Live')
+  await page.getByRole('button', { name: 'Fan chat', exact: true }).click()
+  await expect(page.locator('.fan-badge')).toContainText('PTP fan')
+  await expect(fire).toHaveAttribute('aria-pressed', 'true')
+  const clap = msg.getByRole('button', { name: 'Applause, 1' })
+  await expect(clap).toHaveAttribute('aria-pressed', 'true')
+  await page.evaluate(() => document.fonts.ready)
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 768],
+    [768, 1024],
+    [667, 375],
+    [320, 568],
+    [360, 740],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await expect(page.getByLabel('Fan message')).toBeInViewport()
+    await page.screenshot({ path: info.outputPath('chat-' + width + '.png') })
+    await page.locator('.fan-badge').click()
+    await expect(page.locator('.fan-clubs button')).toHaveCount(8)
+    expect(
+      await page
+        .locator(
+          '.fan-dialog,.fan-thread,.fan-live,.fan-scroll,.fan-compose,.fan-clubs,.fan-select,.fan-body',
+        )
+        .evaluateAll((els) =>
+          els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.className),
+        ),
+      String(width),
+    ).toEqual([])
+    if (width === 390) await page.screenshot({ path: info.outputPath('badges.png') })
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.fan-select')).toBeHidden()
+    await expect(page.locator('.fan-dialog')).toBeVisible()
+  }
+  await clap.click()
+  await expect(received.getByRole('button', { name: /Applause/ })).toHaveCount(0)
+  await fire.click()
+  await expect(guest.locator('.fan-cheers button').first()).toHaveAccessibleName('Fire, 0')
+  await guest.setViewportSize({ width: 360, height: 640 })
+  const history = guest.locator('.fan-scroll')
+  for (let n = 1; n <= 3; n++) {
+    await page.getByLabel('Fan message').fill('Cheering for Patna ' + n + '! ' + 'A'.repeat(225))
+    await page.getByRole('button', { name: 'Send', exact: true }).click()
+    await expect(history).toContainText('Cheering for Patna ' + n)
+  }
+  await expect.poll(() => history.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+  await history.evaluate((el) => (el.scrollTop = 0))
+  await page.getByLabel('Fan message').fill('What a shot!')
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect(guest.locator('.fan-unread')).toBeVisible()
+  expect(await history.evaluate((el) => el.scrollTop)).toBe(0)
+  await guest.locator('.fan-unread').click()
+  await expect(guest.getByText('What a shot!')).toBeInViewport()
+})

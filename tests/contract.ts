@@ -164,7 +164,44 @@ try {
   await until(() => first.events.filter((e) => e.type === 'chat').length === 5)
   assert.equal((await api(root + '/chat')).messages.length, 5)
   await db.query("UPDATE attempts SET at=at-10001 WHERE scope LIKE 'chat:%'")
-  await api(root + '/chat', 200, { text: 'Ready' }, admin)
+  await api(root + '/chat/badge', 401, { team: 'PTP' })
+  await api(root + '/chat/badge', 400, { team: 'VIP' }, admin)
+  await api(root + '/chat/badge', 200, { team: 'PTP' }, admin)
+  const posted = (await api(root + '/chat', 200, { text: 'Ready', team: 'DDB' }, admin)).message
+  assert.equal(posted.team, 'PTP')
+  assert.equal(posted.game, 1)
+  const target = posted.id
+  const reactPath = root + '/chat/reactions'
+  await api(reactPath, 401, { target, emoji: '🔥' })
+  await api(reactPath, 400, { target, emoji: 'spam' }, admin)
+  await api(reactPath, 404, { target: randomUUID(), emoji: '🔥' }, admin)
+  await api('/matches/side/chat/reactions', 404, { target, emoji: '🔥' }, admin)
+  await api(reactPath, 409, { target: 'match-99', emoji: '👏' }, token)
+  const reactions = await Promise.all(
+    [admin, admin, token].map((t) => api(reactPath, 200, { target, emoji: '🔥' }, t)),
+  )
+  assert.equal(Math.max(...reactions.map((r) => r.reaction.counts['🔥'])), 2)
+  const changed = (await api(reactPath, 200, { target, emoji: '👏' }, token)).reaction
+  assert.equal(changed.counts['🔥'], 1)
+  assert.equal(changed.counts['👏'], 1)
+  await until(() =>
+    first.events.some((e) => e.type === 'reaction' && e.reaction.revision === changed.revision),
+  )
+  assert.equal(
+    side.events.some((e) => e.type === 'reaction'),
+    false,
+  )
+  assert.equal((await api(root + '/chat/activity')).reactions[0].mine, null)
+  const own = await api(root + '/chat/activity', 200, undefined, admin)
+  assert.equal(own.team, 'PTP')
+  assert.equal(own.reactions[0].mine, '🔥')
+  assert.equal((await api(reactPath, 200, { target, emoji: null }, token)).reaction.counts['👏'], 0)
+  await api(reactPath, 200, { target: 'match-1', emoji: '🏏' }, token)
+  await api(root + '/chat/badge', 200, { team: null }, admin)
+  assert.equal((await api(root + '/chat/activity', 200, undefined, admin)).team, null)
+  console.log(
+    'Persistent badges, authenticated reactions, duplicate protection, change, removal and room isolation passed',
+  )
   const keys = generateVAPIDKeys()
   process.env.VAPID_PUBLIC_KEY = keys.publicKey
   process.env.VAPID_PRIVATE_KEY = keys.privateKey
@@ -309,6 +346,12 @@ try {
     'of',
     all.length,
     'sequences annotated by test double',
+  )
+  assert.equal(
+    (await api(root + '/chat/activity')).reactions.some(
+      (r: { target: string }) => r.target === 'match-1',
+    ),
+    false,
   )
   const previous = await api('/bpl')
   assert.equal(previous.completed, 1)

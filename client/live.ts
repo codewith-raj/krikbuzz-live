@@ -1,3 +1,4 @@
+import type { Reaction } from '../shared/fans.ts'
 import { useEffect, useRef, useState } from 'react'
 import { get, update } from 'idb-keyval'
 import {
@@ -50,6 +51,21 @@ export function mergeChat(messages: Chat[], m: Chat) {
     .sort((a, b) => a.timestamp - b.timestamp)
     .slice(-60)
 }
+export function mergeReactions(old: Record<string, Reaction>, incoming: Reaction[]) {
+  const merged = { ...old }
+  for (const { target, counts, revision } of incoming) {
+    if ((merged[target]?.revision ?? 0) < revision) merged[target] = { target, counts, revision }
+  }
+  // Bound the in-memory history even when a tab stays open across many matches.
+  if (Object.keys(merged).length > 180) {
+    return Object.fromEntries(
+      Object.entries(merged)
+        .sort(([, a], [, b]) => b.revision - a.revision)
+        .slice(0, 120),
+    )
+  }
+  return merged
+}
 function apply(s: Snapshot, b: Ball): Snapshot {
   return {
     ...b.score,
@@ -64,6 +80,7 @@ export function useLive(session?: Session) {
   const [snapshot, setSnapshot] = useState<Snapshot>()
   const [status, setStatus] = useState('Connecting')
   const [missed, setMissed] = useState<Ball[]>([])
+  const [reactions, setReactions] = useState<Record<string, Reaction>>({})
   const [messages, setMessages] = useState<Chat[]>([])
   const [picks, setPicks] = useState<PickRow[]>([])
   const [leaders, setLeaders] = useState<Rank[]>([])
@@ -206,6 +223,8 @@ export function useLive(session?: Session) {
                   ),
                 })
               } else if (item.type === 'chat') setMessages((ms) => mergeChat(ms, item.message))
+              else if (item.type === 'reaction')
+                setReactions((old) => mergeReactions(old, [item.reaction]))
               else refresh((n) => n + 1)
             })
             .catch(() => socket.close())
@@ -288,6 +307,8 @@ export function useLive(session?: Session) {
     status,
     missed,
     messages,
+    reactions,
+    setReactions,
     picks: session ? picks : [],
     leaders,
     summaries,

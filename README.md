@@ -12,6 +12,8 @@ Select a crest to view a team's region and simulated playing XI. **Points table*
 
 Open **Full scorecard** for the batting and bowling tables, dismissal details, partnerships, fall of wickets, playing roles and runs per over. During a chase, select either team crest to switch innings. **C** marks the captain and **WK** the wicketkeeper. Choose **This over** on the live card to read compact ball-by-ball commentary. Select an earlier over from either innings, then use **Latest over** to resume following play.
 
+Open **Fan chat** to follow the score and latest deliveries while reading the conversation. Choose one of eight team badges or use the neutral BPL badge. Your account saves the choice for new posts. Each message keeps its original badge. Signed-in fans can select one emoji per match and per message. Pick another emoji to switch or select the same one again to remove it. Match reactions start fresh each fixture. Guests can read approved messages and see totals.
+
 All eight teams start on zero points. Each plays the other seven once per round robin, then batting order reverses. Wins earn two points and ties earn one. Tiebreakers are aggregate net run rate, wins and registration order. NRR uses legal balls, charging the full quota for all-out innings. Form shows the last five completed results with the newest on the right. Select a team for the underlying totals and playing XI.
 
 To restart a tournament, first check the target database and read the current `startCycle` from its BPL endpoint. Run `node --import tsx server/cli.ts restart-bpl <startCycle>` against that same database. This explicit operator action locks the match, voids unfinished picks, and starts Match 1 with a new storage cycle and the next delivery sequence. The expected start prevents duplicate resets. Public team and player rankings, recent results and reports start fresh. Accounts, all-time fan totals and archived deliveries are preserved. Migrations and ordinary deployments never restart play.
@@ -65,10 +67,13 @@ JSON over one origin. Use `Content-Type: application/json` and `Authorization: B
 | POST /api/auth/login | Same without name. Both return `{token,user:{id,name,role}}`. Tokens expire in 12 hours. Passwords require at least 8 characters and at most 72 bytes. |
 | GET /api/matches | `{matches:[{id,seq,cycle,innings,over,runs,wickets,legalBalls,first,nextPrediction,balls,...}]}`. The active cycle's deliveries are pinned to seq. |
 | GET /api/matches/demo/balls?since=100 | `{balls:[...]}` with every seq above 100 through the read cutoff. Default cursor 0. |
-| WS /ws?matchId=demo&since=100 | One JSON frame per delivery, `{type:"ball",seq,matchId,timestamp,cycle,innings,over,label,striker,nonStriker,bowler,batRuns,extra,extras,totalRuns,legal,wicket,dismissal,score,...}`. `replay-complete` carries cutoff. Other types are `commentary`, `chat`, `leaderboard`, `summary`. |
+| WS /ws?matchId=demo&since=100 | One JSON frame per delivery, `{type:"ball",seq,matchId,timestamp,cycle,innings,over,label,striker,nonStriker,bowler,batRuns,extra,extras,totalRuns,legal,wicket,dismissal,score,...}`. `replay-complete` carries cutoff. Other types are `commentary`, `chat`, `reaction` (target, revision and counts only), `leaderboard`, `summary`. |
 | POST /api/matches/demo/predictions | Fan or admin. Use the current target, e.g. `{"innings":1,"over":3,"bucket":"6-10"}`. Returns `{prediction}`. GET with bearer returns `{predictions}` for your latest 20. |
 | GET /api/matches/demo/leaderboard | `{leaderboard:[{rank,id,name,points}]}` |
-| POST /api/matches/demo/chat | Fan or admin. `{"text":"What an over!"}` returns `{message}`. GET returns `{messages}` with up to 60 approved entries. |
+| POST /api/matches/demo/chat | Fan or admin. `{"text":"What an over!"}` returns `{message}`. GET returns `{messages}` with up to 60 approved entries. New messages can include `team`, `cycle` and BPL match number `game`. |
+| GET /api/matches/demo/chat/activity | Returns `{team,reactions}` for the current fixture and recent messages. Authentication includes your saved badge and your own selections in `mine`. |
+| POST /api/matches/demo/chat/badge | Fan or admin. Send `{"team":"PTP"}` or use `null` for neutral. Returns `{team}`. |
+| POST /api/matches/demo/chat/reactions | Fan or admin. Send `{"target":"match-1","emoji":"🔥"}` using the current storage cycle after `match-` or a message UUID. Use `null` for the emoji to clear it. Returns `{reaction}`. |
 | POST /api/matches/demo/ask | `{"question":"Who leads this innings?"}` returns `{answer,asOfSeq,cycle,innings,ballIds,balls,source}`. Ball IDs are sequences in this match. |
 | POST /api/matches/demo/simulate | Admin. Empty body advances once through the same transaction. Returns `{ball}`. |
 | GET /api/matches/demo/summaries | Latest eight innings reports with evidence IDs. Older reports remain persisted. |

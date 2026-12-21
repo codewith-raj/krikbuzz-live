@@ -1,3 +1,5 @@
+import { FanChat } from './FanChat.tsx'
+import type { ChatAction, Reaction, FanActivity } from '../shared/fans.ts'
 import { Home, useLeague } from './Home.tsx'
 import { Squad, LeagueBoard } from './League.tsx'
 import { GoogleSignIn, disableGoogleAutoSelect } from './GoogleSignIn.tsx'
@@ -6,7 +8,16 @@ import { createRoot } from 'react-dom/client'
 import { Icons } from './icons.tsx'
 import { Hero, Icon, Timeline, Recap, Feed, title } from './score.tsx'
 import { Ask } from './Ask.tsx'
-import { Failure, request, mergeChat, explain, useLive, path, type Session } from './live.ts'
+import {
+  Failure,
+  request,
+  mergeReactions,
+  mergeChat,
+  explain,
+  useLive,
+  path,
+  type Session,
+} from './live.ts'
 import {
   buckets,
   overLimit,
@@ -25,6 +36,7 @@ import './style.css'
 import './league.css'
 import './home.css'
 import './scorecard.css'
+import './fan-chat.css'
 import { Card } from './Scorecard.tsx'
 
 if ('serviceWorker' in navigator && import.meta.env.PROD)
@@ -40,7 +52,7 @@ const names = {
 }
 type Sheet = keyof typeof names
 type Pick = Target & { bucket: Bucket }
-type Intent = { action: 'chat'; text: string } | { action: 'pick'; pick: Pick } | { action: 'push' }
+type Intent = ChatAction | { action: 'pick'; pick: Pick } | { action: 'push' }
 function same(a?: Target | null, b?: Target | null) {
   return a && b && a.cycle === b.cycle && a.innings === b.innings && a.over === b.over
 }
@@ -69,6 +81,11 @@ function App() {
     [signup, register] = useState(false),
     [visiblePassword, revealPassword] = useState(false),
     [selection, pick] = useState<Pick>()
+  const [preferences, setPreferences] = useState<{ userId?: string; data: FanActivity }>()
+  const [chatError, chatFailed] = useState('')
+  const [retryChat, reloadChat] = useState(0)
+  const { setReactions } = live
+  const activity = preferences?.userId === session?.user.id ? preferences?.data : undefined
   const [timeline, replay] = useState<{ title: string; balls: Ball[]; info: string }>()
   const [draft, write] = useState(''),
     [notice, warn] = useState(''),
@@ -78,6 +95,23 @@ function App() {
     [cooldown, cool] = useState(0),
     [subscribed, subscribe] = useState(false),
     [pushKey, key] = useState('')
+  useEffect(() => {
+    if (sheet !== 'chat' || !online || busy) return
+    let active = true
+    chatFailed('')
+    void request<FanActivity>(path + '/chat/activity', undefined, session)
+      .then((data) => {
+        if (!active) return
+        setPreferences({ userId: session?.user.id, data })
+        setReactions((old) => mergeReactions(old, data.reactions))
+      })
+      .catch((e) => {
+        if (active) chatFailed(explain(e))
+      })
+    return () => {
+      active = false
+    }
+  }, [sheet, online, session, busy, s?.cycle, retryChat, setReactions])
   const dialog = useRef<HTMLDialogElement>(null),
     intent = useRef<Intent | null>(null),
     connected = useRef(online)
@@ -176,6 +210,29 @@ function App() {
         await request(path + '/predictions', i.pick, account)
         live.refresh()
         pick(undefined)
+      } else if (i.action === 'badge') {
+        await request(path + '/chat/badge', { team: i.team }, account)
+        setPreferences({
+          userId: account.user.id,
+          data: { team: i.team, reactions: activity?.reactions ?? [] },
+        })
+      } else if (i.action === 'react') {
+        const { reaction } = await request<{ reaction: Reaction }>(
+          path + '/chat/reactions',
+          { target: i.target, emoji: i.emoji },
+          account,
+        )
+        setReactions((old) => mergeReactions(old, [reaction]))
+        setPreferences({
+          userId: account.user.id,
+          data: {
+            team: activity?.team ?? null,
+            reactions: [
+              ...(activity?.reactions ?? []).filter((r) => r.target !== reaction.target),
+              { ...reaction, mine: i.emoji },
+            ],
+          },
+        })
       } else if (i.action === 'chat') {
         const m = {
           id: crypto.randomUUID(),
@@ -183,6 +240,7 @@ function App() {
           userId: account.user.id,
           name: account.user.name,
           text: i.text,
+          team: activity?.team ?? undefined,
         }
         optimistic(m)
         const sent = await request<{ message: Chat }>(
@@ -245,7 +303,7 @@ function App() {
   async function completeSignIn(account: Session) {
     store(account)
     const task = intent.current
-    show(task?.action === 'chat' ? 'chat' : task?.action === 'push' ? 'about' : undefined)
+    show(task?.action === 'push' ? 'about' : task && task.action !== 'pick' ? 'chat' : undefined)
     if (task) await act(task, account)
   }
   async function sign(e: FormEvent<HTMLFormElement>) {
@@ -478,15 +536,17 @@ function App() {
       </nav>
       <dialog
         className={
-          sheet === 'card'
-            ? 'sc-dialog'
-            : sheet === 'leaders'
-              ? 'rank-dialog'
-              : sheet === 'squad'
-                ? 'league-dialog'
-                : sheet === 'auth' && !session
-                  ? 'auth-dialog'
-                  : undefined
+          sheet === 'chat'
+            ? 'fan-dialog'
+            : sheet === 'card'
+              ? 'sc-dialog'
+              : sheet === 'leaders'
+                ? 'rank-dialog'
+                : sheet === 'squad'
+                  ? 'league-dialog'
+                  : sheet === 'auth' && !session
+                    ? 'auth-dialog'
+                    : undefined
         }
         ref={dialog}
         aria-labelledby="modalTitle"
@@ -683,45 +743,30 @@ function App() {
             </LeagueBoard>
           )}
           {sheet === 'chat' && (
-            <>
-              <p className="note">Match room · Messages are checked before posting.</p>
-              <div className="messages">
-                {(pending ? mergeChat(messages, pending) : messages)
-                  .slice()
-                  .reverse()
-                  .map((m) => (
-                    <div className="chatmsg" key={m.id}>
-                      <b>{m.name}</b> ·{' '}
-                      {m.id === pending?.id ? 'Checking…' : new Date(m.timestamp).toLocaleTimeString()}
-                      <p>{m.text}</p>
-                    </div>
-                  ))}
-                {!messages.length && !pending && <p className="note">No messages yet.</p>}
-              </div>
-              <form
-                className="row composer"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  void act({ action: 'chat', text: draft })
-                }}
-              >
-                <input
-                  value={draft}
-                  onChange={(e) => write(e.target.value)}
-                  maxLength={320}
-                  disabled={busy}
-                  aria-label="Fan message"
-                  placeholder="Join the conversation"
-                />
-                <button className="action" disabled={!online || busy || !!cooldown || !draft.trim()}>
-                  {cooldown ? cooldown + 's' : 'Send'}
-                </button>
-              </form>
-            </>
+            <FanChat
+              s={s}
+              status={status}
+              messages={pending ? mergeChat(messages, pending) : messages}
+              pending={pending?.id}
+              userId={session?.user.id}
+              activity={activity}
+              reactions={live.reactions}
+              draft={draft}
+              write={write}
+              act={act}
+              busy={busy}
+              cooldown={cooldown}
+              notice={notice}
+              syncError={chatError || live.syncError}
+              retry={() => {
+                reloadChat((n) => n + 1)
+                live.refresh()
+              }}
+            />
           )}
-          {sheet && error}
+          {sheet && sheet !== 'chat' && error}
         </div>
-        {!(sheet === 'auth' && !session) && (
+        {sheet !== 'chat' && !(sheet === 'auth' && !session) && (
           <button
             className="action"
             onClick={() => {
