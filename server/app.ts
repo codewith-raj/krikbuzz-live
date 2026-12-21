@@ -1,3 +1,6 @@
+import {routes} from './routes.ts'
+import {worker} from './jobs.ts'
+import {choose,type Choose} from './ai.ts'
 import express from 'express'
 import {createServer} from 'node:http'
 import {once} from 'node:events'
@@ -8,7 +11,7 @@ import {db,state,history,cycleBalls,Problem,loop} from './db.ts'
 import {advance} from './game.ts'
 import {cursor,realtime} from './realtime.ts'
 
-export async function start(port=Number(process.env.PORT??3000),dev=false,auto=true){
+export async function start(port=Number(process.env.PORT??3000),dev=false,auto=true,model:Choose=choose,afterCutoff?:(id:string,h:number)=>Promise<void>){
  const app=express(), server=createServer(app)
  app.disable('x-powered-by')
  if(process.env.TRUST_PROXY==='1')app.set('trust proxy',1)
@@ -34,6 +37,7 @@ export async function start(port=Number(process.env.PORT??3000),dev=false,auto=t
  }
  res.end(']}')
  })
+ routes(app,model)
  app.use('/api',(_,res)=>res.status(404).json({error:'Unknown route'}))
  if(dev){const vite=await import('vite');app.use((await vite.createServer({server:{middlewareMode:true,hmr:false}})).middlewares)}
  else {app.use(express.static('dist'));app.get('/',(_,res)=>res.sendFile(resolve('dist/index.html')))}
@@ -44,9 +48,10 @@ export async function start(port=Number(process.env.PORT??3000),dev=false,auto=t
  console.error('Request failed',e.code??e.name);res.status(500).json({error:'Server error. Please retry.'})
  }
  app.use(errors)
- const close=realtime(server)
+ const close=realtime(server,afterCutoff)
  await new Promise<void>(resolve=>server.listen(port,resolve))
+ const stopWorker=process.env.WORKER==='external'?()=>{}:worker(model)
  const stop=auto?loop(()=>advance('demo'),95):()=>{}
  console.log('Krikbuzz listening',port)
- return async()=>{stop();close();server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()))}
+ return async()=>{stop();stopWorker();close();server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()))}
 }

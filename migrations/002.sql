@@ -1,0 +1,1 @@
+CREATE TABLE daily_usage(day date,lane text,calls int,PRIMARY KEY(day,lane));

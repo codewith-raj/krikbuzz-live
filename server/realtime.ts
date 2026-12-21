@@ -24,7 +24,7 @@ function drain(p:Peer){
  p.buffer.delete(++p.last)
  }
 }
-export function realtime(server:Server){
+export function realtime(server:Server,afterCutoff?:(id:string,h:number)=>Promise<void>){
  const wss=new WebSocketServer({noServer:true,maxPayload:2048,perMessageDeflate:false})
  const rooms=new Map<string,Set<Peer>>()
  const source=randomUUID(),channel=process.env.REDIS_CHANNEL??'krikbuzz'
@@ -78,6 +78,7 @@ export function realtime(server:Server){
  ws.on('close',()=>{peers.delete(p);if(!peers.size)rooms.delete(id)})
  try{
  const {seq:cutoff}=await state(id)
+ await afterCutoff?.(id,cutoff)
  if(since>cutoff)return ws.close(1008,'Cursor ahead')
  while(p.last<cutoff&&ws.readyState===WebSocket.OPEN){
  const page=await history(id,p.last,cutoff,128)
