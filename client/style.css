@@ -108,7 +108,6 @@ button {
   transform: translateX(-50%);
   box-shadow: 0 6px 16px #063e3422;
 }
-.copy small,
 .ask small {
   display: block;
   color: var(--muted);

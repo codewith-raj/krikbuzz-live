@@ -5,7 +5,7 @@ import express from 'express'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { ZodError } from 'zod'
-import { over, target } from '../shared/cricket.ts'
+import { overLimit, over, target } from '../shared/cricket.ts'
 import { db, state, history, cycleBalls, Problem, loop } from './db.ts'
 import { advance } from './game.ts'
 import { cursor, realtime } from './realtime.ts'
@@ -40,7 +40,7 @@ export async function createApp(dev: boolean, model: Choose) {
           id: r.id,
           seq: r.seq,
           ...r.state,
-          over: Math.min(5, over(r.state)),
+          over: Math.min(overLimit(r.state), over(r.state)),
           nextPrediction: target(r.state),
           balls: await cycleBalls(r.id, r.state.cycle, r.seq),
         })),

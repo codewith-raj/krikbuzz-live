@@ -48,8 +48,26 @@ for (const width of [360, 390, 768, 1440])
     await page.keyboard.press('Enter')
     await expect(page.locator('dialog')).toBeVisible()
     await expect(page.locator('dialog table')).toHaveCount(2)
+    await expect(
+      page.locator('.sc-player').filter({ hasText: 'Ritik Raj' }).getByLabel('Captain'),
+    ).toBeVisible()
+    await expect(
+      page.locator('.sc-player').filter({ hasText: 'Ishan Shah' }).getByLabel('Wicketkeeper'),
+    ).toBeVisible()
+    await page.screenshot({ path: info.outputPath('score.png') })
+    if (width <= 970) {
+      await page.locator('.sc-jump').getByText('Bowling').click()
+      await expect(page.locator('#bowling-stats')).toBeFocused()
+      await page.locator('.sc-jump').getByText('Batting').click()
+      await expect(page.locator('#batting-stats')).toBeFocused()
+    }
     await page.keyboard.press('Escape')
     await expect(page.locator('dialog')).not.toBeVisible()
+    await page.getByRole('button', { name: 'View ball by ball commentary' }).click()
+    await expect(page.locator('.feed')).toBeFocused()
+    await page.getByRole('button', { name: 'Previous over' }).click()
+    await expect(page.locator('.delivery')).toHaveCount(7)
+    await page.locator('.feed').screenshot({ path: info.outputPath('feed.png') })
     await page.getByRole('button', { name: 'Points table' }).click()
     await expect(page.locator('.bpl-row')).toHaveCount(8)
     await expect(page.locator('.bpl-row').first()).toContainText('Patna Pirates')
@@ -208,4 +226,42 @@ test('Automatic ten second reconnect, no gap and a missed innings transition', a
   await expect(page.locator('.recap p')).toHaveCount(2)
   await expect(page.locator('.recap')).toContainText(teamsFor(before.bpl)[before.innings - 1])
   await expect(page.locator('.recap')).toContainText(teamsFor(after.bpl)[after.innings - 1])
+})
+
+test('T20 innings navigation, compact over history and responsive figures', async ({ page }, info) => {
+  const { state } = await import('../server/db.ts')
+  if ((await state('demo')).state.innings === 1) {
+    while (!(await state('demo')).state.ended) await ball(0)
+    await ball(1)
+  }
+  await page.goto('/')
+  await expect(page.locator('.preview')).toHaveText('Live')
+  await expect(page.locator('.match-meta')).toContainText('T20')
+  await expect(page.locator('.delivery')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Previous over' }).click()
+  await expect(page.getByLabel('Commentary over').locator('option:checked')).toHaveText('1st · Over 20')
+  await expect(page.locator('.delivery')).toHaveCount(6)
+  await page.getByText('Latest over', { exact: true }).click()
+  await expect(page.locator('.delivery')).toHaveCount(1)
+  await page.locator('.match-actions button').first().click()
+  await expect(page.locator('.sc-summary h3')).toHaveText('2nd innings')
+  await page.locator('.sc-sides button').first().click()
+  await expect(page.locator('.sc-summary h3')).toHaveText('1st innings')
+  await expect(page.locator('.sc-bowling tbody tr')).toHaveCount(5)
+  await expect(page.locator('.sc-bars i')).toHaveCount(20)
+  await expect(page.locator('.sc-sides button').first()).toContainText('20.0 / 20 ov')
+  for (const width of [320, 360, 390, 620, 768, 971, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.evaluate(() => document.fonts.ready)
+    expect(
+      await page
+        .locator('dialog,.sc-panel,.sc-sides,.sc-bars,.over-picker,.feed')
+        .evaluateAll((els) =>
+          els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.className),
+        ),
+      String(width),
+    ).toEqual([])
+    if (width === 390 || width === 1440)
+      await page.screenshot({ path: info.outputPath('score-' + width + '.png') })
+  }
 })

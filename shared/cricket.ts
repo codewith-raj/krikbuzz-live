@@ -107,7 +107,7 @@ export const lineups = [
   ],
 ]
 
-// Batting order also drives the simulation. The last five players bowl one over each.
+// Batting order also drives the simulation. The last five players rotate in order, up to four overs each.
 const captains = [2, 0, 3, 1, 0, 2, 1, 3]
 const keepers = [1, 3, 0, 2, 3, 1, 2, 0]
 const roles = [
@@ -131,7 +131,7 @@ export const squads = lineups.map((names, club) =>
     role: keepers[club] === slot ? 'Wicketkeeper' : roles[slot],
   })),
 )
-const playersByName = new Map(squads.flat().map((p) => [p.name, p]))
+export const playersByName = new Map(squads.flat().map((p) => [p.name, p]))
 export function designation(name: string) {
   const player = playersByName.get(name)
   return player?.captain ? ' (C)' : player?.keeper ? ' (WK)' : ''
@@ -161,7 +161,10 @@ export function award(a: Bucket, b: Bucket) {
   return [10, 3, 0][Math.abs(buckets.indexOf(a) - buckets.indexOf(b))]
 }
 export type Total = { runs: number; wickets: number; legalBalls: number }
+export const T20_OVERS = 20
+// Original persisted snapshots have no format. Both innings must use the same limit.
 export type State = Total & {
+  format?: 'T20'
   bpl?: number
   roster?: number
   cycle: number
@@ -206,9 +209,11 @@ export function fresh(
   first: Total | null = null,
   bpl: number | null = cycle,
   roster = 2,
+  t20 = !!bpl,
 ): State {
   return {
     cycle,
+    ...(t20 ? { format: 'T20' as const } : {}),
     ...(bpl ? { bpl } : {}),
     ...(bpl && roster === 2 ? { roster } : {}),
     first,
@@ -229,19 +234,20 @@ export function next(s: State) {
   if (!s.ended) return s
   if (s.first) return fresh(s.cycle + 1, null, (s.bpl ?? 0) + 1)
   const { runs, wickets, legalBalls } = s
-  return fresh(s.cycle, { runs, wickets, legalBalls }, s.bpl ?? null, s.roster ?? 1)
+  return fresh(s.cycle, { runs, wickets, legalBalls }, s.bpl ?? null, s.roster ?? 1, s.format === 'T20')
 }
 export const overs = (n: number) => Math.floor(n / 6) + '.' + (n % 6)
 export const score = (s: Total) => s.runs + '/' + s.wickets
 export const rate = (s: Total) => (s.legalBalls ? (6 * s.runs) / s.legalBalls : 0)
 export const needed = (s: State) => (s.first ? Math.max(0, s.first.runs + 1 - s.runs) : 0)
-export const required = (s: State) =>
-  s.ended || s.legalBalls >= 30 ? 0 : (6 * needed(s)) / (30 - s.legalBalls)
+export const overLimit = (s: State) => (s.format === 'T20' ? T20_OVERS : 5)
+export const ballsLeft = (s: State) => Math.max(0, 6 * overLimit(s) - s.legalBalls)
+export const required = (s: State) => (s.ended || !ballsLeft(s) ? 0 : (6 * needed(s)) / ballsLeft(s))
 export const over = (s: State) => Math.floor(s.legalBalls / 6) + 1
 export function target(s: State) {
   const t = next(s)
   const n = over(t) + Number(t.started)
-  if (n === 6)
+  if (n > overLimit(t))
     return t.innings === 1
       ? { cycle: t.cycle, innings: 2, over: 1 }
       : { cycle: t.cycle + 1, innings: 1, over: 1 }
@@ -323,7 +329,7 @@ export function deliver(
   const teams = teamsFor(s.bpl),
     squads = squadsFor(s.bpl, s.roster ?? 1)
   const [striker, nonStriker] = [s.on, s.off].map((i) => squads[innings - 1][i])
-  const bowler = squads[2 - innings][5 + n]
+  const bowler = squads[2 - innings][6 + ((n - 1) % 5)]
   const extra = outcome === 'wide' || outcome === 'no-ball' ? outcome : null
   const legal = !extra,
     wicket = outcome === 'wicket',
@@ -339,7 +345,7 @@ export function deliver(
   if (wicket && wickets < 10) on = wickets + 1
   if (batRuns % 2) [on, off] = [off, on]
   if (complete) [on, off] = [off, on]
-  const ended = legalBalls === 30 || wickets === 10 || !!(s.first && runs > s.first.runs)
+  const ended = legalBalls === 6 * overLimit(s) || wickets === 10 || !!(s.first && runs > s.first.runs)
   const result =
     ended && s.first
       ? runs > s.first.runs
@@ -408,6 +414,7 @@ export function rebuild(balls: Ball[]) {
       null,
       balls.length ? (balls[0].score.bpl ?? null) : 1,
       balls.length ? (balls[0].score.roster ?? 1) : 2,
+      !balls.length || balls[0].score.format === 'T20',
     ),
   )
 }

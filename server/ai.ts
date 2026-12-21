@@ -2,6 +2,7 @@ import { z } from 'zod'
 import {
   batting,
   lineups,
+  ballsLeft,
   needed,
   overs,
   score,
@@ -250,7 +251,7 @@ export async function ask(id: string, question: string, model: Choose = choose):
     return answer(
       s.result ??
         (s.first
-          ? team + ' need ' + needed(s) + ' off ' + (30 - s.legalBalls) + ' balls.'
+          ? team + ' need ' + needed(s) + ' off ' + ballsLeft(s) + ' balls.'
           : 'The chase hasn’t started yet.'),
       s.first ? all : [],
     )

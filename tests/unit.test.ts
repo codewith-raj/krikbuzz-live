@@ -1,7 +1,11 @@
+import { figures } from '../shared/figures.ts'
 import { fixtures, fixture, standings } from '../shared/bpl.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  type Ball,
+  squadsFor,
+  ballsLeft,
   squads,
   deliver,
   fresh,
@@ -43,13 +47,13 @@ test('free hit and the first over of the next match', () => {
   assert.throws(() => deliver(s, 'wicket', 2, 1))
   assert.equal(deliver(s, 'wide', 2, 1).score.freeHit, true)
   assert.equal(deliver(s, 1, 2, 1).score.freeHit, false)
-  const fifth = { ...fresh(4), legalBalls: 25, started: true }
-  assert.deepEqual(target(fifth), { cycle: 4, innings: 2, over: 1 })
-  assert.deepEqual(target({ ...fifth, innings: 2 }), { cycle: 5, innings: 1, over: 1 })
+  const twentieth = { ...fresh(4), legalBalls: 115, started: true }
+  assert.deepEqual(target(twentieth), { cycle: 4, innings: 2, over: 1 })
+  assert.deepEqual(target({ ...twentieth, innings: 2 }), { cycle: 5, innings: 1, over: 1 })
 })
 test('tie, reset, chase won on wide and all out', () => {
-  const s = fresh(1, { runs: 20, wickets: 2, legalBalls: 30 })
-  s.legalBalls = 29
+  const s = fresh(1, { runs: 20, wickets: 2, legalBalls: 120 })
+  s.legalBalls = 119
   s.runs = 20
   assert.equal(required(s), 6)
   const end = deliver(s, 0, 61, 0)
@@ -95,4 +99,72 @@ test('BPL assigns one captain and keeper per XI and preserves earlier batting re
     assert.equal(ball.striker, version === 1 ? 'Dev Naik' : 'Ritik Raj')
     assert.deepEqual(rebuild([wicket, ball]), ball.score)
   }
+})
+
+test('T20 limits, rotation, final over extras, complete match replay and historical five-over fixtures', () => {
+  for (const t20 of [true, false]) {
+    const limit = t20 ? 120 : 30
+    let s = fresh(1, null, 1, 2, t20)
+    const balls: Ball[] = []
+    for (const innings of [1, 2]) {
+      for (let i = 1; i <= limit; i++) {
+        for (const outcome of i === limit ? (['wide', 'no-ball', 1] as const) : ([1] as const)) {
+          const b = deliver(s, outcome, balls.length + 1, 0)
+          s = b.score
+          balls.push(b)
+          assert.equal(b.innings, innings)
+          assert.equal(s.ended, i === limit && b.legal)
+          assert.ok(b.bowler)
+          if (i === 30 && t20) assert.equal(target(s).over, 6)
+          if (!b.legal) assert.equal(ballsLeft(s), 1)
+        }
+      }
+      const stats = figures(
+        balls.filter((b) => b.innings === innings),
+        [],
+      )
+      assert.deepEqual(
+        stats.bowlers.map((b) => b.legal),
+        Array(5).fill(limit / 5),
+      )
+      assert.equal(stats.overs.length, limit / 6)
+      assert.ok(stats.overs.every((o, i) => o.bowler !== stats.overs[i - 1]?.bowler))
+    }
+    assert.equal(s.result, 'Match tied')
+    assert.deepEqual(rebuild(balls), s)
+    assert.equal(deliver(s, 1, balls.length + 1, 0).score.format, 'T20')
+  }
+})
+test('Scorecard counts maidens, wickets, dot balls, extras and boundaries', () => {
+  let s = fresh()
+  const balls = ([0, 0, 0, 0, 0, 0, 'wide', 'no-ball', 6, 4, 'wicket', 1] as const).map((o, i) => {
+    const b = deliver(s, o, i + 1, 0)
+    s = b.score
+    return b
+  })
+  const stats = figures(balls, squadsFor(1)[0])
+  assert.equal(stats.bowlers[0].maidens, 1)
+  assert.equal(stats.bowlers[0].dots, 6)
+  assert.deepEqual(stats.bowlers[1], {
+    name: balls[6].bowler,
+    legal: 4,
+    runs: 13,
+    wides: 1,
+    noBalls: 1,
+    wickets: 1,
+    dots: 1,
+    maidens: 0,
+    economy: '19.50',
+  })
+  assert.deepEqual(stats.batters[1], {
+    name: 'Ishan Shah',
+    runs: 10,
+    balls: 4,
+    fours: 1,
+    sixes: 1,
+    strikeRate: '250.00',
+    dismissedBy: balls[10].bowler,
+  })
+  assert.deepEqual(stats.partnership, { runs: 1, balls: 1 })
+  assert.equal(figures(balls.slice(6, 7), []).bowlers[0].economy, '—')
 })

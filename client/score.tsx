@@ -3,16 +3,16 @@ import {
   batting,
   designation,
   squadsFor,
+  ballsLeft,
+  overLimit,
   needed,
   overs,
   rate,
   required,
   score,
   teamsFor,
-  gameForCycle,
   type Ball,
   type Snapshot,
-  type Summary,
 } from '../shared/cricket.ts'
 import { Crest } from './League.tsx'
 import { fixture } from '../shared/bpl.ts'
@@ -104,14 +104,14 @@ export function Hero({
         <span>
           Match {s.bpl ?? s.cycle} · {s.first ? '2nd' : '1st'} innings
         </span>
-        <span>Simulated · 5 ov</span>
+        <span>Simulated · {s.format ?? '5 ov'}</span>
       </div>
       <div className="match-sides">
         {side(s.innings - 1)}
         <div className="live-total">
           <span className="score">{score(s)}</span>
           <span>
-            {overs(s.legalBalls)} <small>/ 5 overs</small>
+            {overs(s.legalBalls)} <small>/ {overLimit(s)} overs</small>
           </span>
           <p>
             CRR {rate(s).toFixed(2)}
@@ -128,14 +128,24 @@ export function Hero({
               ? 'Need ' +
                 needed(s) +
                 ' off ' +
-                (30 - s.legalBalls) +
-                ' balls · Target ' +
+                plural(ballsLeft(s), 'ball') +
+                ' · Target ' +
                 (s.first.runs + 1)
-              : 30 - s.legalBalls + ' balls left')}
+              : plural(ballsLeft(s), 'ball') + ' left')}
       </div>
       <div className="rail">
         <div className="row thisover">
-          <span className="eyebrow">This over</span>
+          <button
+            className="eyebrow over-link"
+            aria-label="View ball by ball commentary"
+            onClick={() => {
+              const feed = document.getElementById('commentary')
+              feed?.focus({ preventScroll: true })
+              feed?.scrollIntoView()
+            }}
+          >
+            This over <Icon name="next" />
+          </button>
           <div className="dots row">
             {balls.map((b) => (
               <Badge key={b.seq} b={b} />
@@ -274,155 +284,113 @@ export function Timeline({ balls }: { balls: Ball[] }) {
     </>
   )
 }
-export function Card({
-  s,
-  summaries,
-  show,
-}: {
-  s: Snapshot
-  summaries: Summary[]
-  show: (v: Summary, ids: number[]) => void
-}) {
-  return (
-    <>
-      {[s.innings, ...(s.first ? [1] : [])].map((n) => {
-        const bs = s.balls.filter((b) => b.innings === n),
-          total = n === s.innings ? s : s.first!
-        const batters = squadsFor(s.bpl, s.roster ?? 1)[n - 1].filter((_, i) => i <= total.wickets + 1)
-        return (
-          <section className="innings" key={n}>
-            <h3>
-              {teamsFor(s.bpl)[n - 1]} · {score(total)} ({overs(total.legalBalls)})
-            </h3>
-            <table>
-              <caption>Batting</caption>
-              <thead>
-                <tr>
-                  <th>Batter</th>
-                  <th>R</th>
-                  <th>B</th>
-                  <th>4s</th>
-                  <th>6s</th>
-                </tr>
-              </thead>
-              <tbody>
-                {batters.map((name) => {
-                  const p = batting(bs, name)
-                  return (
-                    <tr key={name}>
-                      <td>
-                        {name}
-                        {designation(name)}{' '}
-                        {p.out ? <small> b {p.faced.at(-1)?.bowler}</small> : <b> *</b>}
-                      </td>
-                      <td>{p.runs}</td>
-                      <td>{p.balls}</td>
-                      <td>{p.faced.filter((b) => b.batRuns === 4).length}</td>
-                      <td>{p.faced.filter((b) => b.batRuns === 6).length}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-            <p className="note">
-              Extras {bs.filter((b) => !b.legal).length} · {bs.filter((b) => b.extra === 'wide').length}{' '}
-              wides, {bs.filter((b) => b.extra === 'no-ball').length} no-balls · * not out
-            </p>
-            <table>
-              <caption>Bowling</caption>
-              <thead>
-                <tr>
-                  <th>Bowler</th>
-                  <th>O</th>
-                  <th>R</th>
-                  <th>W</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...new Set(bs.map((b) => b.bowler))].map((name) => {
-                  const deliveries = bs.filter((b) => b.bowler === name)
-                  return (
-                    <tr key={name}>
-                      <td>
-                        {name}
-                        {designation(name)}
-                      </td>
-                      <td>{overs(deliveries.filter((b) => b.legal).length)}</td>
-                      <td>{deliveries.reduce((n, b) => n + b.totalRuns, 0)}</td>
-                      <td>{deliveries.filter((b) => b.wicket).length}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </section>
-        )
-      })}
-      <h3>Innings reports</h3>
-      {!summaries.length && <p className="note">Reports appear after each innings.</p>}
-      {summaries.map((v) => (
-        <details key={v.cycle + '-' + v.innings}>
-          <summary>
-            Match {gameForCycle(s, v.cycle) ?? v.cycle} ·{' '}
-            {teamsFor(gameForCycle(s, v.cycle))[v.innings - 1]} · {v.source}
-          </summary>
-          <p>{v.summary}</p>
-          {v.highlights.map((h) => (
-            <button className="textbtn" key={h.text} onClick={() => show(v, h.ballIds)}>
-              {h.text} <Icon name="next" />
-            </button>
-          ))}
-        </details>
-      ))}
-    </>
-  )
-}
+
 export function Feed({ s, reading }: { s: Snapshot; reading: boolean }) {
-  const [anchor, setAnchor] = useState<Snapshot>(s)
+  const [anchor, setAnchor] = useState(s)
+  const [chosen, choose] = useState('')
   useEffect(() => {
     if (!reading) setAnchor(s)
   }, [s, reading])
-  const pending = s.seq - anchor.seq
-  const balls = reading ? anchor.balls : s.balls
+  const snapshot = reading ? anchor : s
+  const pending = s.seq - snapshot.seq
+  const groups = Object.entries(
+    Object.groupBy(snapshot.balls, (b) => [b.cycle, b.innings, b.over].join('-')),
+  ).reverse()
+  const index = Math.max(
+    0,
+    groups.findIndex(([id]) => id === chosen),
+  )
+  const balls = groups[index]?.[1] ?? []
+  const last = balls.at(-1)
+  const key = groups[index]?.[0] ?? ''
+  function latest() {
+    setAnchor(s)
+    choose('')
+  }
   return (
-    <section className="feed">
+    <section id="commentary" tabIndex={-1} className="feed">
       <div className="between feedtop">
         <h2>Ball by ball</h2>
-        <span className="row">
-          <Icon name="clock" />
-          Latest first
-        </span>
+        {last && (
+          <div className="over-picker">
+            <button
+              disabled={index + 1 >= groups.length}
+              aria-label="Previous over"
+              onClick={() => choose(groups[index + 1][0])}
+            >
+              <Icon name="next" />
+            </button>
+            <select
+              aria-label="Commentary over"
+              value={key}
+              onChange={(e) => (e.target.value === groups[0][0] ? latest() : choose(e.target.value))}
+            >
+              {groups.map(([id, bs]) => (
+                <option key={id} value={id}>
+                  {bs![0].innings === 1 ? '1st' : '2nd'} · Over {bs![0].over}
+                </option>
+              ))}
+            </select>
+            <button
+              disabled={!index}
+              aria-label="Next over"
+              onClick={() => (index === 1 ? latest() : choose(groups[index - 1][0]))}
+            >
+              <Icon name="next" />
+            </button>
+          </div>
+        )}
       </div>
-      {reading && pending > 0 && (
+      {pending > 0 && (
         <button
           className="action jump"
           onClick={() => {
-            setAnchor(s)
-            window.scrollTo({ top: 0 })
+            latest()
+            document.querySelector('.feed')?.scrollIntoView({ block: 'center' })
           }}
         >
           New balls · {pending} ↑
         </button>
       )}
-      {!balls.length && <p className="note">Waiting for the first ball…</p>}
-      {balls
-        .slice()
-        .reverse()
-        .map((b) => (
-          <article className="delivery" key={b.seq}>
-            <span className="ballno">{b.label}</span>
-            <Badge b={b} />
-            <div className="copy">
-              <strong className={b.wicket ? 'red' : ''}>
-                {title(b)} · {b.bowler} to {b.striker.split(' ').at(-1)}
-              </strong>
-              <p>{b.commentary ?? b.description}</p>
-              <small>
-                {b.battingTeam} · {score(b.score)} · {b.commentary ? 'AI commentary' : 'Score feed'}
-              </small>
-            </div>
-          </article>
-        ))}
+      {!last ? (
+        <p className="note">Waiting for the first ball…</p>
+      ) : (
+        <>
+          <div className="over-line">
+            <strong>
+              {last.battingTeam} · {score(last.score)}
+            </strong>
+            <span>
+              {plural(last.score.overRuns, 'run')} ·{' '}
+              {plural(balls.filter((b) => b.wicket).length, 'wicket')}
+            </span>
+          </div>
+          {balls
+            .slice()
+            .reverse()
+            .map((b) => (
+              <article className="delivery" key={b.seq}>
+                <span className="ballno">{b.label}</span>
+                <Badge b={b} />
+                <div className="ball-text">
+                  <strong>
+                    {b.bowler} to {b.striker}
+                  </strong>
+                  <p>{b.commentary ?? b.description}</p>
+                </div>
+                <span className="ball-score">
+                  {score(b.score)}
+                  <small>{b.commentary ? 'AI' : 'Feed'}</small>
+                </span>
+              </article>
+            ))}
+          {!!index && (
+            <button className="textbtn" onClick={latest}>
+              Latest over <Icon name="next" />
+            </button>
+          )}
+        </>
+      )}
     </section>
   )
 }

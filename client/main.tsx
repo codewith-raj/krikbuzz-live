@@ -4,7 +4,7 @@ import { GoogleSignIn, disableGoogleAutoSelect } from './GoogleSignIn.tsx'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Icons } from './icons.tsx'
-import { Hero, Icon, Card, Timeline, Recap, Feed, title } from './score.tsx'
+import { Hero, Icon, Timeline, Recap, Feed, title } from './score.tsx'
 import { Ask } from './Ask.tsx'
 import { Failure, request, mergeChat, explain, useLive, path, type Session } from './live.ts'
 import {
@@ -23,6 +23,8 @@ import './reference.css'
 import './style.css'
 import './league.css'
 import './home.css'
+import './scorecard.css'
+import { Card } from './Scorecard.tsx'
 
 if ('serviceWorker' in navigator && import.meta.env.PROD)
   void navigator.serviceWorker.register('/sw.js').catch(() => console.warn('Offline shell unavailable'))
@@ -90,7 +92,7 @@ function App() {
     if (sheet && d) {
       if (!d.open) d.showModal()
       d.scrollTop = 0
-      d.querySelector<HTMLElement>('input,button')?.focus()
+      d.querySelector<HTMLElement>(':scope > .between .x')?.focus()
     } else d?.close()
   }, [sheet])
   useEffect(() => {
@@ -471,11 +473,13 @@ function App() {
       </nav>
       <dialog
         className={
-          sheet === 'leaders' || sheet === 'squad'
-            ? 'league-dialog'
-            : sheet === 'auth' && !session
-              ? 'auth-dialog'
-              : undefined
+          sheet === 'card'
+            ? 'sc-dialog'
+            : sheet === 'leaders' || sheet === 'squad'
+              ? 'league-dialog'
+              : sheet === 'auth' && !session
+                ? 'auth-dialog'
+                : undefined
         }
         ref={dialog}
         aria-labelledby="modalTitle"
@@ -491,6 +495,22 @@ function App() {
                 ? timeline?.title
                 : sheet && names[sheet]}
           </h2>
+          {sheet === 'card' && (
+            <div className="sc-jump">
+              {['Batting', 'Bowling'].map((label) => (
+                <button
+                  key={label}
+                  onClick={() => {
+                    const table = document.getElementById(label.toLowerCase() + '-stats')
+                    table?.focus({ preventScroll: true })
+                    table?.scrollIntoView({ block: 'start' })
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
           <button className="x" aria-label="Close" onClick={() => show()}>
             <Icon name="close" />
           </button>
@@ -506,7 +526,9 @@ function App() {
             </>
           )}
           {sheet === 'squad' && typeof board === 'number' && <Squad id={board} />}
-          {sheet === 'card' && <Card s={s} summaries={summaries} show={highlights} />}
+          {sheet === 'card' && (
+            <Card key={s.cycle} status={status} s={s} summaries={summaries} show={highlights} />
+          )}
           {sheet === 'about' && (
             <>
               <p className="note">

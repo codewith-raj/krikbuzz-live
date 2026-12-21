@@ -429,52 +429,6 @@ h3 {
 .feed {
   grid-row: 1/4;
 }
-.feedtop {
-  padding: 9px 0 18px;
-  border-bottom: 1px solid #cbd4c8;
-}
-.feedtop span {
-  font-size: 13px;
-  color: var(--muted);
-  gap: 6px;
-}
-.feedtop .i {
-  width: 16px;
-}
-.delivery {
-  padding: 20px 0;
-  display: grid;
-  grid-template-columns: 37px 42px auto;
-  gap: 13px;
-  border-bottom: 1px solid var(--line);
-  align-items: start;
-}
-.ballno {
-  font: 700 17px/40px var(--text);
-  letter-spacing: -0.5px;
-}
-.delivery .outcome {
-  height: 40px;
-  width: 40px;
-  font-size: 18px;
-}
-.copy {
-  padding-left: 3px;
-}
-.copy strong {
-  font-size: 16px;
-  letter-spacing: -0.3px;
-  display: block;
-  margin: 0 0 4px;
-}
-.copy p {
-  line-height: 1.5;
-  color: var(--muted);
-  font-size: 15px;
-}
-.copy .red {
-  color: var(--red);
-}
 .panel {
   background: #fffefa;
   border: 1px solid #d8ded1;
@@ -768,25 +722,6 @@ dialog .action {
   .panel h3 {
     font-size: 18px;
   }
-  .delivery {
-    grid-template-columns: 30px 33px auto;
-    gap: 8px;
-  }
-  .delivery .outcome {
-    width: 32px;
-    height: 32px;
-    font-size: 16px;
-  }
-  .ballno {
-    line-height: 32px;
-    font-size: 15px;
-  }
-  .copy p {
-    font-size: 14px;
-  }
-  .copy strong {
-    font-size: 15px;
-  }
   .recap {
     padding: 14px 16px;
     gap: 11px;
@@ -1004,21 +939,6 @@ dialog .action {
   }
   h2 {
     font-size: 21px;
-  }
-  .feedtop {
-    padding: 6px 0 13px;
-  }
-  .delivery {
-    padding: 16px 0;
-  }
-  .copy p {
-    line-height: 1.45;
-  }
-  .copy strong {
-    font-size: 14px;
-  }
-  .feedtop span {
-    font-size: 12px;
   }
   .bottombar {
     position: fixed;

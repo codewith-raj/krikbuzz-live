@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto'
 import { db, transaction, Problem, state, emit } from './db.ts'
 import { advance, predict } from './game.ts'
 import { ask, moderate, choose, type Choose } from './ai.ts'
-import { buckets, type Fan, type Chat } from '../shared/cricket.ts'
+import { T20_OVERS, buckets, type Fan, type Chat } from '../shared/cricket.ts'
 const key = new TextEncoder().encode(process.env.JWT_SECRET)
 const safe = 'id,name,role'
 const login = z.object({
@@ -136,7 +136,7 @@ export function routes(app: Express, model: Choose = choose) {
     const body = z
       .object({
         innings: z.int().min(1).max(2),
-        over: z.int().min(1).max(5),
+        over: z.int().min(1).max(T20_OVERS),
         bucket: z.enum(buckets),
         cycle: z.int().positive().optional(),
       })

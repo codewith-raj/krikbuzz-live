@@ -2,12 +2,12 @@ import { fixtures, standings, type GameResult } from '../shared/bpl.ts'
 import { deliver, fresh, simulate } from '../shared/cricket.ts'
 import { db, type Tx } from './db.ts'
 
-// Run the inaugural round robin through the same scoring engine as live play.
+// Reproduce the historical five-over opening round on new installations.
 export function openingRound(seed: number) {
   const results: GameResult[] = []
   let seq = 0
   for (let game = 1; game <= fixtures.length; game++) {
-    let s = fresh(game)
+    let s = fresh(game, null, game, 2, false)
     while (!s.result) {
       seq++
       s = deliver(s, simulate(seq, seed, s), seq, 0).score

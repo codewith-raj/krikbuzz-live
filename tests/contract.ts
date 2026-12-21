@@ -189,7 +189,14 @@ try {
   await advance('demo', true, 0)
   await slow
   const startSeq = (await state('demo')).seq
-  while (!(await state('demo')).state.ended) await advance('demo', true, 0)
+  while ((await state('demo')).state.legalBalls < 114) await advance('demo', true, 0)
+  const finalPick = { ...pick, over: 20, bucket: '0-5' }
+  assert.equal((await api('/matches')).matches[0].over, 20)
+  await api(root + '/predictions', 400, { ...finalPick, over: 21 }, token)
+  await api(root + '/predictions', 200, finalPick, token)
+  for (let i = 0; i < 6; i++) await advance('demo', true, 0)
+  assert.equal((await state('demo')).state.ended, true)
+  assert.equal((await api(root + '/predictions', 200, undefined, token)).predictions[0].points, 10)
   const t = (await state('demo')).state
   await predict('demo', fan.user.id, { cycle: 1, innings: 2, over: 1, bucket: '11+' })
   await advance('demo', true, 6)

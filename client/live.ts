@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { get, update } from 'idb-keyval'
 import {
   target,
+  overLimit,
   over,
   type Ball,
   type Event,
@@ -54,7 +55,7 @@ function apply(s: Snapshot, b: Ball): Snapshot {
     ...b.score,
     id: s.id,
     seq: b.seq,
-    over: Math.min(over(b.score), 5),
+    over: Math.min(over(b.score), overLimit(b.score)),
     nextPrediction: target(b.score),
     balls: s.cycle === b.cycle ? [...s.balls, b] : [b],
   }
