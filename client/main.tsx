@@ -174,7 +174,7 @@ function App() {
             userVisibleOnly: true,
             applicationServerKey: pushKey,
           })
-          const timeout = AbortSignal.timeout(30000)
+          const timeout = AbortSignal.timeout(60000)
           const next = await Promise.race([
             pending,
             new Promise<never>((_, reject) => {

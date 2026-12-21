@@ -21,7 +21,7 @@ try {
   try {
     const context = browser
     await context.grantPermissions(['notifications'], { origin })
-    const p = await context.newPage()
+    let p = await context.newPage()
     await p.goto(origin)
     await p.evaluate(async () => {
       await navigator.serviceWorker.ready
@@ -100,14 +100,25 @@ try {
       })
     assert.equal((await subscribe('POST')).status, 200)
     try {
-      await other.bringToFront()
+      await p.close()
+      console.log('Live push subscription saved. Match tab closed.')
       const wicket = await advance('demo', true, 'wicket')
       await notify()
-      await until(async () => (await notices()).includes('wicket-' + wicket!.seq), 30000)
-      assert.equal((await notices()).length, 1)
-      console.log('Received one background alert through browser push network')
+      const tag = 'wicket-' + wicket!.seq
+      await until(async () => (await delivered()).includes(tag), 30000)
+      await notify()
+      await new Promise((r) => setTimeout(r, 900))
+      assert.equal((await delivered()).filter((t) => t === tag).length, 1)
+      console.log(
+        'Received one live wicket through the browser push network. Chrome resolved showNotification with the match tab closed.',
+      )
     } finally {
-      await subscribe('DELETE')
+      assert.equal((await subscribe('DELETE')).status, 200)
+      if (p.isClosed()) {
+        p = await context.newPage()
+        await p.goto(origin)
+      }
+      console.log('Retained browser notifications:', (await notices()).length)
       await p.evaluate(async () => {
         await (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe()
       })
