@@ -1,3 +1,4 @@
+import { matchReport } from '../server/match-report.ts'
 import { figures } from '../shared/figures.ts'
 import {
   fixtures,
@@ -239,4 +240,31 @@ test('Playoff ties use the higher seed and the semifinal loser has a second rout
     target({ ...fresh(60, { runs: 91, legalBalls: 120, wickets: 5 }), started: true, legalBalls: 115 }),
     null,
   )
+})
+
+test('Report joins a bowler’s consecutive wickets across overs and respects intervening deliveries', () => {
+  const delivery = {
+    innings: 1,
+    battingTeam: 'Bat',
+    bowlingTeam: 'Bowl',
+    striker: 'Raj',
+    bowler: 'Rao',
+    label: '0.6',
+    wicket: true,
+    batRuns: 0,
+  }
+  const breakOver = { ...delivery, bowler: 'Kumar', wicket: false, batRuns: 6, label: '1.1' }
+  const first = [delivery, delivery, breakOver]
+  const third = { ...delivery, label: '2.1' }
+  const report = matchReport(4, [...first, third], 'Tie', 6, 6)
+  assert.deepEqual(report.tricks, [{ name: 'Rao', team: 'Bowl', game: 4, label: '2.1', value: 3 }])
+  assert.equal(report.longest, undefined)
+  assert.equal(report.sixes, 1)
+  assert.equal(
+    matchReport(4, [...first, { ...delivery, wicket: false }, third], 'Tie', 6, 6).tricks.length,
+    0,
+  )
+  const six = { ...breakOver, sixMetres: 96 }
+  assert.equal(matchReport(4, [six, { ...six, sixMetres: 78 }], 'Tie', 12, 12).longest?.value, 96)
+  assert.equal(matchReport(4, [...first, { ...third, innings: 2 }], 'Tie', 6, 6).tricks.length, 0)
 })

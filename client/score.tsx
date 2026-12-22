@@ -394,7 +394,10 @@ export function Feed({ s, reading }: { s: Snapshot; reading: boolean }) {
                   <strong>
                     {b.bowler} to {b.striker}
                   </strong>
-                  <p>{b.commentary ?? b.description.split('. ')[0] + '.'}</p>
+                  <p>
+                    {b.commentary ?? b.description.split('. ')[0] + '.'}
+                    {b.sixMetres && <small> · {b.sixMetres} m (simulated)</small>}
+                  </p>
                 </div>
                 <span className="ball-score">
                   {score(b.score)}

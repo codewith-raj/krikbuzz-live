@@ -1,3 +1,4 @@
+import { recordReport } from './news.ts'
 import {
   combinePlayers,
   matchPlayers,
@@ -27,6 +28,10 @@ export async function finishCupMatch(c: Tx, b: Ball) {
       rscFixture(s.rsc!, s.playoffs),
     ),
   }
+  await recordReport(
+    c,
+    rows.map((r) => r.body),
+  )
   await c.query('INSERT INTO rsc_results VALUES($1,$2,$3,$4,$5)', [
     s.cycle,
     s.rsc,

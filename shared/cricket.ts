@@ -221,6 +221,7 @@ export type Ball = {
   bowler: string
   battingTeam: string
   bowlingTeam: string
+  sixMetres?: number
   batRuns: number
   extra: 'wide' | 'no-ball' | null
   extras: number
@@ -369,6 +370,13 @@ export function simulate(seq: number, seed: number, s: State): Outcome {
                   ? 4
                   : 6
 }
+// Simulated horizontal range from a seeded launch speed and elevation.
+function simulatedCarry(seq: number, cycle: number) {
+  const seed = Math.imul(seq + 31 * cycle, 0x9e3779b9) >>> 0
+  const speed = 28 + (seed % 601) / 100
+  const angle = ((32 + ((seed >>> 16) % 17)) * Math.PI) / 180
+  return Math.round((speed * speed * Math.sin(2 * angle)) / 9.81)
+}
 export function deliver(
   prior: State,
   outcome: Outcome,
@@ -448,6 +456,7 @@ export function deliver(
     battingTeam: teams[innings - 1],
     bowlingTeam: teams[2 - innings],
     batRuns,
+    ...(batRuns === 6 ? { sixMetres: simulatedCarry(seq, cycle) } : {}),
     extra,
     extras,
     totalRuns,

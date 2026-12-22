@@ -1,3 +1,5 @@
+import { News } from './News.tsx'
+import { Profile, Coin, initials, useProfile } from './Profile.tsx'
 import { Broadcast, OnAir, TournamentBoard, RegionalHome, type Channel } from './Tournaments.tsx'
 import { Footer } from './Footer.tsx'
 import { Predictions } from './Predictions.tsx'
@@ -32,6 +34,7 @@ import './fan-chat.css'
 import './ask.css'
 import './predictions.css'
 import './tournaments.css'
+import './fan-zone.css'
 import { Card } from './Scorecard.tsx'
 
 if ('serviceWorker' in navigator && import.meta.env.PROD)
@@ -76,6 +79,12 @@ function App({ room, initial, schedule, offset }: Channel) {
     [signup, register] = useState(false),
     [visiblePassword, revealPassword] = useState(false),
     [selection, pick] = useState<Pick>()
+  const account = useProfile(
+    session,
+    [room, s?.cycle, picks.length, picks[0]?.status, picks[1]?.status, sheet === 'auth', online].join(
+      '-',
+    ),
+  )
   const [preferences, setPreferences] = useState<{ userId?: string; data: FanActivity }>()
   const [chatError, chatFailed] = useState('')
   const [retryChat, reloadChat] = useState(0)
@@ -318,8 +327,10 @@ function App({ room, initial, schedule, offset }: Channel) {
       return
     }
     const section = document.getElementById(id)
-    section?.scrollIntoView({ block: id === 'pick' || id === 'ask' ? 'start' : 'center' })
-    if (id === 'ask') {
+    section?.scrollIntoView({
+      block: id === 'pick' || id === 'news' || id === 'ask' ? 'start' : 'center',
+    })
+    if (id === 'ask' || id === 'news') {
       section?.focus({ preventScroll: true })
       return
     }
@@ -327,7 +338,7 @@ function App({ room, initial, schedule, offset }: Channel) {
   }
   const hasMatch = !!s
   useEffect(() => {
-    if (hasMatch && location.hash === '#ask') go('ask')
+    if (hasMatch && ['#ask', '#news'].includes(location.hash)) go(location.hash.slice(1))
   }, [hasMatch])
   if (!s)
     return (
@@ -372,6 +383,9 @@ function App({ room, initial, schedule, offset }: Channel) {
             </button>
             <button onClick={() => leaderboard()}>Leaderboard</button>
             <button onClick={() => show('chat')}>Fan chat</button>
+            <button className="news-nav" onClick={() => go('news')}>
+              News
+            </button>
             <button className="ask-nav" aria-label="Match AI" onClick={() => go('ask')}>
               <Icon name="spark" />
               <span>
@@ -383,9 +397,20 @@ function App({ room, initial, schedule, offset }: Channel) {
             {preview}
             <button className="account" onClick={() => show('auth')}>
               {session ? (
-                <span className="avatar" aria-label={'Account ' + session.user.name}>
-                  {session.user.name.slice(0, 2).toUpperCase()}
-                </span>
+                <>
+                  <span
+                    className="avatar"
+                    aria-label={'Account ' + (account.data?.name ?? session.user.name)}
+                  >
+                    {initials(account.data?.name ?? session.user.name)}
+                  </span>
+                  {account.data && (
+                    <span className="token-count" title="Krik tokens">
+                      <Coin />
+                      {account.data.totals.tokens}
+                    </span>
+                  )}
+                </>
               ) : (
                 'Sign in'
               )}
@@ -482,6 +507,7 @@ function App({ room, initial, schedule, offset }: Channel) {
             />
           </Home>
         )}
+        <News active={room} />
         <Predictions
           s={s}
           online={online}
@@ -523,6 +549,7 @@ function App({ room, initial, schedule, offset }: Channel) {
           {
             title: 'Tournaments',
             links: [
+              { label: 'Tournament news', action: () => go('news') },
               { label: 'League table', action: () => leaderboard() },
               { label: 'Fan rankings', action: () => leaderboard('fans') },
             ],
@@ -573,7 +600,9 @@ function App({ room, initial, schedule, offset }: Channel) {
                   ? 'league-dialog'
                   : sheet === 'auth' && !session
                     ? 'auth-dialog'
-                    : undefined
+                    : sheet === 'auth'
+                      ? 'profile-dialog'
+                      : undefined
         }
         ref={dialog}
         aria-labelledby="modalTitle"
@@ -659,21 +688,20 @@ function App({ room, initial, schedule, offset }: Channel) {
           )}
           {sheet === 'auth' &&
             (session ? (
-              <>
-                <p>
-                  {session.user.name} · {session.user.role}
-                </p>
-                <button
-                  className="textbtn"
-                  onClick={() => {
-                    disableGoogleAutoSelect()
-                    store()
-                    show()
-                  }}
-                >
-                  Sign out
-                </button>
-              </>
+              <Profile
+                account={account}
+                session={session}
+                save={store}
+                predict={() => {
+                  show()
+                  go('pick')
+                }}
+                signOut={() => {
+                  disableGoogleAutoSelect()
+                  store()
+                  show()
+                }}
+              />
             ) : (
               <form className="login" onSubmit={sign}>
                 <p className="auth-intro">
@@ -812,7 +840,7 @@ function App({ room, initial, schedule, offset }: Channel) {
           )}
           {sheet && sheet !== 'chat' && error}
         </div>
-        {sheet !== 'chat' && !(sheet === 'auth' && !session) && (
+        {sheet !== 'chat' && sheet !== 'auth' && (
           <button
             className="action"
             onClick={() => {

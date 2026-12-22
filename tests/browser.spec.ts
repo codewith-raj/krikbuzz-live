@@ -212,6 +212,18 @@ test('Sign-up continues pick, first ball locks, next over settles, login and cha
   await page.locator('.pick-pages').getByText('Newer').click()
   await expect(page.locator('.pick-log li')).toHaveCount(4)
   await page.locator('.account').click()
+  await expect(page.locator('.wallet')).toContainText(/1\s*Krik token/)
+  await expect(page.locator('.reward-list')).toContainText('+1')
+  await page.getByRole('button', { name: 'Edit profile' }).click()
+  await page.getByLabel('BPL fan badge').selectOption('PTP')
+  await page.getByLabel('RSC fan badge').selectOption('PBP')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.locator('.fav-pair')).toContainText('Punjab Panthers')
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 890 })
+    expect(await page.locator('dialog').evaluate((d) => d.scrollWidth <= d.clientWidth)).toBeTruthy()
+    await page.screenshot({ path: info.outputPath('wallet-' + width + '.png') })
+  }
   await page.getByText('Sign out').click()
   await page.getByRole('button', { name: 'Fan chat' }).click()
   await page.getByLabel('Fan message').fill('idiot')

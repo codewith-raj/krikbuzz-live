@@ -10,6 +10,14 @@ The public build runs on Vercel Hobby with persistent Neon Free PostgreSQL, WSS 
 
 Select **Tournaments** to switch between BPL and the 36-team Rising Star Cup, browse fixtures and review recent champions. Six BPL starts are reserved each day at four-hour intervals from midnight IST. RSC fills every break, pausing during BPL and resuming from the saved delivery. Both seasons restart automatically. [Scheduling rules, RSC roster, recovery and edge-case tests](docs/tournaments.md)
 
+### Tournament news and fan rewards
+
+[News](https://krikbuzz-live-eight.vercel.app/#news) follows the other league during each live broadcast. It covers completed games in the latest season with results, including the previous final until the new season records its first result. Open **Season records** for individual scores, boundaries, hat-tricks and tracked sixes. New sixes use a simulated flight distance. Older deliveries without a recorded distance are excluded from the distance record.
+
+The [RSC gallery](docs/rsc-art.md) pairs all 36 team crests with the official roster names, mascots and colours. The tournament logo uses the supplied Rising Star Cup artwork.
+
+Open your account to edit your name and one fan badge per league, filter prediction statistics by competition, and review the last 12 settled picks. Each exact pick earns 10 points and one non-redeemable Krik token. Adjacent picks earn three points only. Voided picks earn nothing. PostgreSQL calculates one reward per winning prediction, including past wins. Tokens carry across seasons and unlock Rookie, Opener, All-rounder, Match winner and Legend at 0, 1, 5, 15 and 50 tokens.
+
 ## BPL · Bharat Premier League
 
 Select a crest to view a team's region and simulated playing XI. **Points table** shows all eight teams, **Matches** lists the next fixture and recent scores, and **Fan rankings** tracks prediction points separately. **Players** shows top run scorers and wicket takers, including current deliveries. The public `GET /api/bpl` response contains the standings, last four results, first storage cycle, number of completed matches and player totals from completed matches. The client adds the live match once, until it appears in the saved results.
@@ -82,6 +90,9 @@ JSON over one origin. Use `Content-Type: application/json` and `Authorization: B
 | GET /api/health | Exactly `{"status":"ok"}` |
 | POST /api/auth/signup | `{"email":"fan@example.org","name":"Fan","password":"YOUR_PASSWORD"}` |
 | POST /api/auth/login | Same without name. Both return `{token,user:{id,name,role}}`. Tokens expire in 12 hours. Passwords require at least 8 characters and at most 72 bytes. |
+| GET /api/news/demo or /api/news/rsc | Latest result, season leaders, boundaries, hat-tricks and longest recorded six for BPL or RSC |
+| GET /api/profile | Bearer required. Name, team badges, career and league totals, recent prediction results |
+| PATCH /api/profile | Bearer required. Send name (1–40 characters), bplTeam and rscTeam (team code or null). Returns the updated profile. |
 | GET /api/schedule | Server time, active room, next BPL slot and handoff time |
 | GET /api/tournaments | Tables, results, bracket, players and recent completed seasons for both competitions |
 | GET /api/matches | `{matches:[{id,seq,cycle,innings,over,runs,wickets,legalBalls,first,nextPrediction,balls,...}]}`. The active room is first. Use the additional schedule field and optional ?active=1 filter. Both demo and rsc support the room routes below. |

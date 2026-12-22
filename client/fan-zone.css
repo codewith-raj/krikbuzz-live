@@ -1,0 +1,631 @@
+.cup-heading .cup-logo {
+  width: clamp(58px, 6vw, 82px);
+  height: auto;
+  filter: drop-shadow(0 3px 4px #39220022);
+}
+.tour-choose .cup-logo {
+  width: 32px;
+  height: auto;
+  margin-right: 8px;
+}
+.cup-grid .match-card .regional-crest {
+  width: clamp(78px, 22cqw, 166px);
+}
+.cup-points .regional-crest {
+  width: 36px;
+}
+.cup-fixture .regional-crest {
+  width: 34px;
+}
+.krik-coin {
+  display: block;
+  flex: none;
+}
+.top .account {
+  gap: 6px;
+}
+.token-count,
+.reward-list strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #72400b;
+  background: #fff1c8;
+  border: 1px solid #ecd095;
+  border-radius: 30px;
+  font-size: 13px;
+  padding: 4px 8px 4px 4px;
+  font-variant-numeric: tabular-nums;
+}
+.token-count .krik-coin,
+.reward-list .krik-coin {
+  width: 18px;
+  height: 18px;
+}
+.top .avatar {
+  background: #093d37;
+  color: #eeffb3;
+  border: 2px solid #efdcab;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pick-log .token-won {
+  font-size: 11px;
+  display: block;
+  font-weight: 750;
+  text-align: center;
+}
+.profile-dialog {
+  width: min(565px, 96vw);
+  padding: 18px 22px 12px;
+  max-height: 91dvh;
+}
+.profile-dialog h2 {
+  font-size: 22px;
+  letter-spacing: -0.8px;
+}
+.fan-profile {
+  font-size: 14px;
+}
+.fan-profile h3,
+.league-news h3,
+.league-news h2,
+.fan-profile p,
+.league-news p {
+  margin: 0;
+}
+.fan-profile p {
+  line-height: 1.5;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 6px;
+}
+.profile-banner,
+.wallet > div,
+.profile-form .between > div,
+.reward-list > div,
+.profile-edit > div,
+.fav-pair button,
+.match-story > div > div,
+.league-news summary,
+.league-news h2,
+.record-grid article {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.profile-banner {
+  background:
+    linear-gradient(103deg, #053b32, #105242ed),
+    url('/stadium.svg') center/cover;
+  color: #fff;
+  padding: 19px 16px;
+  border-radius: 16px;
+  gap: 14px;
+}
+.profile-banner h3 {
+  font-size: 23px;
+  letter-spacing: -0.6px;
+  line-height: 1.1;
+  margin-top: 4px;
+}
+.profile-banner small,
+.fav-pair small,
+.league-news article small,
+.news-preview small {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 800;
+}
+.profile-banner small {
+  color: var(--lime);
+}
+.profile-banner button {
+  margin-left: auto;
+  flex: none;
+  border: 1px solid #ffffff70;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 12px;
+}
+.profile-monogram {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 58px;
+  height: 58px;
+  background: #ffe3a4;
+  color: #0f4136;
+  border: 3px double #c18739;
+  border-radius: 50%;
+  font-weight: 900;
+  font-size: 21px;
+}
+.fav-pair,
+.profile-form dl,
+.record-grid,
+.press-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.fav-pair {
+  margin: 12px 0;
+}
+.fav-pair button,
+.profile-form,
+.wallet,
+.reward-list,
+.profile-edit,
+.record-grid article,
+.news-preview {
+  background: #fffefa;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 16px;
+}
+.fav-pair button {
+  text-align: left;
+  justify-content: flex-start;
+  padding: 12px;
+  line-height: 1.2;
+}
+.fav-pair button:hover {
+  border-color: var(--green);
+}
+.fav-pair button span {
+  display: grid;
+  place-items: center;
+  border: 1px dashed #89a298;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  font-size: 24px;
+  font-weight: 500;
+  flex: none;
+}
+.fav-pair strong,
+.reward-list small {
+  display: block;
+  font-size: 13px;
+  margin-top: 4px;
+}
+.fav-pair small,
+.reward-list small {
+  color: var(--muted);
+}
+.wallet {
+  background: radial-gradient(circle at 94% 12%, #ffdea17d, transparent 47%), #fff7dc;
+  border: 1px solid #efdaa7;
+  color: #744811;
+}
+.wallet > div {
+  font-weight: 800;
+  gap: 6px;
+}
+.wallet .krik-coin {
+  width: 36px;
+  height: 36px;
+}
+.wallet strong {
+  font-size: 28px;
+  line-height: 1;
+}
+.wallet progress {
+  margin: 12px 0 4px;
+  display: block;
+  height: 8px;
+  width: 100%;
+  appearance: none;
+}
+.wallet progress::-webkit-progress-bar {
+  background: #eedeb2;
+  border-radius: 20px;
+}
+.wallet progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #c47a07, #ecaf32);
+  border-radius: 20px;
+}
+.wallet p {
+  color: #725324;
+  font-size: 12px;
+}
+.profile-form,
+.reward-list,
+.profile-edit {
+  margin-top: 12px;
+}
+.profile-form .between > div {
+  gap: 3px;
+}
+.profile-form button {
+  min-height: 36px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+.profile-form button[aria-pressed='true'] {
+  background: #114a3c;
+  color: #fff;
+}
+.profile-form dl {
+  margin: 13px 0 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+}
+.profile-form dl > div {
+  text-align: center;
+}
+.profile-form dl > div + div {
+  border-left: 1px solid var(--line);
+}
+.profile-form dt {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.profile-form dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  font-size: 21px;
+  margin: 3px 0 0;
+}
+.reward-list > div {
+  font-size: 13px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.reward-list > div > span {
+  margin-left: auto;
+  white-space: nowrap;
+  font-weight: 800;
+}
+.reward-list small {
+  font-size: 12px;
+}
+.profile-edit label {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.profile-edit input,
+.profile-edit select {
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  color: inherit;
+  padding: 10px;
+  border: 1px solid #afc0b4;
+  min-width: 0;
+  width: 100%;
+  border-radius: 9px;
+  background: #fff;
+}
+.profile-edit > div {
+  margin-top: 12px;
+  justify-content: flex-end;
+}
+.profile-edit .action {
+  margin-top: 0;
+  width: auto;
+}
+.sign-out {
+  width: 100%;
+  color: #9d3a28;
+  margin-top: 8px;
+}
+.fan-profile [role='status'] {
+  color: #156644;
+  font-weight: 700;
+}
+.league-news {
+  margin: 30px 0 38px;
+  scroll-margin-top: 100px;
+}
+.league-news > .between {
+  margin-bottom: 14px;
+  gap: 12px;
+}
+.league-news h2 {
+  font-size: clamp(23px, 2.3vw, 30px);
+  letter-spacing: -1.1px;
+}
+.league-news .cup-logo {
+  width: 46px;
+  height: auto;
+}
+.league-news > .between > span {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 13px;
+  text-align: right;
+}
+.press-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+  gap: 14px;
+}
+.match-story {
+  background:
+    linear-gradient(128deg, #06352d 1%, #0d5144ef 70%, #105547c9),
+    url('/stadium.svg') bottom right/cover;
+  color: white;
+  border-radius: 18px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rsc .match-story {
+  background:
+    linear-gradient(130deg, #071a3e, #113c71de),
+    url('/stadium.svg') bottom/cover;
+}
+.match-story small {
+  color: #ffdf9b;
+}
+.match-story > div > div {
+  font-weight: 700;
+  font-size: clamp(14px, 1.3vw, 17px);
+  line-height: 1.15;
+}
+.match-story .crest {
+  width: 54px;
+  height: auto;
+}
+.match-story b {
+  margin-left: auto;
+  font: 700 28px var(--display);
+}
+.match-story h3 {
+  font-size: 19px;
+  letter-spacing: -0.4px;
+  border-top: 1px solid #ffffff44;
+  padding-top: 12px;
+}
+.record-grid article {
+  justify-content: space-between;
+  gap: 8px;
+  padding: 18px;
+}
+.record-grid small,
+.news-preview small {
+  color: #567168;
+}
+.record-grid h3,
+.news-preview h3 {
+  font-size: clamp(17px, 1.6vw, 21px);
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+  margin: 7px 0;
+}
+.record-grid p,
+.news-preview p,
+.news-details p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.record-grid p b {
+  font-size: 16px;
+  color: var(--green);
+}
+.record-grid .crest {
+  width: clamp(44px, 5vw, 74px);
+  height: auto;
+}
+.league-news summary {
+  justify-content: space-between;
+  cursor: pointer;
+  list-style: none;
+  padding: 14px 2px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.league-news summary span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+}
+.league-news summary .i {
+  width: 16px;
+  transform: rotate(90deg);
+}
+.league-news details[open] summary .i {
+  transform: rotate(-90deg);
+}
+.news-details {
+  padding: 8px 2px;
+}
+.news-details p {
+  margin: 8px 0;
+}
+.news-details b {
+  font-size: 14px;
+  color: var(--ink);
+  margin-right: 6px;
+}
+.news-preview {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 26px;
+}
+@media (max-width: 1130px) {
+  .top .nav {
+    gap: 14px;
+  }
+  .top .nav button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 1010px) {
+  .top .nav {
+    gap: 10px;
+  }
+  .top .nav button {
+    font-size: 12px;
+  }
+  .top .nav .news-nav {
+    display: none;
+  }
+  .top .profile {
+    gap: 7px;
+  }
+  .top .account .token-count {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .press-grid {
+    grid-template-columns: 1fr;
+  }
+  .record-grid article {
+    padding: 14px;
+  }
+  .match-story {
+    padding: 16px;
+  }
+  .match-story .crest {
+    width: 45px;
+  }
+  .match-story > div > div {
+    font-size: 16px;
+  }
+}
+@media (max-width: 600px) {
+  .league-news {
+    margin: 24px 0 28px;
+    scroll-margin-top: 74px;
+  }
+  .league-news h2 {
+    font-size: 22px;
+    white-space: nowrap;
+    gap: 6px;
+  }
+  .league-news > .between > span {
+    font-size: 11px;
+    max-width: 130px;
+  }
+  .record-grid article {
+    display: block;
+    position: relative;
+    padding: 11px;
+  }
+  .record-grid article .crest {
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    width: 30px;
+  }
+  .record-grid article small {
+    display: block;
+    max-width: calc(100% - 28px);
+    min-height: 30px;
+    font-size: 10px;
+    letter-spacing: 0.5px;
+  }
+  .record-grid p,
+  .record-grid p b,
+  .league-news summary {
+    font-size: 12px;
+  }
+  .record-grid article h3 {
+    font-size: 16px;
+  }
+  .match-story > div > div {
+    font-size: 14px;
+  }
+  .league-news summary span:last-child {
+    gap: 2px;
+  }
+  .profile-dialog {
+    padding: 14px 12px 6px;
+  }
+  .profile-banner {
+    gap: 9px;
+    padding: 14px 10px;
+  }
+  .profile-banner h3 {
+    font-size: 18px;
+  }
+  .profile-banner button {
+    padding: 0 8px;
+    min-height: 38px;
+  }
+  .profile-monogram {
+    width: 43px;
+    height: 43px;
+    font-size: 15px;
+  }
+  .fav-pair button {
+    padding: 9px;
+    gap: 6px;
+  }
+  .fav-pair .crest,
+  .fav-pair button span {
+    width: 29px;
+    height: 29px;
+  }
+  .fav-pair small,
+  .profile-banner small {
+    font-size: 10px;
+    letter-spacing: 0.4px;
+  }
+  .fav-pair strong {
+    font-size: 12px;
+  }
+  .profile-form,
+  .wallet,
+  .reward-list,
+  .profile-edit {
+    padding: 12px;
+  }
+  .profile-form h3 {
+    font-size: 14px;
+  }
+  .profile-form .between {
+    flex-wrap: wrap;
+  }
+  .profile-form button {
+    min-width: 38px;
+  }
+  .profile-form dt {
+    font-size: 11px;
+  }
+  .profile-form dd {
+    font-size: 18px;
+  }
+  .reward-list > div {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .tour-choose .cup-logo {
+    width: 24px;
+    margin-right: 4px;
+  }
+}
+@media (max-width: 365px) {
+  .record-grid {
+    grid-template-columns: 1fr;
+  }
+  .record-grid article small {
+    min-height: 0;
+  }
+  .record-grid article .crest {
+    width: 46px;
+  }
+  .record-grid article > div {
+    padding-right: 50px;
+  }
+  .league-news summary {
+    font-size: 11px;
+  }
+}

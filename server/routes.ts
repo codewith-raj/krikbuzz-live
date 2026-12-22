@@ -1,3 +1,5 @@
+import { profile } from './profile.ts'
+import { bulletin } from './news.ts'
 import { regions } from '../shared/rsc.ts'
 import { remember, questions, forget } from './ask-history.ts'
 import { clubs } from '../shared/bpl.ts'
@@ -126,6 +128,32 @@ export function routes(app: Express, model: Choose = choose) {
       res.json(await sessionFor(user))
     })
   }
+  app.get('/api/profile', async (req, res) => {
+    res.json(await profile((await auth(req)).id))
+  })
+  app.patch('/api/profile', async (req, res) => {
+    const fan = await auth(req)
+    const data = z
+      .object({
+        name: clean(40),
+        bplTeam: z.enum(clubs.map((t) => t.code)).nullable(),
+        rscTeam: z.enum(regions.map((t) => t.code)).nullable(),
+      })
+      .strict()
+      .parse(req.body)
+    await quota('profile:' + fan.id, 10, 60000)
+    await db.query('UPDATE users SET name=$2,fan_team=$3,rsc_team=$4 WHERE id=$1', [
+      fan.id,
+      data.name,
+      data.bplTeam,
+      data.rscTeam,
+    ])
+    res.json(await profile(fan.id))
+  })
+  app.get('/api/news/:room', async (req, res) => {
+    const room = z.enum(['demo', 'rsc']).parse(req.params.room)
+    res.json(await bulletin(room))
+  })
   app.get('/api/bpl', async (_req, res) => res.json(await league()))
   const root = '/api/matches/:id'
   app.use(root, async (req, _res, next) => {

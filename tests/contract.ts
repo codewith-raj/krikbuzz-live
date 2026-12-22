@@ -155,6 +155,22 @@ try {
   )
   await api(root + '/balls?since=0&through=-1', 400)
   await transaction((c) => settle(c, last))
+  await api('/profile', 401)
+  const balance = await api('/profile', 200, undefined, token)
+  assert.deepEqual(balance.totals, { tokens: 1, points: 10, settled: 1, pending: 0 })
+  assert.equal(balance.recent[0].runs, 8)
+  assert.equal(balance.recent[0].tokens, 1)
+  assert.equal((await api('/profile', 200, undefined, admin)).totals.tokens, 0)
+  const preferences = { name: 'Test', bplTeam: 'PTP', rscTeam: 'KRT' }
+  await api('/profile', 400, { ...preferences, tokens: 150 }, token, 'PATCH')
+  await api('/profile', 400, { ...preferences, rscTeam: 'PTP' }, token, 'PATCH')
+  const savedProfile = await api('/profile', 200, preferences, token, 'PATCH')
+  assert.equal(savedProfile.rscTeam, 'KRT')
+  assert.equal((await api('/profile', 200, undefined, token)).bplTeam, 'PTP')
+  await api('/profile', 200, { name: user.name, bplTeam: null, rscTeam: null }, token, 'PATCH')
+  console.log(
+    'One token for an exact pick, idempotent settlement, private balance and profile validation passed',
+  )
   assert.equal((await api(root + '/leaderboard')).leaderboard[0].points, 10)
   await until(() => first.events.some((e) => e.type === 'leaderboard'))
   const race = await Promise.allSettled([

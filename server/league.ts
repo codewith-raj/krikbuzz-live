@@ -1,3 +1,4 @@
+import { recordReport } from './news.ts'
 import {
   bracket,
   leagueGames,
@@ -29,6 +30,10 @@ export async function finishMatch(c: Tx, b: Ball) {
     [b.matchId, b.cycle],
   )
   const stats = summary(rows.map((r) => r.body))
+  await recordReport(
+    c,
+    rows.map((r) => r.body),
+  )
   await c.query('INSERT INTO bpl_results(cycle,game,first,second,stats) VALUES($1,$2,$3,$4,$5)', [
     b.cycle,
     b.score.bpl,

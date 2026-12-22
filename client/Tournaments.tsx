@@ -13,7 +13,7 @@ import { regions, groups, rscStage, rscFixture, rscFinal, rscGames } from '../sh
 import type { Snapshot } from '../shared/cricket.ts'
 import type { Schedule, Room, Tournament, Tournaments } from '../shared/schedule.ts'
 import { request } from './live.ts'
-import { Crest } from './League.tsx'
+import { Crest, CupLogo } from './League.tsx'
 import { Icon } from './score.tsx'
 
 export type Channel = { room: Room; initial?: Snapshot; schedule?: Schedule; offset: number }
@@ -324,7 +324,8 @@ export function RegionalHome({
     <>
       <section className="league-bar cup-heading">
         <h1 className="bpl-title">
-          <b>RSC</b>Rising Star Cup
+          <CupLogo />
+          Rising Star Cup
         </h1>
         <span>36 teams · 6 groups · T20</span>
       </section>
@@ -473,7 +474,14 @@ export function TournamentBoard({
               set('Standings')
             }}
           >
-            {id === 'demo' ? 'Bharat Premier League' : 'Rising Star Cup'}
+            {id === 'demo' ? (
+              'Bharat Premier League'
+            ) : (
+              <>
+                <CupLogo />
+                Rising Star Cup
+              </>
+            )}
           </button>
         ))}
       </div>

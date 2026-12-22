@@ -78,7 +78,7 @@ function History({
         <div className="pick-intro">
           <Icon name="predict" />
           <strong>Track your picks</strong>
-          <p>Sign in to save your predictions and earn points this season.</p>
+          <p>Sign in to earn points and one Krik token for every exact pick.</p>
           <button onClick={login}>
             Sign in to predict <Icon name="next" />
           </button>
@@ -133,6 +133,9 @@ function History({
                       </div>
                       <b data-state={p.status}>
                         {p.points == null ? p.status : '+' + p.points + ' pts'}
+                        {p.status === 'settled' && p.actual === p.bucket && (
+                          <small className="token-won">+1 token</small>
+                        )}
                       </b>
                     </li>
                   )
@@ -300,7 +303,7 @@ export function Predictions({
           )}
           {error && <p role="alert">{error}</p>}
           <div className="pick-rules">
-            Exact <b>+10</b> · Adjacent <b>+3</b> · Miss <b>0</b> · Extras count
+            Exact <b>+10 pts &amp; 1 token</b> · Adjacent <b>+3</b> · Miss <b>0</b> · Extras count
           </div>
         </div>
       </div>

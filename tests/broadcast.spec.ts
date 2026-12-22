@@ -28,6 +28,10 @@ test('Broadcast switches both ways, persists on restart and fits mobile and desk
     await page.reload()
     await expect(page.locator('.on-air')).toContainText('Rising Star Cup • LIVE')
     await expect(page.locator('.match-meta')).toContainText('M5')
+    await expect(page.locator('#news')).toContainText('BPL news')
+    await expect(page.locator('#news')).toContainText('Leading run scorer')
+    await expect(page.locator('.cup-heading .cup-logo')).toBeVisible()
+    await expect(page.locator('.match-sides img[src^="/rsc/"]')).toHaveCount(2)
     for (const width of [1440, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 890 })
       await page.evaluate(() => document.fonts.ready)
@@ -64,6 +68,8 @@ test('Broadcast switches both ways, persists on restart and fits mobile and desk
     await expect(page.locator('.on-air')).toContainText('BPL • LIVE', { timeout: 14000 })
     expect((await state('rsc')).state.cycle).toBe(prior.state.cycle)
     await expect(page.locator('.match-meta')).toContainText('Match 2')
+    await expect(page.locator('#news')).toContainText('RSC news')
+    await expect(page.locator('#news')).toContainText('Leading run scorer')
     expect(errors).toEqual([])
   } finally {
     Date.now = time
