@@ -10,17 +10,17 @@ Follow live cricket, predict the next over and check AI answers against the deli
 | --- | --- | --- |
 | M1 | Sign-up, login and role checks | [Local contracts](docs/audit/grounding-checks.txt) · [Earlier live checks](docs/audit/release-contract.txt) |
 | M2 | Scoring, extras and innings changes | [Scoring tests](tests/unit.test.ts) · [Run log](docs/audit/grounding-checks.txt) |
-| M3 | Live delivery and reconnects | [Latest 50](docs/audit/grounding-50.json) · [Earlier 100](docs/audit/soak-renewal-100.json) |
+| M3 | Live delivery and reconnects | [Latest 50](docs/audit/grounding-50-deployed.json) · [Earlier 100](docs/audit/soak-renewal-100.json) |
 | M4 | Prediction locks, settlement and rewards | [Contract tests](tests/contract.ts) · [Results](docs/audit/grounding-checks.txt) |
 | M5 | Moderation and chat limits | [Two-tab check](docs/audit/chat-ui.txt) · [Earlier live checks](docs/audit/release-contract.txt) |
 | M6 | Ask evidence and nonblocking commentary | [500 cases](docs/ai-evaluation.md) · [Line validation](server/ball-line.ts) |
-| M7 | Engineering and accessible UI | [Browser checks](docs/audit/grounding-production.txt) · [Acceptance report](docs/acceptance.md) |
+| M7 | Engineering and accessible UI | [Browser checks](docs/audit/grounding-deployed.txt) · [Acceptance report](docs/acceptance.md) |
 
 ## Latest production check · 50 WebSocket clients
 
-**All 7,750 expected deliveries arrived in order.** On [abdca59](https://github.com/codewith-raj/krikbuzz-live/commit/abdca5957af9f358bddcceabb37f6f640bdc4303), each client received 155 deliveries across three fixtures in six minutes. Zero missing, duplicate or out-of-order deliveries. Peak live latency was **397 ms**, or **529 ms** including clock uncertainty. Five deliberate disconnects recovered 15 replayed deliveries. No unexpected disconnects occurred.
+**All 7,750 expected deliveries arrived in order.** On [d499be5](https://github.com/codewith-raj/krikbuzz-live/commit/d499be5ff572a091212a366a20f122d77304a518), each client received 155 deliveries across four fixtures and five innings changes in six minutes. Zero missing, duplicate or out-of-order deliveries. Peak live latency was **431 ms**, or **548 ms** including clock uncertainty. Five deliberate disconnects recovered 15 replayed deliveries. No unexpected disconnects occurred.
 
-[Successful workflow](https://github.com/codewith-raj/krikbuzz-live/actions/runs/51199087214) · [Raw JSON](docs/audit/grounding-50.json) · [Live AI checks](docs/audit/grounding-production.txt) · [Scope and limits](docs/acceptance.md)
+[Successful workflow](https://github.com/codewith-raj/krikbuzz-live/actions/runs/51200872970) · [Raw JSON](docs/audit/grounding-50-deployed.json) · [Live AI checks](docs/audit/grounding-deployed.txt) · [Scope and limits](docs/acceptance.md)
 
 ## Earlier production test · 100 WebSocket clients on 76da9ff
 

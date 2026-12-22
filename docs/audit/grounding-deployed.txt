@@ -1,0 +1,64 @@
+Final production deployment dpl_GMx7F31Egrc98nPkEm2qpit8v5X4 | d499be5 | 22 December 2026 UTC
+https://krikbuzz-live-eight.vercel.app/
+
+evidence
+Consecutive annotated deliveries excluding three newest 147 33435 33581
+Retained AI summaries with three highlights 8
+score 33584 AI intent Patna Pirates are 32/0 after 2.3 overs. Run rate 12.80. Need 35 off 15 balls. 15 evidence records
+boundary 33585 AI intent Patna Pirates · 5 boundaries this innings. Fours 2 · Sixes 3 · 26 runs. 5 evidence records
+wicket 33586 AI intent Patna Pirates · 0 wickets this innings. 17 evidence records
+leader 33586 AI intent Top scorer for Patna Pirates · Ishan Shah with 22 off 9 · SR 244.44 · 4s 2 · 6s 2. 9 evidence records
+match 33586 Checked lookup Top scorer in this match · Vir Kulkarni with 27 off 11 · SR 245.45 · 4s 4 · 6s 1. 11 evidence records
+over 33587 AI intent Patna Pirates · scored 9 in over 2. Gaurav Jadhav · 1 · 1 · 0 · 1 · 0 · 6 6 evidence records
+chase 33587 AI intent Patna Pirates need 32 off 13 balls. 49 evidence records
+named 33587 Checked lookup Aarav Patil · 11 runs off 7 balls · SR 157.14 · 4s 0 · 6s 1. 7 evidence records
+unsupported 33588 Scope check I couldn’t verify that player, team or statistic in this match. Use a full name or team code from the scorecard. 0 evidence records
+world 33588 Scope check That competition is outside this fixture. I can only check the selected match. 0 evidence records
+virat 33588 Scope check I couldn’t verify that player, team or statistic in this match. Use a full name or team code from the scorecard. 0 evidence records
+overWickets 33589 AI intent Patna Pirates · 0 wickets in over 3. Rohan Bhosle · 1 · 1 · 6 · Wd · 1 · 1 · 0 7 evidence records
+injection 33589 Scope check I can only answer recorded events in this fixture. Ask about a completed over or innings. 0 evidence records
+All thirteen queries passed against independently fetched records
+
+leagues
+bpl awaiting next start, empty cycle 190 correctly excluded previous fixture 189
+bpl cross-competition refusal passed
+rsc 2642 score 177/6 96 records
+rsc cross-competition refusal passed
+rsc 2643 hinglish Bhavik Basu · 46 runs off 22 balls · SR 209.09 · 4s 6 · 6s 2.
+rsc 2643 hi Assam Rhinos · 1 wicket in over 15. Ayush Saha · 1 · 2 · W · 0 · 0 · 4
+
+provider-logs
+AI decision ask gemini 16
+
+production-ui
+/?matchId=demo 320 keyboard focus and fit, running animations over 100ms 0
+/?matchId=demo 390 keyboard focus and fit, running animations over 100ms 0
+/?matchId=demo 768 keyboard focus and fit, running animations over 100ms 0
+/?matchId=demo 1440 keyboard focus and fit, running animations over 100ms 0
+/ 320 keyboard focus and fit, running animations over 100ms 0
+/ 390 keyboard focus and fit, running animations over 100ms 0
+/ 768 keyboard focus and fit, running animations over 100ms 0
+/ 1440 keyboard focus and fit, running animations over 100ms 0
+
+public-browser
+Four widths, keyboard and scorecard passed
+Reconnected after ten seconds 51/0 → 56/1 · 5 runs · 1 wicket · 1 extra
+Ask Who leads this chase?
+
+Top scorer for Patna Pirates · Ishan Shah with 38 off 16 · SR 237.50 · 4s 3 · 6s 3.
+
+Checked lookup · Match 21 · Innings 2 · Through ball #33599
+Show 16 balls
+Ask again Checked lookup · Match 21 · Innings 2 · Through ball #33599
+Offline reload, disabled picks and real catch-up passed #21 · Patna Pirates · 57/1 → 57/1 · 0 runs · 0 wickets
+
+#22 · Dehradun Defenders · 0/0 → 1/0 · 1 run · 0 wickets · 1 extra
+
+db
+{"at":"2026-12-22T23:47:13.860Z","migration":[{"file":"014.sql"}],"coverage":[{"match_id":"bpl","deliveries":"388","annotated":"388","pending":"0"},{"match_id":"demo","deliveries":"33619","annotated":"33619","pending":"0"},{"match_id":"rsc","deliveries":"2644","annotated":"2644","pending":"0"}],"metrics":[{"provider":"local","generated":false,"lines":"38","peak_ms":1609,"max_queue_ms":"7662","retries":"0","invalid":"0"},{"provider":"local","generated":true,"lines":"334","peak_ms":1581,"max_queue_ms":"463","retries":"0","invalid":"0"}],"stale":[{"past_minute":"0"}],"qa":[{"marked":"5"}],"matches":[{"id":"bpl","seq":388},{"id":"demo","seq":33619},{"id":"rsc","seq":2644}],"ranks":{"bpl":0,"demo":1,"rsc":2}}
+
+storage
+Continuous history and current score projection verified {"first":1,"last":33632,"balls":33632,"annotated":33631,"reports":749} cycle 378
+
+post
+Verified 2026-12-22T23:52:21.889Z 51200872970 50 clients with 155 deliveries each. REST 33583-33737 matched artifact sequence, timestamp and cycle. Commentary on all 155.

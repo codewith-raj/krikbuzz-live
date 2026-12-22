@@ -2,17 +2,17 @@
 
 [Try the demo](https://krikbuzz-live-eight.vercel.app/?matchId=demo) · [Latest proof](production.md) · [AI cases](ai-evaluation.md) · [Prior public contracts](#public-contract) · [Prior matrix](#evaluation-matrix)
 
-## Release decision for abdca59
+## Release decision for d499be5
 
-**Verified on 22 December 2026 UTC.** [Implementation](https://github.com/codewith-raj/krikbuzz-live/commit/abdca5957af9f358bddcceabb37f6f640bdc4303) · [Local checks](audit/grounding-checks.txt) · [Production checks](audit/grounding-production.txt) · [Read-only database snapshot](audit/grounding-db.json)
+**Verified on 22 December 2026 UTC.** [Final deployment checks](audit/grounding-deployed.txt) · [50-client artifact](audit/grounding-50-deployed.json) · [Implementation](https://github.com/codewith-raj/krikbuzz-live/commit/abdca5957af9f358bddcceabb37f6f640bdc4303) · [Local checks](audit/grounding-checks.txt) · [Production checks](audit/grounding-production.txt) · [Read-only database snapshot](audit/grounding-db.json)
 
-The table distinguishes the current release from historical results. Latest production verification used public reads, guest Ask, unauthenticated access checks and controlled WebSocket clients. No public message, new production account, administrative ball or real prediction was created for this audit. Full authenticated production acceptance remains open.
+The application code, tests, migrations and dependencies are identical to abdca59. The final release adjusted the Vercel build filter after a documentation push triggered a rebuild. The table distinguishes the current release from historical results. Latest production verification used public reads, guest Ask, unauthenticated access checks and controlled WebSocket clients. No public message, new production account, administrative ball or real prediction was created for this audit. Full authenticated production acceptance remains open.
 
 | Requirement | Current evidence | Status |
 | --- | --- | --- |
 | M1 · Identity | Isolated signup, login, validation, role checks and signed Google fixtures. Production rejected guest access to protected operations. | Pass locally. Authenticated production flow previously tested. |
 | M2 · Cricket engine | 15 unit tests, 60 BPL games, RSC finals, slot recovery, clock races and standings reset. Production returned 300 consecutive demo records. | Pass in tested scope |
-| M3 · Delivery | [Latest realtime evidence](production.md) plus isolated overlap, slow inference, outage, replay and 100-client fan-out checks. | Pass. 50 clients, 397 ms maximum, 529 ms with allowance, no sequence errors. |
+| M3 · Delivery | [Latest realtime evidence](production.md) plus isolated overlap, slow inference, outage, replay and 100-client fan-out checks. | Pass. 50 clients, 431 ms maximum, 548 ms with allowance, no sequence errors. |
 | M4 · Predictions | 10/3/0 scoring, concurrent submissions, extras locking, duplicate settlement, cycle boundaries and bonus isolation passed. All three live rankings agreed with independent database sums. | Pass locally and for public reads. Live write flow previously tested. |
 | M5 · Chat | Isolated two-tab broadcast, account and room quota, 422, 429, no rejected persistence, closed failure path and multilingual rule suite. Live history 200 and guest send 401. | Pass locally. Approved public message and rejection on this release unverified. |
 | M6 · AI | 500/500 twice. All 13 live probes matched independently retrieved records. Vercel logs showed Gemini handling Ask. Qwen generated validated lines. | Pass for tested questions and coverage. Hosted backup not forced live. |
@@ -20,7 +20,7 @@ The table distinguishes the current release from historical results. Latest prod
 | G1 · Scaling | Two isolated Node instances with real Redis, client switch, worker restart and exactly one settlement. | Pass locally. Production uses PostgreSQL fan-out. |
 | G2 · Summaries | Eight retained production AI reports each included three highlights. | Pass |
 | Bonus · Offline | Public two-tab reconnect, offline reload, disabled stale picks and live catch-up. | Pass |
-| Bonus · Voice | Editable transcript and denied permission tests. Owner confirmed real microphone transcription and answer on this deployment. | Pass on owner’s device |
+| Bonus · Voice | Editable transcript and denied permission tests. Owner confirmed real microphone transcription and answer on the same application build before the deployment filter change. | Pass on owner’s device |
 | Bonus · Wicket push | Browser push network delivered a wicket with the match tab closed in isolation. Chrome resolved showNotification. | Pass in Chromium. OS display and current public push not independently verified. |
 
 ### Before and after

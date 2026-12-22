@@ -2,7 +2,26 @@
 
 [Live demo](https://krikbuzz-live-eight.vercel.app/?matchId=demo) · [Current acceptance matrix](acceptance.md) · [Reproduce locally](ai-evaluation.md) · [Deployment procedures](deployment.md)
 
-## Current application release
+## Final deployment · d499be5
+
+[GitHub Actions run](https://github.com/codewith-raj/krikbuzz-live/actions/runs/51200872970) · [Full artifact](audit/grounding-50-deployed.json) · [Live checks](audit/grounding-deployed.txt) · [Build configuration change](https://github.com/codewith-raj/krikbuzz-live/commit/d499be5ff572a091212a366a20f122d77304a518)
+
+A documentation push unexpectedly rebuilt the application because .vercelignore removed Git metadata before the comparison against the previous deployment. The adjusted filter keeps this context for the build. Docker still excludes Git, and the public build serves dist. The application code and migrations are identical to abdca59. The production alias and simulator both reported ready for `dpl_GMx7F31Egrc98nPkEm2qpit8v5X4` before this repeat.
+
+| Measurement | Final 50-client check starting 23:45:46 UTC |
+| --- | --- |
+| Duration and range | 360.576 seconds, 33583–33737 inclusive |
+| Scope | 155 deliveries per client, four fixtures, five innings changes |
+| Delivery integrity | 7,735 live and 15 replay frames, zero missing, duplicates or ordering errors |
+| Connection handoff | Five forced disconnects, 45 overlapping renewals, zero unexpected disconnects |
+| Live median / p95 / p99 | 135 / 161 / 174 ms |
+| Peak live latency | **431 ms**, **548 ms** with 117 ms clock allowance |
+| Maximum gap | 2,385 ms persisted, 2,692 ms uninterrupted receive, 8,257 ms including forced cuts |
+| Commentary | 155/155 at cutoff and on an independent REST reread |
+
+Chrome repeated the keyboard, responsive, offline and reconnect checks. The thirteen demo probes passed again. The last completed over at 33589 had zero wickets across seven events including a wide. The BPL fixture awaiting its first ball correctly excluded the previous cycle. RSC score, Hinglish individual runs and Hindi last-over wickets matched stored records. Deployment logs showed 16 Gemini Ask decisions. The read-only storage test found every sequence from 1 to 33,632 and reconstructed the current score. Ranking checks passed again for all three rooms. These checks do not repeat authenticated writes or a manual microphone test.
+
+## First run of the application changes · abdca59
 
 The Vercel alias and simulator reported ready for deployment `dpl_GLtx5Merz45z3wD2ovXWVrG7yVuW` at [abdca59](https://github.com/codewith-raj/krikbuzz-live/commit/abdca5957af9f358bddcceabb37f6f640bdc4303). The [read-only workflow](https://github.com/codewith-raj/krikbuzz-live/actions/runs/51199087214) connected 50 clients to demo at 23:35:35 UTC. [Download or inspect the per-client and per-delivery data](audit/grounding-50.json).
 
