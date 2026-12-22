@@ -67,3 +67,20 @@ Running 14 tests using 1 worker
   ok 13 [match] › tests\browser.spec.ts:618:1 › Six question picks settle together and update the wallet once (2.8s)
   ok 14 [broadcast] › tests\broadcast.spec.ts:3:1 › Broadcast switches both ways, persists on restart and fits mobile and desktop (19.0s)
   14 passed (1.7m)
+
+Local model check using the same Qwen weights as the production image.
+No provider doubles or template fallback in the nine generated lines below.
+
+> krikbuzz@1.0.0 test:provider
+> tsx tests/provider.ts
+
+0 Arnav Ali bowls a dot ball.
+1 Aarav Patil takes a single off Arnav Ali.
+2 Aarav Patil takes two off Arnav Ali.
+3 Aarav Patil takes three runs off Arnav Ali.
+4 Aarav Patil strikes four off Arnav Ali.
+6 Aarav Patil hits a six off Arnav Ali.
+wide Arnav Ali bowls a wide to Aarav Patil.
+no-ball Arnav Ali bowls a no-ball.
+wicket Arnav Ali bowls Aarav Patil.
+Provider checks passed for model Qwen2.5-0.5B-Instruct

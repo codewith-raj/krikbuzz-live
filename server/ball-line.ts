@@ -1,50 +1,57 @@
 import type { Ball } from '../shared/cricket.ts'
 import type { Choose } from './ai.ts'
 
-const scoring = 'hits adds scores takes gets picks up puts away sends smashes strikes collects earns'
-const outcomes: Record<string, [string, string]> = {
-  0: ['dot scoreless', 'bowls delivers sends down keeps quiet tight'],
-  1: ['single one 1', scoring + ' run'],
-  2: ['two 2', scoring + ' runs'],
-  3: ['three 3', scoring + ' runs'],
-  4: ['four 4', scoring + ' boundary rope fence finds runs reaches'],
-  6: ['six 6', scoring + ' clears over rope fence maximum runs'],
-  wide: ['wide', 'bowls delivers sends down concedes extra one 1 run'],
-  'no-ball': ['no-ball', 'bowls delivers sends down concedes extra one 1 run'],
-  bowled: ['bowls dismisses removes', 'out'],
+const scoring = 'hits adds scores takes gets picks puts sends smashes strikes collects earns'
+const bowling = 'bowls delivers sends'
+const outcomes: Record<string, [string, string, string]> = {
+  0: ['dot scoreless', bowling, 'down tight'],
+  1: ['single one 1', scoring, 'run'],
+  2: ['two 2', scoring, 'runs'],
+  3: ['three 3', scoring, 'runs'],
+  4: ['four 4', scoring + ' finds reaches', 'boundary rope fence runs'],
+  6: ['six 6', scoring + ' clears', 'over rope fence maximum runs'],
+  wide: ['wide', bowling + ' concedes', 'down extra one 1 run'],
+  'no-ball': ['no-ball', bowling + ' concedes', 'down extra one 1 run'],
+  bowled: ['dismisses bowls removes', '', ''],
 }
 
-function grounded(line: string, subject: string, other: string, markers: string[], vocabulary: string) {
+function grounded(line: string, subject: string, other: string, rules: string[]) {
   if (typeof line !== 'string' || line.length > 120 || /[\r\n]/.test(line)) return false
   if (!line.startsWith(subject + ' ')) return false
+  const [keywords, actions, vocabulary] = rules
+  const markers = keywords.split(' ')
   const rest = line.slice(subject.length + 1).replace(/[.!]$/, '')
-  const text = rest.endsWith(' ' + other) ? rest.slice(0, -(other.length + 1)) : rest
-  const tokens = text.split(' ')
+  const named = rest.endsWith(' ' + other)
+  const text = named ? rest.slice(0, -(other.length + 1)) : rest
+  if (!actions) return named && markers.includes(text)
+  const [verb, ...tokens] = text.split(' ')
+  if (!actions.split(' ').includes(verb)) return false
   const allowed = new Set([
     ...markers,
-    ...('a an the for from off to with ball delivery this on ' + vocabulary).split(' '),
+    ...('a an the for from off to with ball delivery this on up away ' + vocabulary).split(' '),
   ])
-  if (tokens.length < 2 && !rest.endsWith(' ' + other)) return false
   if (!tokens.every((word) => allowed.has(word))) return false
-  if (markers.includes('dismisses') && !rest.endsWith(' ' + other)) return false
+  if (markers.includes('dot') && !text.includes('dot ball') && !text.includes('scoreless delivery'))
+    return false
   return tokens.filter((word) => markers.includes(word)).length === 1
 }
 
+export type LineFacts = { striker: string; bowler: string; outcome: string; runs: number }
 export async function writeBallLine(b: Ball, model: Choose, timeout = 4800) {
-  const [keywords, vocabulary] = outcomes[b.dismissal ?? b.extra ?? b.batRuns]
-  const markers = keywords.split(' ')
+  const rules = outcomes[b.dismissal ?? b.extra ?? b.batRuns]
+  const keyword = rules[0].split(' ')[0]
   const [subject, other] = b.batRuns ? [b.striker, b.bowler] : [b.bowler, b.striker]
-  const facts = {
+  const facts: LineFacts = {
     striker: b.striker,
     bowler: b.bowler,
-    outcome: b.dismissal ?? markers[0],
+    outcome: b.dismissal ?? keyword,
     runs: b.totalRuns,
   }
   const instruction =
     'Write one short English cricket commentary line using only this ball. Start with ' +
     subject +
     ' followed by a verb. Include the word "' +
-    markers[0] +
+    (keyword === 'dot' ? 'dot ball' : keyword) +
     '". ' +
     (b.wicket ? 'End with the striker’s full name. ' : '') +
     'Lowercase except names. No other names, numbers, shot details or score. End with . or !'
@@ -56,7 +63,7 @@ export async function writeBallLine(b: Ball, model: Choose, timeout = 4800) {
         timer = setTimeout(() => resolve(''), timeout)
       }),
     ])
-    return grounded(line, subject, other, markers, vocabulary) ? line : null
+    return grounded(line, subject, other, rules) ? line : null
   } catch {
     return null
   } finally {

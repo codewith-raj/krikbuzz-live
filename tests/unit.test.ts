@@ -98,6 +98,11 @@ test('commentary accepts a grounded line for every outcome', async () => {
       (ball.wicket ? ' ' + ball.striker : '') +
       '.'
     assert.equal(await writeBallLine(ball, async () => line), line)
+    if (ball.wicket)
+      assert.equal(
+        await writeBallLine(ball, async () => ball.bowler + ' bowls to ' + ball.striker + '.'),
+        null,
+      )
   }
 })
 test('buckets and awards', () => {

@@ -1,6 +1,7 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import { db, loop, Problem } from './db.ts'
 import { askLabels, type Choose } from './ai.ts'
+import type { LineFacts } from './ball-line.ts'
 import { allLineups as lineups, type Ball } from '../shared/cricket.ts'
 
 export const requestInference: Choose = async (lane, _, data, choices) => {
@@ -64,11 +65,40 @@ function task(lane: string, data: unknown, choices: string[]) {
       '\nIndex:',
   }
 }
-export const infer: Choose = async (lane, instruction, data, choices) => {
+const predicates: Record<string, string> = {
+  dot: '(" bowls a" | " delivers a" | " sends down a") (" dot ball" | " scoreless delivery")',
+  bowled: '(" dismisses" | " bowls" | " removes")',
+  wide: '(" concedes" | " delivers" | " bowls") " a wide"',
+  'no-ball': '(" concedes" | " delivers" | " bowls") " a no-ball"',
+  single: '(" takes" | " adds" | " picks up" | " collects") " a single"',
+  four: '(" hits" | " smashes" | " strikes" | " finds the boundary for") (" four" | " four runs")',
+  six: '(" hits a" | " smashes a" | " strikes a" | " clears the rope for") " six"',
+}
+function linePrompt({ striker, bowler, outcome, runs }: LineFacts) {
+  const batting = runs > 0 && outcome !== 'wide' && outcome !== 'no-ball'
+  const prefix = batting ? striker : bowler
+  const predicate =
+    predicates[outcome] ??
+    '(" adds" | " takes" | " picks up" | " collects") ' + JSON.stringify(' ' + outcome) + ' " runs"?'
+  const opponent =
+    outcome === 'bowled'
+      ? JSON.stringify(' ' + striker)
+      : '(' + JSON.stringify(batting ? ' off ' + bowler : ' to ' + striker) + ')?'
+  const grammar = 'root ::= ' + predicate + ' ' + opponent + ' ("." | "!")'
+  return {
+    labels: [],
+    prefix,
+    grammar,
+    prompt:
+      'Write live cricket commentary for this delivery. ' +
+      JSON.stringify({ striker, bowler, outcome }),
+  }
+}
+export const infer: Choose = async (lane, _, data, choices) => {
   const writing = lane === 'commentary' && choices.length === 0
-  const { labels, prompt } = writing
-    ? { labels: choices, prompt: instruction + '\n' + JSON.stringify(data) }
-    : task(lane, data, choices)
+  const { labels, prompt, prefix, grammar } = writing
+    ? linePrompt(data as LineFacts)
+    : { ...task(lane, data, choices), prefix: '', grammar: undefined }
   const response = await fetch(
     'http://127.0.0.1:' + (process.env.INFERENCE_PORT ?? '8080') + '/completion',
     {
@@ -76,14 +106,14 @@ export const infer: Choose = async (lane, instruction, data, choices) => {
       headers: { 'content-type': 'application/json' },
       signal: AbortSignal.timeout(writing ? 1600 : 5700),
       body: JSON.stringify({
-        prompt: '<|im_start|>user\n' + prompt + '<|im_end|>\n<|im_start|>assistant\n',
+        prompt: '<|im_start|>user\n' + prompt + '<|im_end|>\n<|im_start|>assistant\n' + prefix,
         stop: writing ? ['\n', '<|im_end|>'] : undefined,
-        grammar: writing
-          ? undefined
-          : lane === 'moderation'
+        grammar:
+          grammar ??
+          (lane === 'moderation'
             ? 'root ::= "Safe" | "Unsafe"'
-            : 'root ::= ' + labels.map((_, i) => JSON.stringify(String(i))).join(' | '),
-        temperature: writing ? 0.4 : lane === 'commentary' ? 0.85 : 0,
+            : 'root ::= ' + labels.map((_, i) => JSON.stringify(String(i))).join(' | ')),
+        temperature: lane === 'commentary' ? 0.85 : 0,
         n_predict: writing ? 28 : lane === 'moderation' ? 4 : String(labels.length - 1).length,
         cache_prompt: true,
       }),
@@ -91,7 +121,7 @@ export const infer: Choose = async (lane, instruction, data, choices) => {
   )
   if (!response.ok) throw Error('Inference failed')
   const { content } = await response.json()
-  if (writing && typeof content === 'string') return content
+  if (writing && typeof content === 'string') return prefix + content
   if (lane === 'moderation') {
     if (content === 'Safe') return 'allow'
     if (content === 'Unsafe') return 'block'

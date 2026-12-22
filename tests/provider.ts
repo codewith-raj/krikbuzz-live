@@ -49,6 +49,15 @@ try {
   const line = await commentary(b, model)
   assert.ok(line.includes(b.striker))
   assert.ok(line.includes('4/0'))
+  if (!hosted && embedded && model) {
+    const { writeBallLine } = await import('../server/ball-line.ts')
+    const { deliver, fresh } = await import('../shared/cricket.ts')
+    for (const outcome of [0, 1, 2, 3, 4, 6, 'wide', 'no-ball', 'wicket'] as const) {
+      const result = await writeBallLine(deliver(fresh(), outcome, 1, 0), model)
+      assert.ok(result, 'Missing validated model output for ' + outcome)
+      console.log(outcome, result)
+    }
+  }
   assert.equal((await summarize([b], model)).source, 'AI summary')
   await moderate('Good batting today!', model)
   await assert.rejects(moderate('You are a worthless loser', model), /respectful/)
