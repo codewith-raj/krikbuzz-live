@@ -1,0 +1,57 @@
+{
+  "commit": "11bb308",
+  "first": {
+    "now": 1797955704935,
+    "active": "rsc",
+    "matches": [
+      {
+        "id": "rsc",
+        "seq": 1154,
+        "cycle": 6,
+        "innings": 1,
+        "over": 10,
+        "last": 1797955701935,
+        "nextPrediction": {
+          "cycle": 6,
+          "innings": 1,
+          "over": 11
+        }
+      },
+      {
+        "id": "demo",
+        "seq": 22061,
+        "cycle": 188,
+        "innings": 1,
+        "over": 1,
+        "nextPrediction": null
+      }
+    ]
+  },
+  "second": {
+    "now": 1797955721274,
+    "active": "rsc",
+    "matches": [
+      {
+        "id": "rsc",
+        "seq": 1154,
+        "cycle": 6,
+        "innings": 1,
+        "over": 10,
+        "last": 1797955701935,
+        "nextPrediction": {
+          "cycle": 6,
+          "innings": 1,
+          "over": 11
+        }
+      },
+      {
+        "id": "demo",
+        "seq": 22061,
+        "cycle": 188,
+        "innings": 1,
+        "over": 1,
+        "nextPrediction": null
+      }
+    ]
+  }
+}

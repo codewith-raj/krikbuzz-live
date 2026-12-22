@@ -270,7 +270,11 @@ export function useLive(session: Session | undefined, room: string, initial?: Sn
       .catch(() => undefined)
       .then((stored) => {
         if (stopped) return
-        if (stored && !initial) {
+        if (
+          stored &&
+          stored.id === room &&
+          (!initial || (stored.seq <= initial.seq && initial.seq - stored.seq <= 512))
+        ) {
           data = stored
           established = true
           setSnapshot(stored)

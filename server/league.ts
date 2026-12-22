@@ -34,13 +34,10 @@ export async function finishMatch(c: Tx, b: Ball) {
     c,
     rows.map((r) => r.body),
   )
-  await c.query('INSERT INTO bpl_results(cycle,game,first,second,stats) VALUES($1,$2,$3,$4,$5)', [
-    b.cycle,
-    b.score.bpl,
-    b.score.first!.runs,
-    b.score.runs,
-    stats,
-  ])
+  await c.query(
+    'INSERT INTO bpl_results(cycle,game,first,second,stats,storage) VALUES($1,$2,$3,$4,$5,$6)',
+    [b.cycle, b.score.bpl, b.score.first!.runs, b.score.runs, stats, b.matchId],
+  )
 }
 
 type Result = GameResult & { cycle: number; stats: MatchStats | null }
@@ -49,7 +46,7 @@ export async function league(c: Tx | typeof db = db): Promise<League> {
   const { rows } = await c.query<Result & { start_cycle: number }>(`
     WITH season AS (
       SELECT (state->>'cycle')::int - coalesce((state->>'bpl')::int,0) + 1 AS start_cycle
-      FROM matches WHERE id='demo'
+      FROM matches WHERE id IN ('bpl','demo') ORDER BY id LIMIT 1
     )
     SELECT start_cycle,r.* FROM season LEFT JOIN bpl_results r ON r.cycle>=start_cycle
     ORDER BY r.cycle`)

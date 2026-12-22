@@ -1,3 +1,4 @@
+import { SignJWT } from 'jose'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -56,6 +57,13 @@ try {
   await api('/auth/login', 401, { ...user, password: 'wrongpass' })
   assert.equal((await api('/auth/login', 200, user)).user.id, fan.user.id)
   for (const route of ['/simulate', '/predictions', '/chat', '/push']) await api(root + route, 401, {})
+  const expired = await new SignJWT({})
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuer('krikbuzz')
+    .setSubject(fan.user.id)
+    .setExpirationTime(Math.floor(Date.now() / 1000) - 1)
+    .sign(new TextEncoder().encode(process.env.JWT_SECRET))
+  await api(root + '/predictions', 401, {}, expired)
   await api(root + '/simulate', 401, {}, 'fake')
   await api(root + '/simulate', 403, {}, token)
   process.env.ADMIN_EMAIL = 'admin@example.com'
@@ -199,7 +207,6 @@ try {
   console.log(
     'Prediction race, illegal first ball, repeated settlement, admin simulation, replay handoff and pinned Ask passed',
   )
-  process.env.CHAT_MODERATION = '1'
   await api(root + '/chat', 422, { text: 'idiot' }, token)
   await api(root + '/chat', 422, { text: 'loser' }, token)
   await assert.rejects(moderate('nice shot'), /unavailable/)
@@ -207,8 +214,7 @@ try {
   await sleep(180)
   assert.equal(first.events.filter((e) => e.type === 'chat').length, 0)
   assert.equal((await api(root + '/chat')).messages.length, 0)
-  delete process.env.CHAT_MODERATION
-  for (const text of ['idiot', 'loser', 'चूतिया', '👨‍👩‍👧‍👦', '<b>What a finish!</b>']) {
+  for (const text of ['What a catch!', 'Six!', 'शानदार', '👨‍👩‍👧‍👦', '<b>What a finish!</b>']) {
     assert.equal((await api(root + '/chat', 200, { text }, admin)).message.text, text)
   }
   await api(root + '/chat', 400, { text: '  ' }, admin)

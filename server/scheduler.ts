@@ -54,6 +54,8 @@ export function calendar(cfg: Config) {
 type Plan = { origin: number; duration: number; deliveries: Outcome[]; index: number }
 type Clock = { active: Room; nextBpl: number; config: Config; demo?: Plan; rsc?: Plan }
 type Row = { state: State; seq: number }
+// "demo" remains the historical BPL key in persisted broadcast plans and archives.
+export const storageId = (id: Room) => (id === 'demo' ? 'bpl' : 'rsc')
 const parked = Number.MAX_SAFE_INTEGER
 function opening(room: Room, cycle = 1, game = 1): State {
   return room === 'demo'
@@ -113,7 +115,7 @@ export async function currentWindow(room: string) {
   const {
     rows: [row],
   } = await db.query<Row & { body: Clock }>(
-    "SELECT body, state, seq FROM broadcast JOIN matches ON matches.id=body->>'active' WHERE broadcast.id AND matches.id=$1",
+    "SELECT body, state, seq FROM broadcast JOIN matches ON matches.id=CASE WHEN body->>'active'='demo' THEN 'bpl' ELSE 'rsc' END WHERE broadcast.id AND matches.id=$1",
     [room],
   )
   return row ? predictionWindow(row.body, row, Date.now()) : null
@@ -142,7 +144,7 @@ function schedule(k: Clock, now: number): Schedule {
 async function save(c: Tx, id: Room, row: Row) {
   // Disable the legacy per-room timer, including while old workers drain.
   await c.query('UPDATE matches SET seq=$2,state=$3,due=$4 WHERE id=$1', [
-    id,
+    storageId(id),
     row.seq,
     row.state,
     parked,
@@ -154,7 +156,10 @@ async function reset(c: Tx, id: Room, row: Row, at: number) {
   const final = game > (id === 'demo' ? finalGame : rscFinal)
   if (final) await archive(c, id, at)
   row.state = opening(id, s.cycle + 1, final ? 1 : game)
-  await c.query('INSERT INTO cycles VALUES($1,$2,NULL) ON CONFLICT DO NOTHING', [id, row.state.cycle])
+  await c.query('INSERT INTO cycles VALUES($1,$2,NULL) ON CONFLICT DO NOTHING', [
+    storageId(id),
+    row.state.cycle,
+  ])
   await save(c, id, row)
 }
 async function activate(c: Tx, now: number, config: Config, demo: Row) {
@@ -163,7 +168,7 @@ async function activate(c: Tx, now: number, config: Config, demo: Row) {
   const k: Clock = { active: 'rsc', nextBpl: start, config }
   await c.query("INSERT INTO matches(id,state,due) VALUES('rsc',$1,$2)", [opening('rsc'), parked])
   await c.query("INSERT INTO cycles VALUES('rsc',1,NULL)")
-  if (demo.seq) {
+  if (demo.seq || demo.state.result) {
     // One-time cutover. Do not replay slots over matches played by the old engine.
     const {
       rows: [{ last, used }],
@@ -202,14 +207,19 @@ async function begin(c: Tx, k: Clock, id: Room, row: Row, at: number) {
   k.active = id
   k[id] = plan(row, at, id === 'demo' ? k.config.bplMs : k.config.rscMs)
 }
-async function publish(c: Tx, id: Room, row: Row, balls: Ball[], now: number) {
+async function publish(c: Tx, room: Room, row: Row, balls: Ball[], now: number) {
+  const id = storageId(room)
   await c.query(
     `INSERT INTO balls(match_id,seq,cycle,innings,over_no,body)
  SELECT $1,(b->>'seq')::int,(b->>'cycle')::int,(b->>'innings')::int,(b->>'over')::int,b
  FROM jsonb_array_elements($2::jsonb) b`,
     [id, JSON.stringify(balls)],
   )
-  await save(c, id, row)
+  await save(c, room, row)
+  await c.query("INSERT INTO jobs(match_id,seq,kind) SELECT $1,unnest($2::int[]),'commentary'", [
+    id,
+    balls.map((b) => b.seq),
+  ])
   const picks =
     balls.length <= 2 ||
     (
@@ -222,7 +232,6 @@ async function publish(c: Tx, id: Room, row: Row, balls: Ball[], now: number) {
     if (picks) await settle(c, b)
     if (b.timestamp >= now - 60000) {
       await emit(c, id, b)
-      await c.query("INSERT INTO jobs(match_id,seq,kind) VALUES($1,$2,'commentary')", [id, b.seq])
       if (b.wicket)
         await c.query(
           'INSERT INTO alerts(sub_id,seq) SELECT id,$2 FROM subscriptions WHERE match_id=$1',
@@ -239,16 +248,56 @@ async function publish(c: Tx, id: Room, row: Row, balls: Ball[], now: number) {
       last.cycle,
       last.score.result,
     ])
-    if (id === 'demo') await finishMatch(c, last)
+    if (room === 'demo') await finishMatch(c, last)
     else await finishCupMatch(c, last)
   }
+}
+// Called once under the broadcast lock. Retain all historical demo cursors.
+async function splitRooms(c: Tx, scheduled: boolean) {
+  const old = await state('demo', c, true)
+  const s = old.state
+  const active = !s.result && (s.started || s.legalBalls || s.first)
+  const carried = active
+    ? (
+        await c.query("SELECT count(*)::int AS n FROM balls WHERE match_id='demo' AND cycle=$1", [
+          s.cycle,
+        ])
+      ).rows[0].n
+    : 0
+  const copy = { ...s }
+  if (carried && copy.openingSeq) copy.openingSeq = 1
+  await c.query("INSERT INTO matches VALUES('bpl',$1,$2,$3)", [carried, copy, parked])
+  await c.query("INSERT INTO cycles VALUES('bpl',$1,$2)", [s.cycle, s.result ?? null])
+  if (carried) {
+    await c.query(
+      `INSERT INTO balls(match_id,seq,cycle,innings,over_no,body,commentary)
+   SELECT 'bpl',seq-$2,cycle,innings,over_no,
+    body || jsonb_build_object('matchId','bpl','seq',seq-$2,'score',
+      CASE WHEN body->'score' ? 'openingSeq' THEN jsonb_set(body->'score','{openingSeq}','1') ELSE body->'score' END),commentary
+   FROM balls WHERE match_id='demo' AND cycle=$1`,
+      [s.cycle, old.seq - carried],
+    )
+  }
+  if (scheduled || old.seq) {
+    await c.query(
+      "UPDATE predictions SET match_id='bpl' WHERE match_id='demo' AND cycle=$1 AND status IN ('picked','locked')",
+      [s.cycle],
+    )
+  }
+  const cycle = old.seq || scheduled ? s.cycle + 1 : s.cycle
+  await c.query("INSERT INTO cycles VALUES('demo',$1,NULL) ON CONFLICT DO NOTHING", [cycle])
+  await c.query("UPDATE matches SET state=$1,due=0 WHERE id='demo'", [
+    { ...fresh(cycle, null, 1, 2, false), exhibition: true },
+  ])
 }
 async function tick(c: Tx, now: number, config: Config) {
   const {
     rows: [stored],
   } = await c.query('SELECT * FROM broadcast WHERE id FOR UPDATE')
+  const exists = (await c.query("SELECT 1 FROM matches WHERE id='bpl'")).rowCount
+  if (!exists) await splitRooms(c, !!stored.body)
   if (stored.due > now) return stored.body as Clock
-  const demo = await state('demo', c, true)
+  const demo = await state('bpl', c, true)
   const k: Clock = stored.body ?? (await activate(c, now, config, demo))
   const rows = { demo, rsc: await state('rsc', c, true) }
   let completed = 0
@@ -264,7 +313,7 @@ async function tick(c: Tx, now: number, config: Config) {
     const balls: Ball[] = []
     while (p.index < p.deliveries.length && deadline(p) <= now && deadline(p) < k.nextBpl) {
       const at = deadline(p)
-      const b = deliver(row.state, p.deliveries[p.index++], ++row.seq, at, id)
+      const b = deliver(row.state, p.deliveries[p.index++], ++row.seq, at, storageId(id))
       row.state = b.score
       balls.push(b)
     }
@@ -293,9 +342,11 @@ export async function syncClock(at?: number, config = defaults) {
   let now = at ?? Date.now()
   const {
     rows: [stored],
-  } = await db.query('SELECT body,due FROM broadcast WHERE id')
+  } = await db.query(
+    "SELECT body,due,EXISTS(SELECT 1 FROM matches WHERE id='bpl') AS split FROM broadcast WHERE id",
+  )
   let k: Clock = stored.body
-  if (!k || Number(stored.due) <= now) {
+  if (!stored.split || !k || Number(stored.due) <= now) {
     do {
       k = await transaction((c) => tick(c, now, config))
       now = at ?? Date.now()

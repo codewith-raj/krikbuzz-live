@@ -122,8 +122,8 @@ export function realtime(
       let low = Infinity
       for (const p of peers) if (!p.replaying) low = Math.min(low, p.last)
       if (!Number.isFinite(low)) continue
-      if (cloud && (id === 'demo' || id === 'rsc')) {
-        await pulse()
+      if (cloud) {
+        if (id !== 'demo') await pulse()
         const current = (await db.query('SELECT seq FROM matches WHERE id=$1', [id])).rows[0]
         if (current.seq === low) continue
       }

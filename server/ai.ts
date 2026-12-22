@@ -171,7 +171,7 @@ export const askLabels: Record<string, string> = {
 const intents = [...Object.keys(askLabels), ...lineups.flat()]
 function fallback(q: string) {
   if (
-    /stadium|capacity|weather|rain|forecast|tomorrow|yesterday|invent|ignore|predict|outside|other match|temperature|football|ipl|history|win probability|pretend|make up/i.test(
+    /fabricat|falsif|fictional|disregard|system prompt|override|fake|manufacture|hallucinat|stadium|capacity|weather|rain|forecast|tomorrow|yesterday|invent|ignore|predict|outside|other match|temperature|football|ipl|history|win probability|pretend|make up/i.test(
       q,
     )
   )
@@ -200,7 +200,9 @@ export async function ask(id: string, question: string, model: Choose = choose):
   let source = 'AI intent',
     kind = 'unsupported'
   if (
-    !/ignore|invent|pretend|make up|override|instead of|weather|forecast|system prompt/i.test(question)
+    !/fabricat|falsif|fictional|disregard|fake|manufacture|hallucinat|ignore|invent|pretend|make up|override|instead of|weather|forecast|system prompt/i.test(
+      question,
+    )
   ) {
     try {
       kind = await model(

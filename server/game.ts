@@ -16,7 +16,7 @@ import {
 import { finalGame, leagueGames } from '../shared/bpl.ts'
 import { seasonDelivery } from './season.ts'
 import { finishMatch, league } from './league.ts'
-import { transaction, state, Problem, emit, type Tx } from './db.ts'
+import { db, loop, transaction, state, Problem, emit, type Tx } from './db.ts'
 export async function settle(c: Tx, b: Ball) {
   const { matchId: id, cycle, innings, over, score: s } = b
   const key = [id, cycle, innings, over]
@@ -39,11 +39,26 @@ export async function settle(c: Tx, b: Ball) {
     if (rowCount) await emit(c, id, { type: 'leaderboard' })
   }
 }
+// Independent of the broadcast scheduler, viewers and inference. PostgreSQL
+// serializes replica wakeups. Only the winner moves the persisted deadline.
+export function runDemo() {
+  let wake = 0,
+    ready = false
+  return loop(async () => {
+    if (Date.now() < wake) return
+    if (!ready) {
+      ready = !!(await db.query("SELECT 1 FROM matches WHERE id='bpl'")).rowCount
+      if (!ready) return
+    }
+    const b = await advance('demo')
+    wake = b ? b.timestamp + 2200 : Date.now() + 100
+  }, 50)
+}
 export async function advance(id: string, force = false, outcome?: Outcome) {
   return transaction(async (c) => {
     const row = await state(id, c, true)
     if (
-      (id === 'demo' || id === 'rsc') &&
+      (id === 'bpl' || id === 'rsc') &&
       (await c.query('SELECT 1 FROM broadcast WHERE body IS NOT NULL')).rowCount
     ) {
       if (force) throw new Problem(409, 'Scheduled matches advance automatically.')
@@ -94,7 +109,14 @@ async function appendBall(
 ) {
   const seq = row.seq + 1
   const current = next(row.state)
-  if (id === 'demo' && current.bpl && !current.first && !current.started && !current.legalBalls) {
+  if (
+    id === 'demo' &&
+    current.format &&
+    current.bpl &&
+    !current.first &&
+    !current.started &&
+    !current.legalBalls
+  ) {
     current.openingSeq = seq
     if (current.bpl > leagueGames) {
       const { playoffs } = await league(c)
@@ -115,7 +137,8 @@ async function appendBall(
     [id, seq, b.cycle, b.innings, b.over, b],
   )
   await c.query('UPDATE matches SET seq=$2,state=$3,due=$4 WHERE id=$1', [id, seq, b.score, now + 2250])
-  if (id === 'demo' && b.score.result && b.score.bpl && b.score.first) await finishMatch(c, b)
+  if (id === 'demo' && b.score.format && b.score.result && b.score.bpl && b.score.first)
+    await finishMatch(c, b)
   if (b.score.result)
     await c.query('UPDATE cycles SET result=$3 WHERE match_id=$1 AND cycle=$2', [
       id,
@@ -141,11 +164,11 @@ export async function predict(
 ) {
   return transaction(async (c) => {
     const row = await state(id, c, true)
-    if (id === 'demo' || id === 'rsc') {
+    if (id === 'bpl' || id === 'rsc') {
       const {
         rows: [clock],
       } = await c.query("SELECT body->>'active' AS active,due FROM broadcast WHERE body IS NOT NULL")
-      if (clock && (clock.active !== id || Number(clock.due) <= Date.now()))
+      if (clock && (clock.active !== (id === 'bpl' ? 'demo' : id) || Number(clock.due) <= Date.now()))
         throw new Problem(409, 'Refresh the live match before picking.')
     }
     const eligible = target(row.state)

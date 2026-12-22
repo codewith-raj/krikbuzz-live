@@ -175,6 +175,7 @@ export function squadsFor(game?: number, roster = 2, playoffs?: number[][], rsc?
 }
 export function gameForCycle(s: State, cycle: number) {
   const game = (s.rsc ?? s.bpl ?? 0) + cycle - s.cycle
+  if (s.exhibition) return ((((game - 1) % leagueGames) + leagueGames) % leagueGames) + 1
   return game > 0 ? game : undefined
 }
 export const buckets = ['0-5', '6-10', '11+'] as const
@@ -189,6 +190,7 @@ export type Total = { runs: number; wickets: number; legalBalls: number }
 export const T20_OVERS = 20
 // Original persisted snapshots have no format. Both innings must use the same limit.
 export type State = Total & {
+  exhibition?: true
   format?: 'T20'
   rsc?: number
   bpl?: number
@@ -261,11 +263,17 @@ export function fresh(
 }
 export function next(s: State) {
   if (!s.ended) return s
+  if (s.first && s.bpl && s.exhibition)
+    return {
+      ...fresh(s.cycle + 1, null, (s.bpl % leagueGames) + 1, 2, false),
+      exhibition: true as const,
+    }
   if (s.first && s.rsc) return { ...fresh(s.cycle + 1, null, null, 2, true), rsc: s.rsc + 1 }
   if (s.first) return fresh(s.cycle + 1, null, (s.bpl ?? 0) + 1)
   const { runs, wickets, legalBalls } = s
   return {
     ...fresh(s.cycle, { runs, wickets, legalBalls }, s.bpl ?? null, s.roster ?? 1, s.format === 'T20'),
+    ...(s.exhibition ? { exhibition: s.exhibition } : {}),
     ...(s.rsc ? { rsc: s.rsc } : {}),
     ...(s.openingSeq ? { openingSeq: s.openingSeq } : {}),
     ...(s.playoffs ? { playoffs: s.playoffs } : {}),
@@ -281,6 +289,7 @@ export const required = (s: State) => (s.ended || !ballsLeft(s) ? 0 : (6 * neede
 export const over = (s: State) => Math.floor(s.legalBalls / 6) + 1
 export function target(s: State) {
   if (
+    !s.exhibition &&
     ((s.bpl ?? 0) >= leagueGames || (s.rsc ?? 0) >= rscGames) &&
     s.first &&
     (s.ended || (s.started && over(s) >= overLimit(s)))
@@ -479,6 +488,7 @@ export function rebuild(balls: Ball[]) {
         balls.length ? (balls[0].score.roster ?? 1) : 2,
         !balls.length || balls[0].score.format === 'T20',
       ),
+      ...(balls[0]?.score.exhibition ? { exhibition: true as const } : {}),
       ...(balls[0]?.score.rsc ? { rsc: balls[0].score.rsc } : {}),
       ...(balls[0]?.score.openingSeq ? { openingSeq: balls[0].score.openingSeq } : {}),
       ...(balls[0]?.score.playoffs ? { playoffs: balls[0].score.playoffs } : {}),

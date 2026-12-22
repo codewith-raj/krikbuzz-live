@@ -17,6 +17,7 @@ export async function recordReport(c: Tx, balls: Ball[]) {
   ])
 }
 type Result = {
+  storage: string
   cycle: number
   game: number
   stats: MatchStats | null
@@ -26,7 +27,7 @@ type Result = {
   result: string
 }
 // Backfill only completed, pre-migration matches. Older balls have no distance measurements.
-async function legacy(room: Room, missing: Result[]) {
+async function legacy(room: string, missing: Result[]) {
   if (!missing.length) return
   const { rows } = await db.query<ReportBall & { cycle: number }>(
     `SELECT cycle, innings, body->>'bowler' AS bowler,
@@ -52,28 +53,32 @@ const published = new Map<Room, { cycle: number; report: Bulletin }>()
 export async function bulletin(room: Room): Promise<Bulletin> {
   const final = room === 'demo' ? finalGame : rscFinal
   const table = room === 'demo' ? 'bpl_results' : 'rsc_results'
+  const source = room === 'demo' ? 'r.storage' : "'rsc'"
   const cached = published.get(room)
   if (cached) {
     const { rows } = await db.query<{ cycle: number | null }>(
       `SELECT m.cycle FROM ${table} r
-       LEFT JOIN match_reports m ON m.match_id=$1 AND m.cycle=r.cycle
+       LEFT JOIN match_reports m ON m.match_id=${source} AND m.cycle=r.cycle
        ORDER BY r.cycle DESC LIMIT 1`,
-      [room],
+      [],
     )
     if (rows[0]?.cycle === cached.cycle) return cached.report
   }
   const { rows: current } = await db.query<Result>(
-    `SELECT r.*,m.facts,c.result FROM ${table} r
- JOIN cycles c ON c.match_id=$1 AND c.cycle=r.cycle
- LEFT JOIN match_reports m ON m.match_id=$1 AND m.cycle=r.cycle
- WHERE c.result IS NOT NULL AND r.cycle >= (SELECT cycle-game+1 FROM ${table} ORDER BY cycle DESC LIMIT 1) ORDER BY r.cycle DESC LIMIT $2`,
-    [room, final],
+    `SELECT r.*,${source} AS storage,m.facts,c.result FROM ${table} r
+ JOIN cycles c ON c.match_id=${source} AND c.cycle=r.cycle
+ LEFT JOIN match_reports m ON m.match_id=${source} AND m.cycle=r.cycle
+ WHERE c.result IS NOT NULL AND r.cycle >= (SELECT cycle-game+1 FROM ${table} ORDER BY cycle DESC LIMIT 1) ORDER BY r.cycle DESC LIMIT $1`,
+    [final],
   )
   const last = current[0]
-  await legacy(
-    room,
-    current.filter((r) => !r.facts),
-  )
+  for (const [id, missing] of Object.entries(
+    Object.groupBy(
+      current.filter((r) => !r.facts),
+      (r) => r.storage,
+    ),
+  ))
+    await legacy(id, missing!)
   const all = current.flatMap((r) => (r.facts ? [r.facts] : []))
   const { scorers, takers } = playerLeaders(combinePlayers(current.map((r) => r.stats?.players ?? [])))
   function best(field: 'high' | 'longest') {

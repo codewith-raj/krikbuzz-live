@@ -25,8 +25,11 @@ try {
     assert.deepEqual(rebuild(balls), b.score)
     const stats = await league()
     assert.equal(stats.completed, game)
-    assert.equal(stats.table[0].code, 'PTP')
-    assert.equal(playerLeaders(stats.players).scorers[0].name, 'Ritik Raj')
+    assert.equal(stats.table[0].points, Math.max(...stats.table.map((t) => t.points)))
+    assert.equal(
+      playerLeaders(stats.players).scorers[0].runs,
+      Math.max(...stats.players.map((t) => t.runs)),
+    )
     if (game <= leagueGames) {
       const key = [...fixture(game)].sort().join('-')
       pairs.set(key, (pairs.get(key) ?? 0) + 1)

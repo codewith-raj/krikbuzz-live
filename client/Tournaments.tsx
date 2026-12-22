@@ -16,7 +16,13 @@ import { request } from './live.ts'
 import { Crest, CupLogo } from './League.tsx'
 import { Icon } from './score.tsx'
 
-export type Channel = { room: Room; initial?: Snapshot; schedule?: Schedule; offset: number }
+export type Channel = {
+  room: Room
+  initial?: Snapshot
+  schedule?: Schedule
+  offset: number
+  offlineId?: string
+}
 type Feed = { schedule?: Schedule; matches: Snapshot[] }
 export function Broadcast({ children }: { children: (c: Channel) => ReactNode }) {
   const [channel, set] = useState<Channel>()
@@ -39,11 +45,13 @@ export function Broadcast({ children }: { children: (c: Channel) => ReactNode })
           const room = schedule?.active ?? 'demo'
           current = {
             room,
-            initial: schedule ? feed.matches.find((m) => m.id === room) : undefined,
+            initial: schedule
+              ? feed.matches.find((m) => m.id === (room === 'demo' ? 'bpl' : room))
+              : undefined,
             offset: 0,
           }
           try {
-            localStorage.setItem('broadcast:room', room)
+            localStorage.setItem('broadcast:room', room === 'demo' && schedule ? 'bpl' : room)
           } catch {
             /* Private mode */
           }
@@ -60,7 +68,12 @@ export function Broadcast({ children }: { children: (c: Channel) => ReactNode })
         if (!current && !stopped) {
           let room: Room = 'demo'
           try {
-            if (localStorage.getItem('broadcast:room') === 'rsc') room = 'rsc'
+            const saved = localStorage.getItem('broadcast:room')
+            if (saved === 'bpl') {
+              set({ room, offset: 0, offlineId: 'bpl' })
+              return
+            }
+            if (saved === 'rsc') room = 'rsc'
           } catch {
             /* Private mode */
           }

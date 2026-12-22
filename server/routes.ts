@@ -259,8 +259,8 @@ export function routes(app: Express, model: Choose = choose) {
         id: z.uuid().optional(),
       })
       .parse(req.body)
-    await quota('chat:' + user.id + ':' + id, 5, 10000)
-    if (process.env.CHAT_MODERATION === '1') await moderate(text, model)
+    await quota('chat:' + user.id, 5, 10000)
+    await moderate(text, model)
     const {
       rows: [meta],
     } = await db.query(

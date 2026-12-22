@@ -53,12 +53,13 @@ const names = {
 type Sheet = keyof typeof names
 type Pick = Target & { bucket: Bucket }
 type Intent = ChatAction | { action: 'pick'; pick: Pick } | { action: 'push' }
-function App({ room, initial, schedule, offset }: Channel) {
-  const path = '/matches/' + room
+function App({ room, initial, schedule, offset, offlineId }: Channel) {
+  const matchId = offlineId ?? (schedule && room === 'demo' ? 'bpl' : room)
+  const path = '/matches/' + matchId
   const [session, login] = useState<Session | undefined>(
     () => JSON.parse(sessionStorage.getItem('fan') ?? 'null') ?? undefined,
   )
-  const live = useLive(session, room, initial),
+  const live = useLive(session, matchId, initial),
     { snapshot: s, status, leaders, messages } = live
   const startCycle = s ? s.cycle - (s.rsc ?? s.bpl ?? 0) + 1 : 0
   const picks = live.picks.filter((p) => p.cycle >= startCycle)
@@ -525,10 +526,22 @@ function App({ room, initial, schedule, offset }: Channel) {
             </button>
           </div>
         )}
+        {(schedule || s.exhibition) && (
+          <div className="row">
+            <a className="textbtn" href={s.exhibition ? '/' : '/?matchId=demo'}>
+              {s.exhibition ? 'Watch BPL & Rising Star Cup' : 'Watch the 5-over demo'}
+            </a>
+          </div>
+        )}
         {schedule && (
           <OnAir schedule={schedule} offset={offset} online={online} board={() => leaderboard()} />
         )}
-        {s.rsc ? (
+        {s.exhibition ? (
+          <section aria-label="Live demo">
+            <h2>Simulated demo · 5 overs per side</h2>
+            {matchCentre}
+          </section>
+        ) : s.rsc ? (
           <RegionalHome
             s={s}
             schedule={schedule}
@@ -884,5 +897,11 @@ function App({ room, initial, schedule, offset }: Channel) {
   )
 }
 createRoot(document.getElementById('root')!).render(
-  <Broadcast>{(c) => <App key={c.room} {...c} />}</Broadcast>,
+  new URLSearchParams(location.search).get('matchId') === 'demo' ? (
+    <App room="demo" offset={0} />
+  ) : (
+    <Broadcast>
+      {(c) => <App key={c.offlineId ?? (c.schedule && c.room === 'demo' ? 'bpl' : c.room)} {...c} />}
+    </Broadcast>
+  ),
 )

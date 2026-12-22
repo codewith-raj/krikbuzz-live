@@ -1,3 +1,4 @@
+import { runDemo } from './game.ts'
 import { tournaments } from './tournaments.ts'
 import { routes } from './routes.ts'
 import { worker } from './jobs.ts'
@@ -8,7 +9,7 @@ import { resolve } from 'node:path'
 import { ZodError } from 'zod'
 import { overLimit, over, target } from '../shared/cricket.ts'
 import { db, state, history, cycleBalls, Problem, loop } from './db.ts'
-import { syncClock, pulse } from './scheduler.ts'
+import { storageId, syncClock, pulse } from './scheduler.ts'
 import { cursor, realtime } from './realtime.ts'
 
 export async function createApp(dev: boolean, model: Choose, scheduled = true) {
@@ -39,12 +40,18 @@ export async function createApp(dev: boolean, model: Choose, scheduled = true) {
     res.json(await tournaments())
   })
   app.get('/api/matches', async (req, res) => {
-    let schedule = scheduled ? await syncClock() : undefined
+    let schedule = scheduled
+      ? await syncClock().catch((e) => {
+          if (req.query.active === '1') throw e
+          console.error('Tournament clock unavailable')
+          return undefined
+        })
+      : undefined
     const readRows = async (id: string) =>
       (
         await db.query(
-          'SELECT * FROM matches WHERE NOT $2::boolean OR id=$1 ORDER BY (id=$1) DESC,id',
-          [id, req.query.active === '1'],
+          "SELECT * FROM matches WHERE NOT $2::boolean OR id=$1 ORDER BY (id='demo') DESC,(id=$1) DESC,id",
+          [schedule ? storageId(schedule.active) : id, req.query.active === '1'],
         )
       ).rows
     let rows = await readRows(schedule?.active ?? 'demo')
@@ -52,16 +59,17 @@ export async function createApp(dev: boolean, model: Choose, scheduled = true) {
       schedule = await syncClock()
       rows = await readRows(schedule.active)
     }
-    const id = schedule?.active
+    const id = schedule && storageId(schedule.active)
     res.json({
       schedule,
       matches: await Promise.all(
         rows.map(async (r) => ({
           id: r.id,
           seq: r.seq,
+          active: r.id === 'demo' || r.id === id,
           ...r.state,
           over: Math.min(overLimit(r.state), over(r.state)),
-          nextPrediction: schedule && r.id !== id ? null : target(r.state),
+          nextPrediction: schedule && r.id !== 'demo' && r.id !== id ? null : target(r.state),
           balls: await cycleBalls(r.id, r.state.cycle, r.seq),
         })),
       ),
@@ -94,8 +102,8 @@ export async function createApp(dev: boolean, model: Choose, scheduled = true) {
     res.end(']}')
   })
   if (scheduled)
-    app.use(['/api/bpl', '/api/matches/:id'], async (_req, _res, next) => {
-      await pulse()
+    app.use(['/api/bpl', '/api/matches/:id'], async (req, _res, next) => {
+      if (req.baseUrl !== '/api/matches/demo') await pulse()
       next()
     })
   routes(app, model)
@@ -138,10 +146,12 @@ export async function start(
   const close = realtime(server, afterCutoff)
   await new Promise<void>((resolve) => server.listen(port, resolve))
   const stopWorker = process.env.WORKER === 'external' ? () => {} : worker(model)
+  const stopDemo = auto ? runDemo() : () => {}
   const stop = auto ? loop(pulse, 200) : () => {}
   console.log('Krikbuzz listening', port)
   return async () => {
     stop()
+    stopDemo()
     stopWorker()
     close()
     server.closeAllConnections()

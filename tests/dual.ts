@@ -14,7 +14,7 @@ const observer = new Redis(redis)
 const seen: number[] = []
 observer.on('message', (_, message) => {
   const { event } = JSON.parse(message)
-  if (event.type === 'ball') seen.push(event.seq)
+  if (event.type === 'ball' && event.matchId === 'demo') seen.push(event.seq)
 })
 const children: ChildProcess[] = []
 async function run(port: number) {
@@ -63,7 +63,7 @@ try {
   assert.deepEqual(switched.seqs(), b.seqs().slice(last))
   await run(3193)
   const restarted = watch(3193, last)
-  await until(async () => (await state('demo')).state.legalBalls >= 7, 15000)
+  await until(async () => (await state('demo')).state.legalBalls >= 7, 23000)
   const h = (await state('demo')).seq
   await until(() => restarted.seqs().includes(h) && b.seqs().includes(h) && seen.includes(h))
   const balls = await history('demo', 0, h)

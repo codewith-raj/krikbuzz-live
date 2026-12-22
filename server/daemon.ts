@@ -1,3 +1,4 @@
+import { runDemo } from './game.ts'
 import { spawn } from 'node:child_process'
 import { db, loop } from './db.ts'
 import { pulse } from './scheduler.ts'
@@ -34,6 +35,7 @@ llama.on('exit', () => {
   }
 })
 const stops = [
+  runDemo(),
   loop(async () => {
     await pulse()
     await wait(500)
