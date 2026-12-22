@@ -185,12 +185,25 @@ test('Sign-up continues pick, first ball locks, next over settles, login and cha
   for (const width of [320, 360, 390, 600, 768, 801, 930, 1000, 1440]) {
     await page.setViewportSize({ width, height: 875 })
     await page.evaluate(() => document.fonts.ready)
-    await page.locator('#pick').evaluate((el) => el.scrollIntoView())
-    await expect(page.locator('.pick-match .crest')).toHaveCount(2)
+    await page.getByRole('button', { name: 'Predict an over' }).click()
+    await expect(page.locator('.match-sides .crest')).toHaveCount(2)
+    await expect(page.locator('.picks button').first()).toBeFocused()
+    await expect(page.locator('.pick-action')).toBeInViewport({ ratio: 1 })
+    const [hero, entry, history, upcoming, news] = await page
+      .locator('.match-card,#pick,.pick-history,.schedule,#news')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()))
+    expect(history.top).toBeGreaterThanOrEqual(entry.bottom)
+    expect(upcoming.top).toBeGreaterThanOrEqual(history.bottom)
+    expect(news.top).toBeGreaterThan(upcoming.top)
+    if (width > 800) {
+      expect(hero.top).toEqual(entry.top)
+      expect(hero.right).toBeLessThanOrEqual(entry.left)
+    } else expect(entry.top).toBeGreaterThanOrEqual(hero.bottom)
+    await expect(page.locator('.live-total .score')).toBeInViewport({ ratio: 1 })
     expect(
       await page
         .locator(
-          'html,.predict,.pick-entry,.pick-match,.pick-live,.picks,.pick-history,.pick-log,.pick-stats,.top',
+          'html,.predict,.pick-entry,.pick-question,.pick-live,.picks,.pick-history,.pick-log,.pick-stats,.top',
         )
         .evaluateAll((els) =>
           els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.className || 'html'),
@@ -200,6 +213,12 @@ test('Sign-up continues pick, first ball locks, next over settles, login and cha
     if ([320, 390, 801, 1440].includes(width))
       await page.screenshot({ path: info.outputPath('prediction-' + width + '.png') })
   }
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.getByRole('button', { name: 'Predict an over' }).click()
+  await expect(page.locator('.ticker')).toBeVisible()
+  await expect(page.locator('.ticker')).toContainText(await page.locator('.score').innerText())
+  await expect(page.locator('.pick-action')).toBeInViewport({ ratio: 1 })
+  await page.setViewportSize({ width: 1440, height: 875 })
   for (let n = 0; n < 4; n++) {
     await page.locator('.picks button').nth(1).click()
     await page.getByText('Confirm pick').click()

@@ -61,15 +61,6 @@
 .cup-heading > span {
   letter-spacing: 0.2px;
 }
-.cup-grid {
-  grid-template-areas: 'hero points' 'schedule schedule' 'recent recent';
-}
-.cup-grid .match-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  height: 100%;
-}
 .cup-grid .match-card .regional-crest {
   width: clamp(70px, 19cqw, 143px);
   margin: 6px 0;
@@ -274,9 +265,6 @@
     flex-direction: row;
     align-items: center;
   }
-  .cup-grid .match-card {
-    height: auto;
-  }
 }
 @media (max-width: 600px) {
   .on-air > div {
@@ -309,7 +297,8 @@
   .tour-choose button {
     font-size: 12px;
   }
-  .cup-grid .between h2 {
+  .cup-grid .cup-side h2,
+  .cup-grid .cup-up h2 {
     font-size: 20px;
   }
   .cup-grid .match-sides strong {

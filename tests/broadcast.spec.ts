@@ -35,7 +35,18 @@ test('Broadcast switches both ways, persists on restart and fits mobile and desk
     for (const width of [1440, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 890 })
       await page.evaluate(() => document.fonts.ready)
+      await page.evaluate(() => window.scrollTo(0, 0))
       await page.screenshot({ path: info.outputPath('cup-' + width + '.png') })
+      await page.getByRole('button', { name: 'Predict an over' }).click()
+      await expect(page.locator('#pick')).toBeInViewport({ ratio: 1 })
+      await expect(page.locator('.live-total .score')).toBeInViewport({ ratio: 1 })
+      expect(
+        await page.evaluate(
+          () =>
+            document.querySelector('.pick-history')!.getBoundingClientRect().bottom <=
+            document.querySelector('#news')!.getBoundingClientRect().top,
+        ),
+      ).toBeTruthy()
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
       await page.locator('.cup-side .group-pick button').last().click()
       await page.locator('.cup-side tbody button').first().click()

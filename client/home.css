@@ -62,14 +62,14 @@ button:focus-visible .crest {
 .home-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.85fr) minmax(364px, 1fr);
-  grid-template-areas: 'hero points' 'schedule points' 'recent recent';
+  grid-template-areas: 'hero hero' 'schedule points' 'recent points';
   gap: 20px 24px;
   margin-bottom: 32px;
 }
 .home-grid > * {
   min-width: 0;
 }
-.home-grid h2 {
+.home-grid :where(.schedule, .recent, .standings, .cup-side, .cup-up, .cup-recent) h2 {
   font: 700 24px/1.12 var(--text);
   letter-spacing: -0.9px;
   margin: 0;
@@ -445,6 +445,11 @@ button:focus-visible .crest {
   color: #694812;
   background: #fff0bd;
 }
+@media (min-width: 901px) and (max-width: 1180px) {
+  .recent .game-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (max-width: 1060px) {
   .home-grid {
     column-gap: 16px;
@@ -672,5 +677,55 @@ button:focus-visible .crest {
   }
   .captain {
     font-size: 10px;
+  }
+}
+@container (max-width: 470px) {
+  .match-actions button {
+    padding: 0 8px;
+    font-size: 12px;
+    flex: 1;
+    gap: 5px;
+  }
+  .match-actions .i {
+    width: 16px;
+  }
+  .match-sides button strong {
+    overflow-wrap: anywhere;
+  }
+  .match-card .rail {
+    padding-inline: 5px;
+  }
+  .match-card .dots {
+    gap: 4px;
+    margin-inline: 6px;
+    justify-content: center;
+  }
+  .match-card .outcome {
+    width: 23px;
+    height: 23px;
+    font-size: 11px;
+  }
+  .match-card .eyebrow {
+    font-size: 9px;
+    letter-spacing: 0.4px;
+  }
+  .match-card .tally {
+    font-size: 11px;
+  }
+}
+@container (max-width: 340px) {
+  .match-card .dots {
+    gap: 3px;
+    margin-inline: 4px;
+  }
+  .match-card .outcome {
+    width: 20px;
+    height: 20px;
+    font-size: 10px;
+  }
+}
+@media (min-width: 1181px) {
+  .recent .pair .crest {
+    width: min(4.4vw, 58px);
   }
 }

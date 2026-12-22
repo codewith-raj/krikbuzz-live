@@ -1,15 +1,10 @@
 import { sidesFor } from '../shared/cricket.ts'
 import { rscStage, rscFinal } from '../shared/rsc.ts'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { finalGame, stage } from '../shared/bpl.ts'
 import {
   buckets,
   gameForCycle,
-  overs,
-  score,
-  rate,
-  needed,
-  ballsLeft,
   type Snapshot,
   type Bucket,
   type Target,
@@ -20,6 +15,7 @@ import { Icon } from './score.tsx'
 
 type RunPick = Target & { bucket: Bucket }
 type Props = {
+  children: ReactNode
   s: Snapshot
   picks: PickRow[]
   loggedIn: boolean
@@ -54,37 +50,39 @@ function History({
   const start = page * perPage
   return (
     <aside className="pick-history" aria-label="My predictions">
-      <div className="between">
-        <h3>Prediction history</h3>
-        <button className="textbtn" onClick={board}>
-          View ranks <Icon name="next" />
-        </button>
+      <div className="history-summary">
+        <div className="between">
+          <h3>Prediction history</h3>
+          <button className="textbtn" onClick={board}>
+            View ranks <Icon name="next" />
+          </button>
+        </div>
+        <dl className="pick-stats">
+          <div>
+            <dt>Season points</dt>
+            <dd>{loggedIn ? points : '—'}</dd>
+          </div>
+          <div>
+            <dt>Settled</dt>
+            <dd>{loggedIn ? settled.length : '—'}</dd>
+          </div>
+          <div>
+            <dt>Exact picks</dt>
+            <dd>{loggedIn ? exact : '—'}</dd>
+          </div>
+        </dl>
       </div>
-      <dl className="pick-stats">
-        <div>
-          <dt>Season points</dt>
-          <dd>{loggedIn ? points : '—'}</dd>
-        </div>
-        <div>
-          <dt>Settled</dt>
-          <dd>{loggedIn ? settled.length : '—'}</dd>
-        </div>
-        <div>
-          <dt>Exact picks</dt>
-          <dd>{loggedIn ? exact : '—'}</dd>
-        </div>
-      </dl>
       {!loggedIn ? (
         <div className="pick-intro">
           <Icon name="predict" />
-          <strong>Track your picks</strong>
+
           <p>Sign in to earn points and one Krik token for every exact pick.</p>
           <button onClick={login}>
             Sign in to predict <Icon name="next" />
           </button>
         </div>
       ) : (
-        <>
+        <div className="history-results">
           <div className="pick-filter">
             {['Season', 'This match'].map((label, i) => (
               <button
@@ -156,12 +154,13 @@ function History({
               )}
             </>
           )}
-        </>
+        </div>
       )}
     </aside>
   )
 }
 export function Predictions({
+  children,
   s,
   picks,
   online,
@@ -181,7 +180,6 @@ export function Predictions({
   const game = s.rsc ?? s.bpl ?? s.cycle
   const sides = sidesFor(s, game)
   const current = sides[s.innings - 1]
-  const opponent = sides[2 - s.innings]
   const nextGame = target ? (gameForCycle(s, target.cycle) ?? game) : game
   const batting = target ? sidesFor(s, nextGame)[target.innings - 1] : undefined
   const ended = game === (s.rsc ? rscFinal : finalGame) && s.result
@@ -190,8 +188,14 @@ export function Predictions({
     (b) => b.innings === s.innings && b.over === last?.over && b.legal,
   ).length
   return (
-    <section id="pick" className="predict" aria-label={s.rsc ? 'RSC predictions' : 'BPL predictions'}>
-      <div className="pick-card">
+    <div className="predict">
+      {children}
+      <section
+        id="pick"
+        tabIndex={-1}
+        className="pick-card"
+        aria-label={s.rsc ? 'RSC predictions' : 'BPL predictions'}
+      >
         <header className="pick-live">
           <div className="between">
             <h2>{s.rsc ? 'RSC' : 'BPL'} predictions</h2>
@@ -200,33 +204,9 @@ export function Predictions({
               {s.rsc ? rscStage(game) : stage(game)} · M{game}
             </small>
           </div>
-          <div className="pick-match">
-            <div>
-              <Crest name={current.name} />
-              <b>{current.code}</b>
-            </div>
-            <div>
-              <strong>{score(s)}</strong>
-              <span>
-                {overs(s.legalBalls)} ov · CRR {rate(s).toFixed(2)}
-              </span>
-              <small>
-                {s.result ??
-                  (s.first
-                    ? current.code + ' need ' + needed(s) + ' off ' + ballsLeft(s)
-                    : s.ended
-                      ? 'Target ' + (s.runs + 1)
-                      : current.code + ' batting')}
-              </small>
-            </div>
-            <div>
-              <Crest name={opponent.name} />
-              <b>{opponent.code}</b>
-            </div>
-          </div>
           <div className="between pick-pace">
             <span>
-              Over {last?.over ?? 1} · {s.overRuns} {s.overRuns === 1 ? 'run' : 'runs'}
+              {current.code} · Over {last?.over ?? 1} · {s.overRuns} {s.overRuns === 1 ? 'run' : 'runs'}
             </span>
             <div aria-label={legal + ' of 6 legal balls'}>
               {Array.from({ length: 6 }, (_, i) => (
@@ -257,8 +237,11 @@ export function Predictions({
           </div>
           {target && batting ? (
             <>
-              <p>
-                How many runs will <b>{batting.name}</b> score?
+              <p className="pick-question">
+                <Crest name={batting.name} />
+                <span>
+                  How many runs will <b>{batting.name}</b> score?
+                </span>
               </p>
               <div className="picks" role="group" aria-label="Predict runs including extras">
                 {buckets.map((bucket) => (
@@ -306,8 +289,8 @@ export function Predictions({
             Exact <b>+10 pts &amp; 1 token</b> · Adjacent <b>+3</b> · Miss <b>0</b> · Extras count
           </div>
         </div>
-      </div>
+      </section>
       <History key={s.cycle} s={s} picks={picks} loggedIn={loggedIn} login={login} board={board} />
-    </section>
+    </div>
   )
 }

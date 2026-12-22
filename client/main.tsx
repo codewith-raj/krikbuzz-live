@@ -95,6 +95,7 @@ function App({ room, initial, schedule, offset }: Channel) {
     [notice, warn] = useState(''),
     [busy, wait] = useState(false),
     [pending, optimistic] = useState<Chat>()
+  const [scoreAbove, pinScore] = useState(false)
   const [reading, read] = useState(false),
     [cooldown, cool] = useState(0),
     [subscribed, subscribe] = useState(false),
@@ -328,17 +329,37 @@ function App({ room, initial, schedule, offset }: Channel) {
     }
     const section = document.getElementById(id)
     section?.scrollIntoView({
-      block: id === 'pick' || id === 'news' || id === 'ask' ? 'start' : 'center',
+      block:
+        id === 'pick' && window.matchMedia('(max-width: 800px)').matches
+          ? 'end'
+          : id === 'news' || id === 'ask'
+            ? 'start'
+            : 'center',
     })
     if (id === 'ask' || id === 'news') {
       section?.focus({ preventScroll: true })
       return
     }
-    section?.querySelector<HTMLElement>('input,button:not(:disabled)')?.focus({ preventScroll: true })
+    const first = section?.querySelector<HTMLElement>('input,button:not(:disabled)')
+    const destination = first ?? section
+    destination?.focus({ preventScroll: true })
   }
   const hasMatch = !!s
   useEffect(() => {
-    if (hasMatch && ['#ask', '#news'].includes(location.hash)) go(location.hash.slice(1))
+    if (!hasMatch) return
+    const score = document.querySelector('.live-total .score')
+    if (!score) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        pinScore(entry.boundingClientRect.top < 0 && entry.intersectionRatio < 0.95)
+      },
+      { threshold: [0, 0.95, 1] },
+    )
+    observer.observe(score)
+    return () => observer.disconnect()
+  }, [hasMatch])
+  useEffect(() => {
+    if (hasMatch && ['#ask', '#news', '#pick'].includes(location.hash)) go(location.hash.slice(1))
   }, [hasMatch])
   if (!s)
     return (
@@ -357,6 +378,39 @@ function App({ room, initial, schedule, offset }: Channel) {
     )
   const latest = s.balls.at(-1)
   const error = notice && <p role="alert">{notice}</p>
+  const matchCentre = (
+    <>
+      <Predictions
+        s={s}
+        online={online}
+        busy={busy}
+        picks={picks}
+        selection={selection}
+        select={(v) => {
+          pick(v)
+          warn('')
+        }}
+        submit={(v) => void act({ action: 'pick', pick: v })}
+        loggedIn={!!session}
+        board={() => leaderboard('fans')}
+        login={() => show('auth')}
+        error={!sheet ? notice : ''}
+      >
+        <Hero
+          s={s}
+          status={status}
+          squad={squad}
+          card={() => show('card')}
+          predict={() => go('pick')}
+        />
+      </Predictions>
+      <Recap
+        balls={missed}
+        open={() => review(missed, 'While you were away', 'Tap any delivery to review its score.')}
+        dismiss={live.dismiss}
+      />
+    </>
+  )
   const preview = (
     <button className="preview" aria-label="Connection details" onClick={() => show('about')}>
       <Icon name="signal" />
@@ -429,7 +483,7 @@ function App({ room, initial, schedule, offset }: Channel) {
               ' · ' +
               title(latest)}
         </span>
-        {reading && (
+        {(scoreAbove || reading) && (
           <div className="ticker">
             <button onClick={() => go('top')}>
               {teamsFor(s.bpl, s.playoffs, s.rsc)[s.innings - 1]} · {score(s)} ({overs(s.legalBalls)}) ·{' '}
@@ -468,20 +522,7 @@ function App({ room, initial, schedule, offset }: Channel) {
             board={(list) => leaderboard(undefined, list)}
             open={squad}
           >
-            <Hero
-              s={s}
-              status={status}
-              squad={squad}
-              card={() => show('card')}
-              predict={() => go('pick')}
-            />
-            <Recap
-              balls={missed}
-              open={() =>
-                review(missed, 'While you were away', 'Tap any delivery to review its score.')
-              }
-              dismiss={live.dismiss}
-            />
+            {matchCentre}
           </RegionalHome>
         ) : (
           <Home
@@ -491,39 +532,10 @@ function App({ room, initial, schedule, offset }: Channel) {
             data={leagueData}
             board={() => leaderboard()}
           >
-            <Hero
-              s={s}
-              status={status}
-              squad={squad}
-              card={() => show('card')}
-              predict={() => go('pick')}
-            />
-            <Recap
-              balls={missed}
-              open={() =>
-                review(missed, 'While you were away', 'Tap any delivery to review its score.')
-              }
-              dismiss={live.dismiss}
-            />
+            {matchCentre}
           </Home>
         )}
         <News active={room} />
-        <Predictions
-          s={s}
-          online={online}
-          busy={busy}
-          picks={picks}
-          selection={selection}
-          select={(v) => {
-            pick(v)
-            warn('')
-          }}
-          submit={(v) => void act({ action: 'pick', pick: v })}
-          loggedIn={!!session}
-          board={() => leaderboard('fans')}
-          login={() => show('auth')}
-          error={!sheet ? notice : ''}
-        />
         <div className="layout">
           <Feed s={s} reading={reading} />
           <Ask
