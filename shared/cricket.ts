@@ -1,3 +1,4 @@
+import { regions, rscFixture, rscGames } from './rsc.ts'
 import type { Reaction } from './fans.ts'
 import { clubs, fixture, leagueGames } from './bpl.ts'
 const legacyTeams = ['Mumbai Tide', 'Jaipur Kites']
@@ -132,16 +133,39 @@ export const squads = lineups.map((names, club) =>
     role: keepers[club] === slot ? 'Wicketkeeper' : roles[slot],
   })),
 )
-export const playersByName = new Map(squads.flat().map((p) => [p.name, p]))
+const firstNames =
+  'Abir Advait Akhil Anirudh Ankit Anmol Arjun Ashwin Ayush Bhavik Chirag Daksh Darsh Dhruv Eshan Faiz Hiren Jai Keshav Kush Madhav Milan Naman Nikhil Nirav Pranav Raghav Rishi Rudra Shaan Shrey Tanish Tarun Uday Vinay Zain'.split(
+    ' ',
+  )
+const surnames = 'Basu Menon Pandey Gill Naidu Dubey Anand Sarin Thakur Pillai Saha'.split(' ')
+export const regionalSquads = regions.map((_, id) =>
+  surnames.map((_, slot) => ({
+    name: firstNames[(id + slot * 7) % 36] + ' ' + surnames[slot],
+    captain: slot === 0,
+    keeper: slot === 3,
+    role: slot === 3 ? 'Wicketkeeper' : roles[slot],
+    uncapped: [1, 2, 5, 7, 10].includes(slot),
+  })),
+)
+export const regionalNames = regionalSquads.map((x) => x.map((p) => p.name))
+export const allLineups = [...lineups, ...regionalNames]
+export const playersByName = new Map([...squads, ...regionalSquads].flat().map((p) => [p.name, p]))
 export function designation(name: string) {
   const player = playersByName.get(name)
   return player?.captain ? ' (C)' : player?.keeper ? ' (WK)' : ''
 }
 
-export function teamsFor(game?: number, playoffs?: number[][]) {
+export function sidesFor(s: State, game = s.rsc ?? s.bpl ?? s.cycle) {
+  return s.rsc
+    ? rscFixture(game, s.playoffs).map((id) => regions[id])
+    : fixture(game, s.playoffs).map((id) => clubs[id])
+}
+export function teamsFor(game?: number, playoffs?: number[][], rsc?: number) {
+  if (rsc) return rscFixture(rsc, playoffs).map((id) => regions[id].name)
   return game ? fixture(game, playoffs).map((id) => clubs[id].name) : legacyTeams
 }
-export function squadsFor(game?: number, roster = 2, playoffs?: number[][]) {
+export function squadsFor(game?: number, roster = 2, playoffs?: number[][], rsc?: number) {
+  if (rsc) return rscFixture(rsc, playoffs).map((id) => regionalNames[id])
   const ids = game ? fixture(game, playoffs) : [0, 1]
   return ids.map((id) =>
     id === 0 && (!game || roster === 1)
@@ -150,7 +174,7 @@ export function squadsFor(game?: number, roster = 2, playoffs?: number[][]) {
   )
 }
 export function gameForCycle(s: State, cycle: number) {
-  const game = (s.bpl ?? 0) + cycle - s.cycle
+  const game = (s.rsc ?? s.bpl ?? 0) + cycle - s.cycle
   return game > 0 ? game : undefined
 }
 export const buckets = ['0-5', '6-10', '11+'] as const
@@ -166,6 +190,7 @@ export const T20_OVERS = 20
 // Original persisted snapshots have no format. Both innings must use the same limit.
 export type State = Total & {
   format?: 'T20'
+  rsc?: number
   bpl?: number
   roster?: number
   openingSeq?: number
@@ -235,10 +260,12 @@ export function fresh(
 }
 export function next(s: State) {
   if (!s.ended) return s
+  if (s.first && s.rsc) return { ...fresh(s.cycle + 1, null, null, 2, true), rsc: s.rsc + 1 }
   if (s.first) return fresh(s.cycle + 1, null, (s.bpl ?? 0) + 1)
   const { runs, wickets, legalBalls } = s
   return {
     ...fresh(s.cycle, { runs, wickets, legalBalls }, s.bpl ?? null, s.roster ?? 1, s.format === 'T20'),
+    ...(s.rsc ? { rsc: s.rsc } : {}),
     ...(s.openingSeq ? { openingSeq: s.openingSeq } : {}),
     ...(s.playoffs ? { playoffs: s.playoffs } : {}),
   }
@@ -252,7 +279,11 @@ export const ballsLeft = (s: State) => Math.max(0, 6 * overLimit(s) - s.legalBal
 export const required = (s: State) => (s.ended || !ballsLeft(s) ? 0 : (6 * needed(s)) / ballsLeft(s))
 export const over = (s: State) => Math.floor(s.legalBalls / 6) + 1
 export function target(s: State) {
-  if ((s.bpl ?? 0) >= leagueGames && s.first && (s.ended || (s.started && over(s) >= overLimit(s))))
+  if (
+    ((s.bpl ?? 0) >= leagueGames || (s.rsc ?? 0) >= rscGames) &&
+    s.first &&
+    (s.ended || (s.started && over(s) >= overLimit(s)))
+  )
     return null
   const t = next(s)
   const n = over(t) + Number(t.started)
@@ -348,8 +379,8 @@ export function deliver(
   const s = next(prior),
     { cycle, innings } = s,
     n = over(s)
-  const teams = teamsFor(s.bpl, s.playoffs),
-    squads = squadsFor(s.bpl, s.roster ?? 1, s.playoffs)
+  const teams = teamsFor(s.bpl, s.playoffs, s.rsc),
+    squads = squadsFor(s.bpl, s.roster ?? 1, s.playoffs, s.rsc)
   const [striker, nonStriker] = [s.on, s.off].map((i) => squads[innings - 1][i])
   const bowler = squads[2 - innings][6 + ((n - 1) % 5)]
   const extra = outcome === 'wide' || outcome === 'no-ball' ? outcome : null
@@ -371,10 +402,10 @@ export function deliver(
   const result =
     ended && s.first
       ? runs > s.first.runs
-        ? teams[1].split(' ')[0] + ' won by ' + (10 - wickets) + ' wickets'
+        ? (s.rsc ? teams[1] : teams[1].split(' ')[0]) + ' won by ' + (10 - wickets) + ' wickets'
         : runs === s.first.runs
           ? 'Match tied'
-          : teams[0].split(' ')[0] + ' won by ' + (s.first.runs - runs) + ' runs'
+          : (s.rsc ? teams[0] : teams[0].split(' ')[0]) + ' won by ' + (s.first.runs - runs) + ' runs'
       : null
   const post: State = {
     ...s,
@@ -439,6 +470,7 @@ export function rebuild(balls: Ball[]) {
         balls.length ? (balls[0].score.roster ?? 1) : 2,
         !balls.length || balls[0].score.format === 'T20',
       ),
+      ...(balls[0]?.score.rsc ? { rsc: balls[0].score.rsc } : {}),
       ...(balls[0]?.score.openingSeq ? { openingSeq: balls[0].score.openingSeq } : {}),
       ...(balls[0]?.score.playoffs ? { playoffs: balls[0].score.playoffs } : {}),
     },

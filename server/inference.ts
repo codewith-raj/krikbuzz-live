@@ -1,7 +1,7 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import { db, loop, Problem } from './db.ts'
 import { askLabels, type Choose } from './ai.ts'
-import { lineups, type Ball } from '../shared/cricket.ts'
+import { allLineups as lineups, type Ball } from '../shared/cricket.ts'
 
 export const requestInference: Choose = async (lane, _, data, choices) => {
   if (lane !== 'ask' && lane !== 'moderation') throw Error('Invalid interaction')

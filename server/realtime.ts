@@ -4,7 +4,7 @@ import type { Server } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as pause } from 'node:timers/promises'
 import { type Event } from '../shared/cricket.ts'
-import { advance } from './game.ts'
+import { pulse } from './scheduler.ts'
 import { db, transaction, history, loop, state, Problem } from './db.ts'
 export function cursor(value: unknown) {
   if (value === undefined || value === null) return 0
@@ -122,9 +122,9 @@ export function realtime(
       let low = Infinity
       for (const p of peers) if (!p.replaying) low = Math.min(low, p.last)
       if (!Number.isFinite(low)) continue
-      if (cloud && id === 'demo') {
-        const current = await state(id)
-        if (Number(current.due) + 160 < Date.now()) await advance(id)
+      if (cloud && (id === 'demo' || id === 'rsc')) {
+        await pulse()
+        const current = (await db.query('SELECT seq FROM matches WHERE id=$1', [id])).rows[0]
         if (current.seq === low) continue
       }
       for (const b of await history(id, low, 2147483647)) publishLocal(id, b)

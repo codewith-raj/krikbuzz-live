@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { db, loop } from './db.ts'
-import { advance } from './game.ts'
+import { pulse } from './scheduler.ts'
 import { infer, serveInference } from './inference.ts'
 import { worker } from './jobs.ts'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -35,8 +35,8 @@ llama.on('exit', () => {
 })
 const stops = [
   loop(async () => {
-    const b = await advance('demo')
-    await wait(b ? 2180 : 350)
+    await pulse()
+    await wait(500)
   }, 75),
   loop(async () => {
     await db.query("DELETE FROM inference WHERE created < now()-interval '30 seconds'")

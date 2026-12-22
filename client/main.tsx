@@ -1,3 +1,4 @@
+import { Broadcast, OnAir, TournamentBoard, RegionalHome, type Channel } from './Tournaments.tsx'
 import { Footer } from './Footer.tsx'
 import { Predictions } from './Predictions.tsx'
 import { FanChat } from './FanChat.tsx'
@@ -10,16 +11,7 @@ import { createRoot } from 'react-dom/client'
 import { Icons } from './icons.tsx'
 import { Hero, Icon, Timeline, Recap, Feed, title } from './score.tsx'
 import { Ask } from './Ask.tsx'
-import {
-  Failure,
-  request,
-  mergeReactions,
-  mergeChat,
-  explain,
-  useLive,
-  path,
-  type Session,
-} from './live.ts'
+import { Failure, request, mergeReactions, mergeChat, explain, useLive, type Session } from './live.ts'
 import {
   overs,
   score,
@@ -39,6 +31,7 @@ import './scorecard.css'
 import './fan-chat.css'
 import './ask.css'
 import './predictions.css'
+import './tournaments.css'
 import { Card } from './Scorecard.tsx'
 
 if ('serviceWorker' in navigator && import.meta.env.PROD)
@@ -55,13 +48,14 @@ const names = {
 type Sheet = keyof typeof names
 type Pick = Target & { bucket: Bucket }
 type Intent = ChatAction | { action: 'pick'; pick: Pick } | { action: 'push' }
-function App() {
+function App({ room, initial, schedule, offset }: Channel) {
+  const path = '/matches/' + room
   const [session, login] = useState<Session | undefined>(
     () => JSON.parse(sessionStorage.getItem('fan') ?? 'null') ?? undefined,
   )
-  const live = useLive(session),
+  const live = useLive(session, room, initial),
     { snapshot: s, status, leaders, messages } = live
-  const startCycle = s ? s.cycle - (s.bpl ?? 0) + 1 : 0
+  const startCycle = s ? s.cycle - (s.rsc ?? s.bpl ?? 0) + 1 : 0
   const picks = live.picks.filter((p) => p.cycle >= startCycle)
   const summaries = live.summaries.filter((p) => p.cycle >= startCycle)
   const missed = live.missed.filter((p) => p.cycle >= startCycle)
@@ -72,7 +66,9 @@ function App() {
     show('squad')
   }
   const [board, setBoard] = useState<number | 'fans'>()
-  function leaderboard(team?: number | 'fans') {
+  const [fixtures, showFixtures] = useState(false)
+  function leaderboard(team?: number | 'fans', list = false) {
+    showFixtures(list)
     setBoard(team)
     show('leaders')
   }
@@ -181,9 +177,9 @@ function App() {
         balls,
         'Innings highlights',
         'Match ' +
-          (balls[0]?.score.bpl ?? v.cycle) +
+          (balls[0]?.score.rsc ?? balls[0]?.score.bpl ?? v.cycle) +
           ' · ' +
-          teamsFor(s && gameForCycle(s, v.cycle), s?.playoffs)[v.innings - 1],
+          (balls[0]?.battingTeam ?? 'Highlights'),
       )
     } catch {
       warn('Connect to view archived deliveries.')
@@ -400,7 +396,7 @@ function App() {
       <main className="page">
         <span className="sr" aria-live="polite" aria-atomic="true">
           {latest &&
-            teamsFor(s.bpl, s.playoffs)[s.innings - 1] +
+            teamsFor(s.bpl, s.playoffs, s.rsc)[s.innings - 1] +
               ' ' +
               score(s) +
               ' · ' +
@@ -411,7 +407,7 @@ function App() {
         {reading && (
           <div className="ticker">
             <button onClick={() => go('top')}>
-              {teamsFor(s.bpl, s.playoffs)[s.innings - 1]} · {score(s)} ({overs(s.legalBalls)}) ·{' '}
+              {teamsFor(s.bpl, s.playoffs, s.rsc)[s.innings - 1]} · {score(s)} ({overs(s.legalBalls)}) ·{' '}
               {status} ↑
             </button>
           </div>
@@ -437,26 +433,55 @@ function App() {
             </button>
           </div>
         )}
-        <Home
-          game={s.bpl ?? 0}
-          open={squad}
-          online={online}
-          data={leagueData}
-          board={() => leaderboard()}
-        >
-          <Hero
+        {schedule && (
+          <OnAir schedule={schedule} offset={offset} online={online} board={() => leaderboard()} />
+        )}
+        {s.rsc ? (
+          <RegionalHome
             s={s}
-            status={status}
-            squad={squad}
-            card={() => show('card')}
-            predict={() => go('pick')}
-          />
-          <Recap
-            balls={missed}
-            open={() => review(missed, 'While you were away', 'Tap any delivery to review its score.')}
-            dismiss={live.dismiss}
-          />
-        </Home>
+            schedule={schedule}
+            board={(list) => leaderboard(undefined, list)}
+            open={squad}
+          >
+            <Hero
+              s={s}
+              status={status}
+              squad={squad}
+              card={() => show('card')}
+              predict={() => go('pick')}
+            />
+            <Recap
+              balls={missed}
+              open={() =>
+                review(missed, 'While you were away', 'Tap any delivery to review its score.')
+              }
+              dismiss={live.dismiss}
+            />
+          </RegionalHome>
+        ) : (
+          <Home
+            game={s.bpl ?? 0}
+            open={squad}
+            online={online}
+            data={leagueData}
+            board={() => leaderboard()}
+          >
+            <Hero
+              s={s}
+              status={status}
+              squad={squad}
+              card={() => show('card')}
+              predict={() => go('pick')}
+            />
+            <Recap
+              balls={missed}
+              open={() =>
+                review(missed, 'While you were away', 'Tap any delivery to review its score.')
+              }
+              dismiss={live.dismiss}
+            />
+          </Home>
+        )}
         <Predictions
           s={s}
           online={online}
@@ -496,7 +521,7 @@ function App() {
             ],
           },
           {
-            title: 'BPL',
+            title: 'Tournaments',
             links: [
               { label: 'League table', action: () => leaderboard() },
               { label: 'Fan rankings', action: () => leaderboard('fans') },
@@ -590,7 +615,7 @@ function App() {
               <p className="note">{timeline.info}</p>
               <Timeline balls={timeline.balls} />
               <small>
-                {status} · {teamsFor(s.bpl, s.playoffs)[s.innings - 1]} {score(s)} (
+                {status} · {teamsFor(s.bpl, s.playoffs, s.rsc)[s.innings - 1]} {score(s)} (
                 {overs(s.legalBalls)})
               </small>
             </>
@@ -602,7 +627,7 @@ function App() {
           {sheet === 'about' && (
             <>
               <p className="note">
-                {status} · Delivery #{s.seq} · Match {s.bpl ?? s.cycle}
+                {status} · Delivery #{s.seq} · Match {s.rsc ?? s.bpl ?? s.cycle}
               </p>
               <p>
                 Disconnect this tab for ten seconds. Other fans keep watching. Rejoin to replay every
@@ -715,7 +740,18 @@ function App() {
               </form>
             ))}
           {sheet === 'leaders' && (
-            <LeagueBoard key={startCycle} snapshot={s} online={online} {...leagueData} initial={board}>
+            <TournamentBoard
+              key={startCycle}
+              s={s}
+              schedule={schedule}
+              fans={board === 'fans'}
+              fixtures={fixtures}
+              bpl={(children) => (
+                <LeagueBoard snapshot={s} online={online} {...leagueData} initial={board}>
+                  {children}
+                </LeagueBoard>
+              )}
+            >
               <p className="note">All seasons · Exact +10, adjacent +3 · Ties by fan ID</p>
               {!leaders.length && <p>No picks yet. Be first to predict an over.</p>}
               {leaders.map((p) => (
@@ -734,7 +770,14 @@ function App() {
                     <div className="evidence between" key={p.cycle + '-' + p.innings + '-' + p.over}>
                       <span>
                         #{gameForCycle(s, p.cycle) ?? p.cycle} ·{' '}
-                        {teamsFor(gameForCycle(s, p.cycle), s.playoffs)[p.innings - 1]} · Over {p.over}
+                        {
+                          teamsFor(
+                            gameForCycle(s, p.cycle),
+                            s.playoffs,
+                            s.rsc ? gameForCycle(s, p.cycle) : undefined,
+                          )[p.innings - 1]
+                        }{' '}
+                        · Over {p.over}
                         <br />
                         {p.bucket} · {p.status} {p.actual && '· ' + p.actual + ' runs'}
                       </span>
@@ -743,7 +786,7 @@ function App() {
                   ))}
                 </>
               )}
-            </LeagueBoard>
+            </TournamentBoard>
           )}
           {sheet === 'chat' && (
             <FanChat
@@ -784,4 +827,6 @@ function App() {
     </>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(
+  <Broadcast>{(c) => <App key={c.room} {...c} />}</Broadcast>,
+)

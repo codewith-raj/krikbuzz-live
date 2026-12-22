@@ -1,5 +1,7 @@
+import { sidesFor } from '../shared/cricket.ts'
+import { rscStage, rscFinal } from '../shared/rsc.ts'
 import { useState } from 'react'
-import { clubs, fixture, finalGame, stage } from '../shared/bpl.ts'
+import { finalGame, stage } from '../shared/bpl.ts'
 import {
   buckets,
   gameForCycle,
@@ -76,7 +78,7 @@ function History({
         <div className="pick-intro">
           <Icon name="predict" />
           <strong>Track your picks</strong>
-          <p>Sign in to save your predictions and earn points this BPL season.</p>
+          <p>Sign in to save your predictions and earn points this season.</p>
           <button onClick={login}>
             Sign in to predict <Icon name="next" />
           </button>
@@ -108,7 +110,7 @@ function History({
               <ol className="pick-log">
                 {filtered.slice(start, start + perPage).map((p) => {
                   const game = gameForCycle(s, p.cycle) ?? p.cycle
-                  const club = clubs[fixture(game, s.playoffs)[p.innings - 1]]
+                  const club = sidesFor(s, game)[p.innings - 1]
                   return (
                     <li
                       className={p === latest ? 'result' : ''}
@@ -173,25 +175,26 @@ export function Predictions({
   const saved = picks.find((p) => same(p, target))
   const chosen = selection && same(selection, target) ? selection : undefined
   const selectable = !!target && !saved && online && !busy
-  const game = s.bpl ?? s.cycle
-  const sides = fixture(game, s.playoffs).map((id) => clubs[id])
+  const game = s.rsc ?? s.bpl ?? s.cycle
+  const sides = sidesFor(s, game)
   const current = sides[s.innings - 1]
   const opponent = sides[2 - s.innings]
   const nextGame = target ? (gameForCycle(s, target.cycle) ?? game) : game
-  const batting = target ? clubs[fixture(nextGame, s.playoffs)[target.innings - 1]] : undefined
-  const ended = game === finalGame && s.result
+  const batting = target ? sidesFor(s, nextGame)[target.innings - 1] : undefined
+  const ended = game === (s.rsc ? rscFinal : finalGame) && s.result
   const last = s.balls.at(-1)
   const legal = s.balls.filter(
     (b) => b.innings === s.innings && b.over === last?.over && b.legal,
   ).length
   return (
-    <section id="pick" className="predict" aria-label="BPL predictions">
+    <section id="pick" className="predict" aria-label={s.rsc ? 'RSC predictions' : 'BPL predictions'}>
       <div className="pick-card">
         <header className="pick-live">
           <div className="between">
-            <h2>BPL predictions</h2>
+            <h2>{s.rsc ? 'RSC' : 'BPL'} predictions</h2>
             <small>
-              {online ? (s.result ? 'Final' : 'Live') : 'Paused'} · {stage(game)} · M{game}
+              {online ? (s.result ? 'Final' : 'Live') : 'Paused'} ·{' '}
+              {s.rsc ? rscStage(game) : stage(game)} · M{game}
             </small>
           </div>
           <div className="pick-match">

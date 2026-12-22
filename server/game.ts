@@ -42,6 +42,13 @@ export async function settle(c: Tx, b: Ball) {
 export async function advance(id: string, force = false, outcome?: Outcome) {
   return transaction(async (c) => {
     const row = await state(id, c, true)
+    if (
+      (id === 'demo' || id === 'rsc') &&
+      (await c.query('SELECT 1 FROM broadcast WHERE body IS NOT NULL')).rowCount
+    ) {
+      if (force) throw new Problem(409, 'Scheduled matches advance automatically.')
+      return
+    }
     const now = Date.now()
     if (id === 'demo' && row.state.result && row.state.bpl === finalGame) {
       if (force) throw new Problem(409, 'The BPL final is complete.')
@@ -55,6 +62,8 @@ export async function advance(id: string, force = false, outcome?: Outcome) {
 export async function restartBpl(expectedStart: number) {
   return transaction(async (c) => {
     const row = await state('demo', c, true)
+    if ((await c.query('SELECT 1 FROM broadcast WHERE body IS NOT NULL')).rowCount)
+      throw Error('Scheduled season is managed by broadcast clock')
     const current = row.state.cycle - (row.state.bpl ?? 0) + 1
     if (expectedStart !== current)
       throw Error('Season already changed or missing expected season start')
@@ -131,7 +140,15 @@ export async function predict(
   t: Omit<Target, 'cycle'> & { cycle?: number; bucket: Bucket },
 ) {
   return transaction(async (c) => {
-    const eligible = target((await state(id, c, true)).state)
+    const row = await state(id, c, true)
+    if (id === 'demo' || id === 'rsc') {
+      const {
+        rows: [clock],
+      } = await c.query("SELECT body->>'active' AS active,due FROM broadcast WHERE body IS NOT NULL")
+      if (clock && (clock.active !== id || Number(clock.due) <= Date.now()))
+        throw new Problem(409, 'Refresh the live match before picking.')
+    }
+    const eligible = target(row.state)
     if (
       !eligible ||
       eligible.innings !== t.innings ||

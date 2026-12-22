@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import {
   batting,
-  lineups,
+  allLineups as lineups,
   ballsLeft,
   needed,
   overs,
@@ -273,7 +273,7 @@ export async function ask(id: string, question: string, model: Choose = choose):
     const stand = current.slice(out + 1)
     const runs = stand.reduce((n, b) => n + b.totalRuns, 0)
     const count = stand.filter((b) => b.legal).length
-    const xi = squadsFor(s.bpl, s.roster ?? 1, s.playoffs)[innings - 1]
+    const xi = squadsFor(s.bpl, s.roster ?? 1, s.playoffs, s.rsc)[innings - 1]
     return answer(
       xi[s.on] +
         ' and ' +
@@ -325,7 +325,7 @@ export async function ask(id: string, question: string, model: Choose = choose):
   const named = lineups.flat().includes(kind)
   if (
     named &&
-    !squadsFor(s.bpl, s.roster ?? 1, s.playoffs)
+    !squadsFor(s.bpl, s.roster ?? 1, s.playoffs, s.rsc)
       .flat()
       .includes(kind)
   )

@@ -30,8 +30,15 @@ export async function seed() {
   )
 }
 export async function verify() {
-  const row = await state('demo')
-  const rebuilt = rebuild(await cycleBalls('demo', row.state.cycle, row.seq))
-  if (!isDeepStrictEqual(rebuilt, row.state)) throw Error('Projection mismatch')
-  console.log('Rebuilt and verified seq', row.seq)
+  for (const { id } of (await db.query("SELECT id FROM matches WHERE id IN ('demo','rsc')")).rows) {
+    const row = await state(id)
+    const balls = await cycleBalls(id, row.state.cycle, row.seq)
+    const expected = balls.length
+      ? rebuild(balls)
+      : id === 'rsc'
+        ? { ...fresh(row.state.cycle, null, null, 2, true), rsc: row.state.rsc }
+        : fresh(row.state.cycle, null, row.state.bpl)
+    if (!isDeepStrictEqual(expected, row.state)) throw Error('Projection mismatch in ' + id)
+    console.log('Rebuilt and verified seq', row.seq, id)
+  }
 }

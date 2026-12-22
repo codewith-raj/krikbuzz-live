@@ -1,5 +1,7 @@
+import { sidesFor } from '../shared/cricket.ts'
+import { regions } from '../shared/rsc.ts'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { clubs, fixture } from '../shared/bpl.ts'
+import { clubs as bplClubs } from '../shared/bpl.ts'
 import { ballsLeft, needed, overs, score, type Snapshot, type Chat } from '../shared/cricket.ts'
 import { emojis, type ChatAction, type Emoji, type Reaction, type FanActivity } from '../shared/fans.ts'
 import { Crest } from './League.tsx'
@@ -34,7 +36,7 @@ const labels: Record<Emoji, string> = {
 const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 
 function MatchPulse({ s, status }: { s: Snapshot; status: string }) {
-  const sides = fixture(s.bpl ?? 1, s.playoffs).map((i) => clubs[i])
+  const sides = sidesFor(s)
   const last = s.balls.at(-1)
   const remaining = ballsLeft(s)
   const info =
@@ -53,7 +55,7 @@ function MatchPulse({ s, status }: { s: Snapshot; status: string }) {
     <>
       <section className="fan-score" aria-label="Match update">
         <div className="fan-meta">
-          BPL · Match {s.bpl ?? s.cycle} · {s.format ?? '5 ov'}{' '}
+          {s.rsc ? 'RSC' : 'BPL'} · Match {s.rsc ?? s.bpl ?? s.cycle} · {s.format ?? '5 ov'}{' '}
           <strong>{s.result ? 'Final' : status}</strong>
         </div>
         <div className="fan-duel">
@@ -130,8 +132,9 @@ export function FanChat({
   const input = useRef<HTMLInputElement>(null)
   const follow = useRef(true)
   const newest = messages.at(-1)
+  const clubs = s.rsc ? regions : bplClubs
   const team = clubs.find((c) => c.code === activity?.team)
-  const sides = fixture(s.bpl ?? 1, s.playoffs).map((i) => clubs[i])
+  const sides = sidesFor(s)
   const disabled = status !== 'Live' || busy || !!cooldown
   const match = 'match-' + s.cycle
   const cheers = Object.values(reactions[match]?.counts ?? {}).reduce((n, v) => n + v, 0)
@@ -228,7 +231,7 @@ export function FanChat({
           <div className="fan-emoji">{choices(match, true)}</div>
         </section>
       </aside>
-      <section className="fan-thread" aria-label="BPL conversation">
+      <section className="fan-thread" aria-label={s.rsc ? 'RSC conversation' : 'BPL conversation'}>
         <div className="fan-thread-heading between">
           <h3>Conversation</h3>
           <small>Moderated chat</small>
@@ -250,7 +253,7 @@ export function FanChat({
             <div className="fan-empty">
               <Icon name="chat" />
               <h3>Start the conversation</h3>
-              <p>Who are you backing in Match {s.bpl ?? s.cycle}?</p>
+              <p>Who are you backing in Match {s.rsc ?? s.bpl ?? s.cycle}?</p>
               <div>
                 {sides.map((c) => (
                   <button
@@ -285,8 +288,11 @@ export function FanChat({
                       {m.name}
                       {own ? ' (you)' : ''}
                     </strong>
-                    <span className="fan-tag" title={club?.name ?? 'Bharat Premier League'}>
-                      {club?.code ?? 'BPL'} fan
+                    <span
+                      className="fan-tag"
+                      title={club?.name ?? (s.rsc ? 'Rising Star Cup' : 'Bharat Premier League')}
+                    >
+                      {club?.code ?? (s.rsc ? 'RSC' : 'BPL')} fan
                     </span>
                     <small>
                       {pending === m.id ? (
@@ -387,7 +393,7 @@ export function FanChat({
                     void act({ action: 'badge', team: null })
                   }}
                 >
-                  Use BPL badge
+                  Use {s.rsc ? 'RSC' : 'BPL'} badge
                 </button>
               </div>
             </section>

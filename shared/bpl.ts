@@ -31,7 +31,7 @@ export function fixture(game: number, playoffs?: number[][]) {
   return Math.floor((game - 1) / fixtures.length) % 2 ? [...pair].reverse() : pair
 }
 
-export type GameResult = { game: number; first: number; second: number }
+export type GameResult = { game: number; first: number; second: number; noResult?: boolean }
 type Form = 'W' | 'T' | 'L'
 export type PlayerStats = {
   name: string
@@ -43,8 +43,11 @@ export type PlayerStats = {
   conceded: number
 }
 
-export function matchPlayers(game: number, balls: Ball[]) {
-  const sides = fixture(game, balls[0]?.score.playoffs)
+export function matchPlayers(
+  game: number,
+  balls: Ball[],
+  sides = fixture(game, balls[0]?.score.playoffs),
+) {
   const stats = new Map<string, PlayerStats>()
   function player(name: string, team: number) {
     const p = stats.get(name) ?? { name, team, runs: 0, faced: 0, wickets: 0, bowled: 0, conceded: 0 }
@@ -96,8 +99,13 @@ export type MatchStats = { firstBalls: number; secondBalls: number; players: Pla
 export const nrrBalls = (innings: Total, limit: number) =>
   innings.wickets === 10 ? limit * 6 : innings.legalBalls
 type RankedResult = GameResult & Pick<MatchStats, 'firstBalls' | 'secondBalls'>
-export function standings(results: RankedResult[]) {
-  const rows = clubs.map((club, id) => ({
+export function standings(
+  results: RankedResult[],
+  teams = clubs,
+  resolve: (game: number) => number[] = fixture,
+  winPoints = 2,
+) {
+  const rows = teams.map((club, id) => ({
     ...club,
     id,
     played: 0,
@@ -112,8 +120,8 @@ export function standings(results: RankedResult[]) {
     nrr: null as number | null,
     form: [] as Form[],
   }))
-  for (const { game, first, second, firstBalls, secondBalls } of results) {
-    const [a, b] = fixture(game)
+  for (const { game, first, second, firstBalls, secondBalls, noResult } of results) {
+    const [a, b] = resolve(game)
     function record(id: number, scored: number, faced: number, conceded: number, bowled: number) {
       const r = rows[id]
       r.played++
@@ -126,11 +134,16 @@ export function standings(results: RankedResult[]) {
       if (r.form.length > 5) r.form.shift()
       if (outcome === 'T') {
         r.ties++
-        r.points++
+        r.points += winPoints / 2
       } else if (outcome === 'W') {
         r.wins++
-        r.points += 2
+        r.points += winPoints
       } else r.losses++
+    }
+    if (noResult) {
+      record(a, 0, 0, 0, 0)
+      record(b, 0, 0, 0, 0)
+      continue
     }
     record(a, first, firstBalls, second, secondBalls)
     record(b, second, secondBalls, first, firstBalls)

@@ -3,6 +3,11 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: 'tests',
   testMatch: '**/*.spec.ts',
+  // Each project owns its test database pool for the worker lifetime.
+  projects: [
+    { name: 'match', testMatch: '**/browser.spec.ts' },
+    { name: 'broadcast', testMatch: '**/broadcast.spec.ts' },
+  ],
   workers: 1,
   timeout: 60000,
   reporter: 'list',

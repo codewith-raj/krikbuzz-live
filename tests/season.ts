@@ -65,8 +65,16 @@ try {
     'leading scorer',
     playerLeaders(players).scorers[0].name,
   )
-  await restartBpl(first.startCycle)
+  const { syncClock, calendar, defaults } = await import('../server/scheduler.ts')
+  const { tournaments } = await import('../server/tournaments.ts')
+  const now = Date.now()
+  const schedule = await syncClock(now)
+  assert.equal(schedule.active, 'rsc')
+  assert.ok(schedule.nextBpl >= calendar(defaults).midnight(now) + 86400000)
   assert.equal((await league()).completed, 0)
+  assert.equal((await tournaments()).demo.archives[0].champion, final.winner)
+  await assert.rejects(restartBpl(first.startCycle + 60), /managed by broadcast/)
+  console.log('Legacy final archived, daily cap preserved and RSC activated')
 } finally {
   await cleanup()
 }

@@ -27,7 +27,12 @@ export async function activity(id: string, userId?: string): Promise<FanActivity
     [id, userId ?? null],
   )
   const team = userId
-    ? (await db.query('SELECT fan_team FROM users WHERE id=$1', [userId])).rows[0]?.fan_team
+    ? (
+        await db.query(
+          "SELECT CASE WHEN $2='rsc' THEN rsc_team ELSE fan_team END AS fan_team FROM users WHERE id=$1",
+          [userId, id],
+        )
+      ).rows[0]?.fan_team
     : null
   return { team: team ?? null, reactions: rows }
 }

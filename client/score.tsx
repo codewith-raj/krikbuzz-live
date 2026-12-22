@@ -1,3 +1,4 @@
+import { rscFixture, rscStage } from '../shared/rsc.ts'
 import { useEffect, useState } from 'react'
 import {
   batting,
@@ -69,8 +70,8 @@ export function Hero({
   card: () => void
   predict: () => void
 }) {
-  const teams = teamsFor(s.bpl, s.playoffs),
-    lineups = squadsFor(s.bpl, s.roster ?? 1, s.playoffs)
+  const teams = teamsFor(s.bpl, s.playoffs, s.rsc),
+    lineups = squadsFor(s.bpl, s.roster ?? 1, s.playoffs, s.rsc)
   const current = s.balls.filter((b) => b.innings === s.innings)
   const last = current.at(-1),
     balls = current.filter((b) => b.over === last?.over)
@@ -80,8 +81,12 @@ export function Hero({
     return (
       <button
         className={batting ? 'batting-side' : 'fielding-side'}
-        disabled={!s.bpl}
-        onClick={() => s.bpl && squad(fixture(s.bpl, s.playoffs)[index])}
+        disabled={!s.bpl && !s.rsc}
+        onClick={() =>
+          s.rsc
+            ? squad(8 + rscFixture(s.rsc, s.playoffs)[index])
+            : s.bpl && squad(fixture(s.bpl, s.playoffs)[index])
+        }
       >
         <Crest name={teams[index]} />
         <strong>{teams[index]}</strong>
@@ -100,10 +105,22 @@ export function Hero({
   return (
     <section className="hero match-card" aria-label="Live scoreboard">
       <div className="match-meta">
-        <span className="live row">{status === 'Live' ? (s.result ? 'FINAL' : 'LIVE') : 'PAUSED'}</span>
+        <span className="live row">
+          {status === 'Live'
+            ? s.result
+              ? 'FINAL'
+              : 'LIVE'
+            : status === 'Connecting'
+              ? 'SYNCING'
+              : 'PAUSED'}
+        </span>
         <span>
-          {s.bpl && s.bpl > leagueGames ? stage(s.bpl) : 'Match ' + (s.bpl ?? s.cycle)} ·{' '}
-          {s.first ? '2nd' : '1st'} innings
+          {s.rsc
+            ? rscStage(s.rsc) + ' · M' + s.rsc
+            : s.bpl && s.bpl > leagueGames
+              ? stage(s.bpl)
+              : 'Match ' + (s.rsc ?? s.bpl ?? s.cycle)}{' '}
+          · {s.first ? '2nd' : '1st'} innings
         </span>
         <span>{s.format ?? '5 ov'}</span>
       </div>
@@ -214,7 +231,7 @@ export function Recap({
               <p key={a.seq}>
                 {groups.length > 1 && (
                   <>
-                    #{a.score.bpl ?? a.cycle} · {a.battingTeam} ·{' '}
+                    #{a.score.rsc ?? a.score.bpl ?? a.cycle} · {a.battingTeam} ·{' '}
                   </>
                 )}
                 <b>
@@ -251,7 +268,7 @@ export function Timeline({ balls }: { balls: Ball[] }) {
     <>
       <div className="board">
         <div className="eyebrow">
-          #{b.score.bpl ?? b.cycle} · {b.battingTeam} · {b.label} · {title(b)}
+          #{b.score.rsc ?? b.score.bpl ?? b.cycle} · {b.battingTeam} · {b.label} · {title(b)}
         </div>
         <strong>{score(b.score)}</strong>
         <p>{b.commentary ?? b.description}</p>

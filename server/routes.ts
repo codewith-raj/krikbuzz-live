@@ -1,3 +1,4 @@
+import { regions } from '../shared/rsc.ts'
 import { remember, questions, forget } from './ask-history.ts'
 import { clubs } from '../shared/bpl.ts'
 import { emojis } from '../shared/fans.ts'
@@ -154,7 +155,7 @@ export function routes(app: Express, model: Choose = choose) {
       predictions: (
         await db.query(
           `SELECT cycle,innings,over_no AS over,bucket,status,actual,points${season ? ',runs' : ''} FROM predictions WHERE match_id=$1 AND user_id=$2
-          ${season ? "AND cycle >= (SELECT (state->>'cycle')::int - coalesce((state->>'bpl')::int,1) + 1 FROM matches WHERE id=$1)" : ''}
+          ${season ? "AND cycle >= (SELECT (state->>'cycle')::int - coalesce((state->>'bpl')::int,(state->>'rsc')::int,1) + 1 FROM matches WHERE id=$1)" : ''}
           ORDER BY cycle DESC,innings DESC,over_no DESC LIMIT ${season ? 2400 : 20}`,
           [String(req.params.id), user.id],
         )
@@ -175,10 +176,17 @@ export function routes(app: Express, model: Choose = choose) {
   app.post(root + '/chat/badge', async (req, res) => {
     const fan = await auth(req)
     const { team } = z
-      .object({ team: z.enum(clubs.map((club) => club.code)).nullable() })
+      .object({
+        team: z.enum((req.params.id === 'rsc' ? regions : clubs).map((club) => club.code)).nullable(),
+      })
       .parse(req.body)
     await quota('badge:' + fan.id, 12, 10000)
-    await db.query('UPDATE users SET fan_team=$1 WHERE id=$2', [team, fan.id])
+    await db.query(
+      req.params.id === 'rsc'
+        ? 'UPDATE users SET rsc_team=$1 WHERE id=$2'
+        : 'UPDATE users SET fan_team=$1 WHERE id=$2',
+      [team, fan.id],
+    )
     res.json({ team })
   })
   app.post(root + '/chat/reactions', async (req, res) => {
@@ -216,7 +224,7 @@ export function routes(app: Express, model: Choose = choose) {
     const {
       rows: [meta],
     } = await db.query(
-      "SELECT u.fan_team, (m.state->>'cycle')::int AS cycle,(m.state->>'bpl')::int AS game FROM matches m JOIN users u ON u.id=$2 WHERE m.id=$1",
+      "SELECT CASE WHEN m.id='rsc' THEN u.rsc_team ELSE u.fan_team END AS fan_team, (m.state->>'cycle')::int AS cycle,coalesce(m.state->>'bpl',m.state->>'rsc')::int AS game FROM matches m JOIN users u ON u.id=$2 WHERE m.id=$1",
       [id, user.id],
     )
     const message: Chat = {

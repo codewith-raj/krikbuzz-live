@@ -388,7 +388,7 @@ export function Footer({ columns }: Props) {
       cells = composed.cells
       blocks = { 8: whfBlocks(cells, 8), 4: whfBlocks(cells, 4), 2: whfBlocks(cells, 2) }
       const frac = narrow ? 0.32 : o.imageHeight
-      bandH = Math.round(h * frac)
+      bandH = Math.max(1, Math.round(h * frac))
       const footH = footRef.current ? footRef.current.offsetHeight : 0
       const redY = bandH * (Math.min(0.7, Math.max(0.1, o.dissolve)) + WHF_SPAN)
       const zoneTop = Math.round(Math.min(bandH + 8, Math.max(redY + 8, bandH - h * 0.07)))

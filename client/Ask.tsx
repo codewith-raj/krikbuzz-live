@@ -1,9 +1,10 @@
+import { sidesFor } from '../shared/cricket.ts'
 import { useEffect, useRef, useState } from 'react'
 import { GlyphVoice } from './GlyphVoice.tsx'
 import { Icon } from './score.tsx'
-import { explain, path, request, type Session } from './live.ts'
+import { explain, request, type Session } from './live.ts'
 import { Crest } from './League.tsx'
-import { fixture, clubs, finalGame } from '../shared/bpl.ts'
+import { finalGame } from '../shared/bpl.ts'
 import {
   askLimit,
   gameForCycle,
@@ -31,14 +32,13 @@ const speech = window as Window & {
 }
 const Recognition = speech.SpeechRecognition ?? speech.webkitSpeechRecognition
 
-const tabKey = 'bpl:ask:guest'
 const clock = new Intl.DateTimeFormat(undefined, {
   hour: 'numeric',
   minute: '2-digit',
   day: 'numeric',
   month: 'short',
 })
-function tabHistory(): AskEntry[] {
+function tabHistory(tabKey: string): AskEntry[] {
   try {
     const rows = JSON.parse(sessionStorage.getItem(tabKey) ?? '[]')
     return Array.isArray(rows) ? rows : []
@@ -48,7 +48,7 @@ function tabHistory(): AskEntry[] {
 }
 
 function MatchInsights({ s, online }: { s: Snapshot; online: boolean }) {
-  const sides = fixture(s.bpl ?? 1, s.playoffs).map((id) => clubs[id])
+  const sides = sidesFor(s)
   const batting = sides[s.innings - 1]
   const balls = s.balls.filter((b) => b.innings === s.innings)
   const boundaryCount = balls.filter((b) => b.batRuns === 4 || b.batRuns === 6).length
@@ -72,7 +72,8 @@ function MatchInsights({ s, online }: { s: Snapshot; online: boolean }) {
         </div>
         <div className="ai-total">
           <span>
-            BPL · {s.bpl === finalGame ? 'Final' : 'Match ' + (s.bpl ?? s.cycle)} ·{' '}
+            {s.rsc ? 'RSC' : 'BPL'} ·{' '}
+            {s.bpl === finalGame ? 'Final' : 'Match ' + (s.rsc ?? s.bpl ?? s.cycle)} ·{' '}
             {online ? (s.result ? 'Result' : s.ended ? 'Break' : 'Live') : 'Paused'}
           </span>
           <strong>
@@ -169,11 +170,13 @@ function useVoice(write: (text: string) => void, warn: (message: string) => void
 
 type Props = { s: Snapshot; online: boolean; session?: Session; show: (v: Evidence) => void }
 export function Ask({ s, online, session, show }: Props) {
+  const path = '/matches/' + s.id,
+    tabKey = s.rsc ? 'rsc:ask:guest' : 'bpl:ask:guest'
   const [text, write] = useState('')
   const [error, warn] = useState('')
   const [busy, wait] = useState<'ask' | 'history' | 'clear' | 'evidence'>()
   const [selected, select] = useState<AskEntry>()
-  const [history, update] = useState<AskEntry[]>(() => (session ? [] : tabHistory()))
+  const [history, update] = useState<AskEntry[]>(() => (session ? [] : tabHistory(tabKey)))
   const [past, browse] = useState(false)
   const [confirm, confirmClear] = useState(false)
   const latest = useRef<Evidence | undefined>(undefined)
@@ -204,7 +207,7 @@ export function Ask({ s, online, session, show }: Props) {
       const { balls, ...compact } = answer
       const entry = {
         ...compact,
-        game: balls[0]?.score.bpl ?? gameForCycle(s, answer.cycle),
+        game: balls[0]?.score.rsc ?? balls[0]?.score.bpl ?? gameForCycle(s, answer.cycle),
         question: q,
         at: Date.now(),
       }

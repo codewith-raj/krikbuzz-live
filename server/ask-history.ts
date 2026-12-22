@@ -4,7 +4,12 @@ import { askLimit, type AskEntry, type Evidence } from '../shared/cricket.ts'
 // Only retain the pinned sequence IDs. Delivery records already live in balls.
 export async function remember(match: string, user: string, question: string, evidence: Evidence) {
   const { balls, ...facts } = evidence
-  const entry: AskEntry = { ...facts, question, at: Date.now(), game: balls[0]?.score.bpl }
+  const entry: AskEntry = {
+    ...facts,
+    question,
+    at: Date.now(),
+    game: balls[0]?.score.rsc ?? balls[0]?.score.bpl,
+  }
   await transaction(async (c) => {
     await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['ask:' + user + ':' + match])
     await c.query('INSERT INTO ask_history(match_id,user_id,body) VALUES($1,$2,$3)', [
@@ -23,7 +28,7 @@ export async function remember(match: string, user: string, question: string, ev
 export async function questions(match: string, user: string) {
   const { rows } = await db.query<{ body: AskEntry; game: number | null }>(
     `
-  SELECT a.body,(b.body->'score'->>'bpl')::int AS game FROM ask_history a
+  SELECT a.body,coalesce(b.body->'score'->>'bpl',b.body->'score'->>'rsc')::int AS game FROM ask_history a
   LEFT JOIN balls b ON b.match_id=a.match_id AND b.seq=(a.body->>'asOfSeq')::int
     AND b.cycle=(a.body->>'cycle')::int
   WHERE a.match_id=$1 AND a.user_id=$2 ORDER BY a.id DESC LIMIT $3`,

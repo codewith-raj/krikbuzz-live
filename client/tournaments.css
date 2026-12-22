@@ -1,0 +1,333 @@
+.on-air,
+.on-air > div,
+.on-air button,
+.tour-choose,
+.tour-views,
+.group-pick,
+.cup-fixture > div,
+.cup-points th > div,
+.season-list article {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.on-air {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 7px 0;
+  flex-wrap: wrap;
+}
+.on-air > div {
+  gap: 20px;
+}
+.on-air span {
+  font-size: 12px;
+  letter-spacing: 0.35px;
+  background: #063e34;
+  color: #e4ffa4;
+  padding: 8px 14px;
+  border-radius: 24px;
+  font-weight: 800;
+}
+.on-air small,
+.on-air button,
+.cup-grid .textbtn {
+  font-size: 13px;
+  font-weight: 700;
+}
+.on-air time {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.6px;
+  margin-left: 4px;
+  color: #884614;
+}
+.on-air button,
+.cup-grid .textbtn {
+  gap: 5px;
+  min-height: 40px;
+}
+.on-air svg,
+.cup-grid .textbtn svg {
+  width: 16px;
+}
+.cup-heading > span,
+.cup-side p,
+.tour-standings > p,
+.season-list p {
+  color: var(--muted);
+  font-weight: 550;
+  font-size: 14px;
+}
+.cup-heading > span {
+  letter-spacing: 0.2px;
+}
+.cup-grid {
+  grid-template-areas: 'hero points' 'schedule schedule' 'recent recent';
+}
+.cup-grid .match-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+}
+.cup-grid .match-card .regional-crest {
+  width: clamp(70px, 19cqw, 143px);
+  margin: 6px 0;
+}
+.cup-side,
+.season-list article,
+.cup-fixture {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fffefa;
+}
+.cup-side {
+  grid-area: points;
+  padding: 14px 16px 9px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  container-type: inline-size;
+}
+.cup-up {
+  grid-area: schedule;
+}
+.cup-recent {
+  grid-area: recent;
+}
+.cup-side p {
+  margin: 12px 0 6px;
+  font-size: 12px;
+}
+.cup-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(262px, 100%), 1fr));
+  gap: 12px;
+  margin: 12px 0 4px;
+}
+.cup-fixture {
+  padding: 14px 16px;
+  border-radius: 14px;
+}
+.cup-fixture small {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.cup-fixture small b {
+  color: var(--green);
+  text-align: right;
+}
+.cup-fixture > div {
+  font-weight: 700;
+  font-size: 14px;
+  min-height: 36px;
+}
+.cup-fixture > div b {
+  margin-left: auto;
+}
+.cup-fixture .crest,
+.cup-points .crest {
+  width: 30px;
+  height: auto;
+}
+.tour-choose,
+.group-pick,
+.tour-views {
+  gap: 4px;
+  background: #ecf2ea;
+  padding: 4px;
+  border-radius: 12px;
+  margin: 8px 0;
+}
+.group-pick button,
+.tour-choose button,
+.tour-views button,
+.cup-pager button {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  border-radius: 9px;
+  font-size: 14px;
+  padding: 2px 4px;
+}
+.tour-choose button[aria-pressed='true'],
+.group-pick button[aria-pressed='true'] {
+  background: var(--green);
+  color: white;
+}
+.tour-views {
+  background: transparent;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  margin-bottom: 16px;
+}
+.tour-views button[aria-pressed='true'] {
+  background: #edf4e3;
+  color: #123e2c;
+}
+.cup-pager button {
+  flex: 0 0 auto;
+  padding: 4px 12px;
+  background: #ecf2ea;
+}
+.cup-points {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.cup-points th,
+.cup-points td {
+  font-size: 13px;
+  text-align: right;
+  padding: 7px 4px;
+  white-space: nowrap;
+  border-bottom: 1px solid #e4eae2;
+}
+.cup-points th:first-child {
+  text-align: left;
+}
+.cup-points th b {
+  display: none;
+}
+.cup-points th button,
+.cup-points th > div {
+  gap: 7px;
+  text-align: left;
+  justify-content: flex-start;
+}
+.cup-points th span {
+  white-space: normal;
+}
+.cup-points thead th {
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+}
+.cup-points td:last-child {
+  font-weight: 900;
+  color: var(--green);
+}
+.cup-points tr.advances > * {
+  border-bottom: 1px dashed #51916c;
+}
+.tour-standings {
+  container-type: inline-size;
+}
+.season-list article {
+  padding: 14px;
+  margin-bottom: 10px;
+  gap: 16px;
+}
+.season-list article h3 {
+  font: 700 28px/1.2 var(--display);
+  margin: 5px 0;
+}
+.season-list article .crest {
+  width: 72px;
+  height: auto;
+}
+.season-list article p {
+  margin: 5px 0;
+}
+.fan-clubs {
+  max-height: 38dvh;
+  overflow-y: auto;
+}
+@container (max-width:358px) {
+  .cup-points th b {
+    display: block;
+  }
+  .cup-points th span {
+    display: none;
+  }
+  .cup-points td,
+  .cup-points th {
+    padding: 6px 3px;
+    font-size: 12px;
+  }
+  .cup-points th button,
+  .cup-points th > div {
+    gap: 4px;
+  }
+}
+@container (max-width:295px) {
+  .cup-points .crest {
+    width: 21px;
+  }
+  .cup-points td,
+  .cup-points th {
+    padding: 6px 2px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 900px) {
+  .cup-grid {
+    grid-template-areas: 'hero' 'points' 'schedule' 'recent';
+  }
+  .league-bar.cup-heading {
+    flex-direction: row;
+    align-items: center;
+  }
+  .cup-grid .match-card {
+    height: auto;
+  }
+}
+@media (max-width: 600px) {
+  .on-air > div {
+    gap: 6px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .on-air small,
+  .on-air button {
+    font-size: 12px;
+  }
+  .on-air span {
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+  .on-air time {
+    margin: 0;
+  }
+  .on-air {
+    gap: 3px;
+    padding-top: 12px;
+  }
+  .cup-heading > span {
+    display: none;
+  }
+  .cup-side {
+    padding: 12px;
+  }
+  .tour-views button,
+  .tour-choose button {
+    font-size: 12px;
+  }
+  .cup-grid .between h2 {
+    font-size: 20px;
+  }
+  .cup-grid .match-sides strong {
+    overflow-wrap: anywhere;
+    font-size: 13px;
+  }
+  .cup-grid .match-meta {
+    letter-spacing: 0.25px;
+    padding-inline: 10px;
+    font-size: 10px;
+  }
+  .cup-grid .match-meta .live {
+    padding: 6px 7px;
+  }
+  .cup-grid .match-sides button {
+    max-width: 100%;
+  }
+  .cup-grid .textbtn {
+    font-size: 12px;
+  }
+}

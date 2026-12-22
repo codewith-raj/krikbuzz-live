@@ -15,7 +15,7 @@ import {
   type PickRow,
   type Fan,
 } from '../shared/cricket.ts'
-export const path = '/matches/demo'
+
 export type Session = { user: Fan; token: string }
 export class Failure extends Error {
   constructor(
@@ -77,8 +77,9 @@ function apply(s: Snapshot, b: Ball): Snapshot {
     balls: s.cycle === b.cycle ? [...s.balls, b] : [b],
   }
 }
-export function useLive(session?: Session) {
-  const [snapshot, setSnapshot] = useState<Snapshot>()
+export function useLive(session: Session | undefined, room: string, initial?: Snapshot) {
+  const path = '/matches/' + room
+  const [snapshot, setSnapshot] = useState<Snapshot | undefined>(initial)
   const [status, setStatus] = useState('Connecting')
   const [missed, setMissed] = useState<Ball[]>([])
   const [reactions, setReactions] = useState<Record<string, Reaction>>({})
@@ -91,7 +92,7 @@ export function useLive(session?: Session) {
   const annotations = useRef<(bs: Ball[]) => void>(() => {})
   const retry = useRef<(test?: boolean) => void>(() => {})
   useEffect(() => {
-    let data: Snapshot | undefined,
+    let data: Snapshot | undefined = initial,
       ws: WebSocket | undefined,
       stopped = false,
       testing = false,
@@ -99,7 +100,7 @@ export function useLive(session?: Session) {
       epoch = 0,
       established = false
     let timer: number, watch: number
-    const key = 'public:demo'
+    const key = 'public:' + room
     function save(s: Snapshot) {
       data = s
       setSnapshot(s)
@@ -143,7 +144,7 @@ export function useLive(session?: Session) {
       try {
         if (!data) {
           const snapshot = (await request<{ matches: Snapshot[] }>('/matches')).matches.find(
-            (x) => x.id === 'demo',
+            (x) => x.id === room,
           )!
           if (run !== epoch) return
           save(snapshot)
@@ -157,7 +158,9 @@ export function useLive(session?: Session) {
           (location.protocol === 'https:' ? 'wss:' : 'ws:') +
             '//' +
             location.host +
-            '/ws?matchId=demo&since=' +
+            '/ws?matchId=' +
+            room +
+            '&since=' +
             data!.seq,
         )
         ws = socket
@@ -165,7 +168,7 @@ export function useLive(session?: Session) {
           clearTimeout(watch)
           watch = window.setTimeout(() => {
             if (!(data?.result && data.bpl === finalGame)) socket.close()
-          }, 11000)
+          }, 60000)
         }
         arm()
         socket.onclose = () => {
@@ -212,10 +215,10 @@ export function useLive(session?: Session) {
                 setStatus('Live')
                 refresh((n) => n + 1)
                 // Only merge annotations for already applied IDs. This request never advances the cursor.
-                void request<{ matches: Snapshot[] }>('/matches')
+                void request<{ matches: Snapshot[] }>(initial ? '/matches?active=1' : '/matches')
                   .then((res) => {
                     if (run === epoch)
-                      annotations.current(res.matches.find((s) => s.id === 'demo')?.balls ?? [])
+                      annotations.current(res.matches.find((s) => s.id === room)?.balls ?? [])
                   })
                   .catch(() => {})
               } else if (item.type === 'commentary') {
@@ -263,7 +266,7 @@ export function useLive(session?: Session) {
       .catch(() => undefined)
       .then((stored) => {
         if (stopped) return
-        if (stored) {
+        if (stored && !initial) {
           data = stored
           established = true
           setSnapshot(stored)

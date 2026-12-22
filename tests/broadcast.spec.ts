@@ -1,0 +1,74 @@
+import { test, expect } from '@playwright/test'
+import { isolated, mock } from './fixture.ts'
+test('Broadcast switches both ways, persists on restart and fits mobile and desktop', async ({
+  page,
+}, info) => {
+  test.setTimeout(100000)
+  const cleanup = await isolated()
+  const { start } = await import('../server/app.ts')
+  const { syncClock } = await import('../server/scheduler.ts')
+  const { state } = await import('../server/db.ts')
+  const time = Date.now
+  const startAt = Date.parse('2026-12-22T00:00:00+05:30')
+  let delta = startAt + 30 * 60000 - 6000 - time()
+  Date.now = () => time() + delta
+  let stop: undefined | (() => Promise<void>)
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  try {
+    await syncClock()
+    stop = await start(3197, false, true, mock)
+    await page.goto('http://localhost:3197/')
+    await expect(page.locator('.on-air')).toContainText('BPL • LIVE')
+    await expect(page.locator('.on-air')).toContainText('Rising Star Cup • LIVE', { timeout: 14000 })
+    await expect(page.getByRole('timer')).toHaveText(/^03:29:\d\d$/)
+    await expect(page.locator('.cup-points tbody tr')).toHaveCount(6)
+    delta = startAt + 3 * 3600000 + 55 * 60000 - time()
+    await syncClock()
+    await page.reload()
+    await expect(page.locator('.on-air')).toContainText('Rising Star Cup • LIVE')
+    await expect(page.locator('.match-meta')).toContainText('M5')
+    for (const width of [1440, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 890 })
+      await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({ path: info.outputPath('cup-' + width + '.png') })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
+      await page.locator('.cup-side .group-pick button').last().click()
+      await page.locator('.cup-side tbody button').first().click()
+      await expect(page.locator('.club-info li')).toHaveCount(11)
+      await expect(page.locator('.club-info li').filter({ hasText: 'Uncapped' })).toHaveCount(5)
+      await page.keyboard.press('Escape')
+      await page.locator('.on-air button').click()
+      await page.getByRole('button', { name: 'Fixtures', exact: true }).click()
+      await expect(page.locator('dialog .cup-fixture')).toHaveCount(8)
+      await page.getByRole('button', { name: 'Seasons', exact: true }).click()
+      await expect(page.locator('dialog .season-list')).toBeVisible()
+      await page.locator('.tour-choose button').first().click()
+      await expect(page.locator('dialog tbody tr')).toHaveCount(8)
+      expect(
+        await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBeTruthy()
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Full scorecard' }).click()
+      await expect(page.locator('dialog')).toContainText('RSC')
+      await page.keyboard.press('Escape')
+    }
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await stop()
+    delta = startAt + 4 * 3600000 - 5500 - time()
+    await syncClock()
+    const prior = await state('rsc')
+    stop = await start(3197, false, true, mock)
+    await page.reload()
+    await expect(page.locator('.on-air')).toContainText('Rising Star Cup • LIVE')
+    await expect(page.locator('.on-air')).toContainText('BPL • LIVE', { timeout: 14000 })
+    expect((await state('rsc')).state.cycle).toBe(prior.state.cycle)
+    await expect(page.locator('.match-meta')).toContainText('Match 2')
+    expect(errors).toEqual([])
+  } finally {
+    Date.now = time
+    await page.close()
+    await stop?.()
+    await cleanup()
+  }
+})

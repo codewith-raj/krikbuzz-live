@@ -1,3 +1,5 @@
+import { regions } from '../shared/rsc.ts'
+import { regionalSquads } from '../shared/cricket.ts'
 import { useEffect, useState, type ReactNode } from 'react'
 import {
   clubs,
@@ -16,12 +18,37 @@ import { squads, overs, type Snapshot } from '../shared/cricket.ts'
 
 export function Crest({ name }: { name: string }) {
   const club = clubs.find((c) => c.name === name)
-  if (!club) return null
+  if (!club) {
+    const side = regions.find((c) => c.name === name)
+    return side ? (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 64 68"
+        className="crest regional-crest"
+        width="42"
+        height="42"
+      >
+        <path
+          fill={side.color}
+          stroke="#f5c577"
+          strokeWidth="2"
+          d="M4 10L32 2l28 8v25Q59 52 32 66Q5 52 4 35Z"
+        />
+        <path fill="none" stroke="white" opacity=".56" d="M9 14l23-7 23 7v19Q54 49 32 60Q10 49 9 33Z" />
+        <path fill="#ffdb92" d="M32 10l2 5 6 .5-5 4 1.5 5-4.5-3-4.5 3 1.5-5-5-4 6-.5Z" />
+        <text x="32" y="42" textAnchor="middle" fill="white" fontSize="17" fontWeight="900">
+          {side.code}
+        </text>
+        <path d="M25 48h14l-7 5Z" fill="#ffdb92" />
+      </svg>
+    ) : null
+  }
   return <img className="crest" src={'/bpl/' + club.code + '.webp'} alt="" width="42" height="42" />
 }
 
 export function Squad({ id }: { id: number }) {
-  const club = clubs[id]
+  const regional = regions[id - 8]
+  const club = regional ?? clubs[id]
   return (
     <section className="club-info">
       <div className="club-banner">
@@ -29,16 +56,27 @@ export function Squad({ id }: { id: number }) {
         <div>
           <small>{club.code} · Playing XI</small>
           <h3>{club.name}</h3>
-          <p>{club.region}</p>
+          <p>
+            {club.region}
+            {regional && ' · ' + regional.ground}
+          </p>
+          {regional && (
+            <p>
+              {regional.mascot} · {regional.kit}
+            </p>
+          )}
         </div>
       </div>
       <ol>
-        {squads[id].map((player, i) => (
+        {(regionalSquads[id - 8] ?? squads[id]).map((player, i) => (
           <li key={player.name}>
             <span className="slot">{String(i + 1).padStart(2, '0')}</span>
             <strong>{player.name}</strong>
             {player.captain && <b className="captain">Captain</b>}
-            <span className="position">{player.role}</span>
+            <span className="position">
+              {player.role}
+              {regionalSquads[id - 8]?.[i].uncapped ? ' · Uncapped' : ''}
+            </span>
           </li>
         ))}
       </ol>
