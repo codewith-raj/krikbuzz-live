@@ -1,10 +1,39 @@
 # Krikbuzz Live
 
-**[Open the five-over demo](https://krikbuzz-live-eight.vercel.app/?matchId=demo)** · [BPL and Rising Star Cup](https://krikbuzz-live-eight.vercel.app) · [Health](https://krikbuzz-live-eight.vercel.app/api/health) · [Public tests](docs/production.md) · [Rubric](docs/acceptance.md)
+Follow live cricket, predict the next over and check AI answers against the deliveries behind them.
 
-Open the demo in two tabs. Tap the connection indicator in one, choose **Test reconnect**, and watch the other tab keep scoring. Rejoin, play the missed deliveries, ask who leads the innings and open the evidence. Sign up to predict the next over and join the chat. [90-second demo](docs/walkthrough.md) · [Mobile recap](docs/audit/recap.png) · [Desktop](docs/audit/1440.png)
+**[Open the live demo](https://krikbuzz-live-eight.vercel.app/?matchId=demo)** · [Watch BPL & Rising Star Cup](https://krikbuzz-live-eight.vercel.app/) · [90-second walkthrough](docs/walkthrough.md) · [Acceptance report](docs/acceptance.md) · [Local setup](#local-quick-start)
 
-The independent demo writes to Neon PostgreSQL every 2.25 seconds plus scheduling overhead. The tournament broadcast keeps its own clock. Both use the same raw WebSocket protocol and server-side Qwen model. **50 clients, 30 minutes** on the public demo yielded 38,650 ordered observations including replay, zero missing or duplicate balls, 707 ms maximum live latency and a 2.388 s maximum persisted gap. A separate run with concurrent load groups exceeded one second. [Results and limits](docs/production.md) · [Raw data](docs/audit/isolated-soak.json)
+## Production test · 100 WebSocket clients
+
+| Duration | Deliveries per client | Missing / duplicate / out of order | Peak live latency |
+| --- | --- | --- | --- |
+| 30 min 2.8 s | 773 | **0 / 0 / 0** | **728 ms** |
+
+All 100 clients followed the same match through 14 fixtures and 25 innings changes. The peak including clock uncertainty was **869.5 ms**, below the one-second limit. The test counted replay toward completeness and timed live frames separately.
+
+[Successful CI run](https://github.com/codewith-raj/krikbuzz-live/actions/runs/51148542920) · [Raw results](docs/audit/soak-100-final.json) · [Earlier failures and limits](docs/production.md) · [API health](https://krikbuzz-live-eight.vercel.app/api/health)
+
+<details open>
+<summary><strong>Try the demo in two browser tabs</strong></summary>
+
+1. Open the [five-over match](https://krikbuzz-live-eight.vercel.app/?matchId=demo) twice. Compare the score as deliveries arrive.
+2. Select the connection indicator → **Test reconnect** in one tab. Keep watching the other. Rejoin and replay the missed balls.
+3. Ask **Who leads this innings?** Open **Show balls** and inspect a supporting delivery.
+4. Sign in to predict the next over. Follow the countdown, then check your points in **Prediction history**.
+
+[Mobile recap](docs/audit/recap.png) · [Desktop view](docs/audit/1440.png)
+
+</details>
+
+<details>
+<summary><strong>How the live match works</strong></summary>
+
+The demo targets a delivery every 2.25 seconds plus scheduling overhead. It runs independently of the tournament clock and connected viewers. Neon PostgreSQL stores every delivery. Raw WebSockets carry live events and replay. A server-side Qwen model handles language tasks while the application computes statistics from stored deliveries.
+
+[Architecture](docs/architecture.md) · [Reproduce the test](docs/measurement.md) · [Deployment runbook](docs/deployment.md)
+
+</details>
 
 ## Live tournaments
 

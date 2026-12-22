@@ -1,0 +1,187 @@
+
+> krikbuzz@1.0.0 build
+> npm run typecheck && vite build && node scripts/shell.js
+
+
+> krikbuzz@1.0.0 typecheck
+> tsc
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 62 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                 0.74 kB │ gzip:   0.46 kB
+dist/assets/barlow-condensed-latin-700-normal-v1xN8_Wq.woff2   22.44 kB
+dist/assets/barlow-condensed-latin-700-italic-DjyOzRJ7.woff2   23.80 kB
+dist/assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2           36.93 kB
+dist/assets/index-DqjnKddh.css                                 91.05 kB │ gzip:  20.97 kB
+dist/assets/index-CBVGGx21.js                                 361.62 kB │ gzip: 119.07 kB
+✓ built in 1.90s
+
+> krikbuzz@1.0.0 cloud:bundle
+> esbuild server/cloud.ts --bundle --platform=node --format=esm --packages=external --outfile=compiled/live.mjs
+
+
+  compiled\live.mjs  93.9kb
+
+Done in 22ms
+
+> krikbuzz@1.0.0 lint
+> eslint .
+
+
+> krikbuzz@1.0.0 test:cloud
+> tsx tests/cloud.ts
+
+Overdue worker recovery and fan-out deduplication passed
+Cloud tail from zero and overlapping publishers passed
+100 concurrent replays and isolated live fan-out passed
+
+> krikbuzz@1.0.0 test:contract
+> tsx tests/contract.ts
+
+Krikbuzz listening 3191
+Health, signup, safe roles, login, validation, authorization and room isolation passed
+One token for an exact pick, idempotent settlement, private balance and profile validation passed
+Prediction race, illegal first ball, repeated settlement, admin simulation, replay handoff and pinned Ask passed
+Persistent badges, authenticated reactions, duplicate protection, change, removal and room isolation passed
+Rebuilt and verified seq 125 demo
+Lost final publish, real provider adapter with local HTTP double, retries and budget cap passed
+Moderation, rolling quota, push double, cycling, void and partial settlement, summaries, reconnects and slow AI passed. 125 of 125 sequences annotated by test double
+Rebuilt and verified seq 127 demo
+Season reset, roster, replay continuity and prediction isolation passed
+
+> krikbuzz@1.0.0 test:e2e
+> playwright test
+
+
+Running 13 tests using 1 worker
+
+Krikbuzz listening 3195
+(node:12952) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [match] › tests\browser.spec.ts:18:3 › Layout, focus and keyboard 360 (6.3s)
+  ok  2 [match] › tests\browser.spec.ts:18:3 › Layout, focus and keyboard 390 (5.6s)
+  ok  3 [match] › tests\browser.spec.ts:18:3 › Layout, focus and keyboard 768 (5.8s)
+  ok  4 [match] › tests\browser.spec.ts:18:3 › Layout, focus and keyboard 1440 (5.8s)
+  ok  5 [match] › tests\browser.spec.ts:108:1 › Two tabs, real socket cut, recap, historical score isolation, evidence and offline restart (5.3s)
+  ok  6 [match] › tests\browser.spec.ts:164:1 › Sign-up continues pick, first ball locks, next over settles, login and chat (12.8s)
+  ok  7 [match] › tests\browser.spec.ts:281:1 › Voice transcript stays editable and permission denial supports text (3.3s)
+  ok  8 [match] › tests\browser.spec.ts:323:1 › Automatic ten second reconnect, no gap and a missed innings transition (11.5s)
+  ok  9 [match] › tests\browser.spec.ts:346:1 › T20 innings navigation, compact over history and responsive figures (2.6s)
+  ok 10 [match] › tests\browser.spec.ts:384:1 › Populated BPL standings and live season restart across viewport sizes (4.9s)
+  ok 11 [match] › tests\browser.spec.ts:432:1 › Fan room shares live scores, badges and reactions across tabs (6.2s)
+  ok 12 [match] › tests\browser.spec.ts:527:1 › BPL Ask insights, history, pinned evidence and account isolation (10.1s)
+Krikbuzz listening 3197
+(node:14852) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Krikbuzz listening 3197
+  ok 13 [broadcast] › tests\broadcast.spec.ts:3:1 › Broadcast switches both ways, persists on restart and fits mobile and desktop (19.4s)
+
+  13 passed (1.7m)
+
+> krikbuzz@1.0.0 test:scheduler
+> tsx tests/scheduler.ts && tsx tests/cutover.ts
+
+Prediction clock, extras and precise first-delivery lock passed
+Roster, groups, midnight, concurrent writers, pause/resume, replay passed
+BPL and RSC news, archive fallback and report reconstruction passed
+Delayed catch-up, 60 BPL slots, 2 RSC finals, archives and restarts passed
+Short cutover, fifth-slot BPL final, fresh standings and same-day sixth slot passed
+
+> krikbuzz@1.0.0 test:season
+> tsx tests/season.ts
+
+Verified match 14 through delivery 3023
+Verified match 28 through delivery 5930
+Verified match 42 through delivery 9023
+Verified match 56 through delivery 11985
+Verified match 57 through delivery 12220
+Verified match 58 through delivery 12458
+Verified match 59 through delivery 12675
+Verified match 60 through delivery 12928
+Champions Rajputana Rebels leading scorer Aman Roy
+Legacy final archived, daily cap preserved and RSC activated
+
+> krikbuzz@1.0.0 test
+> tsx --test tests/unit.test.ts
+
+TAP version 13
+# Subtest: reference over includes both extras
+ok 1 - reference over includes both extras
+  ---
+  duration_ms: 2.4036
+  ...
+# Subtest: buckets and awards
+ok 2 - buckets and awards
+  ---
+  duration_ms: 0.2716
+  ...
+# Subtest: free hit and the first over of the next match
+ok 3 - free hit and the first over of the next match
+  ---
+  duration_ms: 0.3463
+  ...
+# Subtest: tie, reset, chase won on wide and all out
+ok 4 - tie, reset, chase won on wide and all out
+  ---
+  duration_ms: 0.2728
+  ...
+# Subtest: BPL schedules every pairing once and reverses the return leg
+ok 5 - BPL schedules every pairing once and reverses the return leg
+  ---
+  duration_ms: 0.4598
+  ...
+# Subtest: Pre-league scores retain their teams until rollover
+ok 6 - Pre-league scores retain their teams until rollover
+  ---
+  duration_ms: 0.3432
+  ...
+# Subtest: BPL assigns one captain and keeper per XI and preserves earlier batting records
+ok 7 - BPL assigns one captain and keeper per XI and preserves earlier batting records
+  ---
+  duration_ms: 1.0059
+  ...
+# Subtest: T20 limits, rotation, final over extras, complete match replay and historical five-over fixtures
+ok 8 - T20 limits, rotation, final over extras, complete match replay and historical five-over fixtures
+  ---
+  duration_ms: 3.9321
+  ...
+# Subtest: Scorecard counts maidens, wickets, dot balls, extras and boundaries
+ok 9 - Scorecard counts maidens, wickets, dot balls, extras and boundaries
+  ---
+  duration_ms: 1.5369
+  ...
+# Subtest: Net run rate uses aggregate runs and legal balls, full all-out quotas and latest five results
+ok 10 - Net run rate uses aggregate runs and legal balls, full all-out quotas and latest five results
+  ---
+  duration_ms: 0.5872
+  ...
+# Subtest: Player totals follow batting and bowling sides and count both innings only once
+ok 11 - Player totals follow batting and bowling sides and count both innings only once
+  ---
+  duration_ms: 0.429
+  ...
+# Subtest: Playoff ties use the higher seed and the semifinal loser has a second route to the final
+ok 12 - Playoff ties use the higher seed and the semifinal loser has a second route to the final
+  ---
+  duration_ms: 0.3453
+  ...
+# Subtest: Report joins a bowler’s consecutive wickets across overs and respects intervening deliveries
+ok 13 - Report joins a bowler’s consecutive wickets across overs and respects intervening deliveries
+  ---
+  duration_ms: 0.4135
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 272.575
+
+> krikbuzz@1.0.0 typecheck
+> tsc

@@ -1,12 +1,53 @@
-# Krikbuzz Live acceptance checklist
+# Krikbuzz Live · Hackathon acceptance report
 
-Release [5ee7486](https://github.com/codewith-raj/krikbuzz-live/commit/5ee74869f45f53a9a37c2810672ffda1c4678aac) on [production](https://krikbuzz-live-eight.vercel.app/?matchId=demo), 22 December 2026. The rubric weights below identify evaluation areas. No judge's score is inferred.
+[Try the demo](https://krikbuzz-live-eight.vercel.app/?matchId=demo) · [Production test](#production-test) · [11 contracts](#public-contract) · [Rubric](#evaluation-matrix) · [Limits](#security-and-reliability-boundaries)
 
-**Decision** — The required deployed functional contracts and the isolated 50-client timing gate passed. The same deployment failed the one-second maximum under overlapping load. The result supports the specified 50-client demo, with a documented capacity risk. [Detailed results](production.md) include both failures and successful checks. The separate [local log](audit/local.txt) uses isolated PostgreSQL schemas, not production fixtures.
+**Passed the 100-client production test.** All 11 required operations also passed the recorded functional audit. The tables below identify which release supplied each result. Rubric weights are included for reference. No judge’s score is assumed.
+
+## Production test
+
+[GitHub Actions run 51148542920](https://github.com/codewith-raj/krikbuzz-live/actions/runs/51148542920) · [Tested source dce04f9](https://github.com/codewith-raj/krikbuzz-live/commit/dce04f9797605c63b869443c75986ad7997a1653) · [Raw JSON](audit/soak-100-final.json) · [Measurement method](measurement.md)
+
+The GitHub-hosted runner connected 100 raw WebSocket clients to the public demo on 22 December 2026 at 19:25 UTC. The run lasted 30 minutes and 2.804 seconds.
+
+| Requirement | Observed | Verdict |
+| --- | --- | --- |
+| 100 clients for at least 30 minutes | 100 clients, 14 fixtures, 25 innings changes | Pass |
+| Every client receives every ball exactly once in order | 773 each, sequences 26,878–27,650. Zero missing, duplicate or ordering errors | Pass |
+| Maximum live latency below 1 second | 728 ms measured, 869.5 ms including clock uncertainty | Pass |
+| Persist a delivery at least every 3 seconds | Longest stored interval 2.392 s | Pass |
+| Recover missed deliveries | 20 forced disconnects. All clients caught up | Pass |
+| Asynchronous commentary | All 773 balls had annotations at the final read | Pass |
+
+<details>
+<summary><strong>Inspect latency, reconnects and the counting method</strong></summary>
+
+| Median | p95 | p99 | Peak | Timing allowance |
+| --- | --- | --- | --- | --- |
+| 152.5 ms | 179 ms | 189 ms | 728 ms | 141.5 ms |
+
+The 77,300 observations consist of 76,112 live frames and 1,188 replay frames. All live frames were below one second. Catch-up frames count toward delivery integrity. Their time offline is excluded from live latency. The longest continuous receive gap was 2.913 seconds. Including disconnects, it was 10.271 seconds.
+
+In the [evidence file](audit/soak-100-final.json), inspect **summary** for totals, **stats** for each client, **deliveries** for each sequence, **clocks** for timing estimates and **drops** for connection changes. The [test code](../tests/soak.mjs) compares the received sequences with persisted REST history.
+
+</details>
+
+<details>
+<summary><strong>See earlier failures and what changed</strong></summary>
+
+The [Windows run](audit/soak-100-windows.json) peaked at 4,104.5 ms. The [first hosted run](audit/soak-100-runner.json) had one late live frame at 1,087.5 ms. Both preserved sequence integrity. The gateway now reserves a database connection for live reads, shares overlapping replay queries and sends a control ping after a live burst. The successful hosted run establishes the result for that network and release. The final build was not retested on the original Windows network at 100 clients.
+
+[Complete comparison](production.md#timing) · [Run the workflow](../.github/workflows/production-soak.yml)
+
+</details>
+
+## Submission checks
+
+The [fresh local run](audit/submission-local.txt) passed lint, type checking, 13 unit tests, contract and cloud integration tests, tournament scheduling, a full season, both production builds and 13 browser tests. The cloud test exercised 100 simultaneous replays while the general database pool was busy. The bonus checks below retain their original verification scope.
 
 ## Public contract
 
-The [operator probe](../tests/live.ts) used the public alias and independent raw WebSocket client. The [release transcript](audit/release-contract.txt) shows the observed response statuses. Paths below use `/api/matches/demo` as the room prefix.
+The functional transcript below was recorded on [5ee7486](https://github.com/codewith-raj/krikbuzz-live/commit/5ee7486). The [operator probe](../tests/live.ts) used the public alias and independent raw WebSocket client. The [release transcript](audit/release-contract.txt) shows the observed response statuses. Paths below use `/api/matches/demo` as the room prefix.
 
 | Rubric | Required operation | Result on release |
 | --- | --- | --- |
@@ -28,7 +69,7 @@ The [operator probe](../tests/live.ts) used the public alias and independent raw
 | --- | --- | --- |
 | M1 · Identity · 10 | Normalization, unique email, password hashing, malformed and expired tokens, bad credentials and privilege checks. [Routes](../server/routes.ts) | Pass for signup, login and roles. Expiry exercised with a signed expired token locally. A full 12-hour wait and new Google OAuth enrollment were outside this release test. |
 | M2 · Scoring · 12 | [Unit suite](../tests/unit.test.ts) covers 9/1 from eight events, extras, free hits, rotation, target, ties, five-over and T20 limits. [Scheduler](../tests/scheduler.ts) races eight due ticks and rebuilds a later demo cycle. [Season](../tests/season.ts) completes 60 BPL fixtures. | Pass for observed cadence on the corrected release and continuity across deployment. [PostgreSQL](audit/storage.txt) confirms a gapless log and reconstruction. BPL and RSC complete-season rollovers verified on the local clock. No production reset. |
-| M3 · Realtime · 20 | Concurrent insert at cutoff, lost publish, stale cursor handling, overlapping transactions, empty outbox, missed deadline and two-process failover. Send budget, heartbeat and buffer limits reviewed. | Pass for 50 clients over 30m 1.9s. Zero misses, duplicates or ordering issues. Worst latency plus uncertainty was 812.5 ms. Failed with overlapping groups. [Live measures](production.md). No deliberate production backpressure or outage injection. |
+| M3 · Realtime · 20 | Concurrent insert at cutoff, lost publish, stale cursor handling, overlapping transactions, empty outbox, missed deadline and two-process failover. Send budget, heartbeat and buffer limits reviewed. | Pass for [100 clients over 30 minutes](audit/soak-100-final.json) on dce04f9. Peak including uncertainty was 869.5 ms. [Prior failures](production.md) are retained. No deliberate production backpressure or outage injection. |
 | M4 · Predictions · 15 | Nine award combinations, edges 5/6/10/11, concurrent picks, first-ball race including illegal delivery, repeated settlement, partial and void overs, private wallet and atomic token credit. | Pass. A live exact pick earned 10 and one token, an earlier adjacent pick earned 3 and zero tokens. No historical settlement mismatch in the read-only check. |
 | M5 · Chat · 10 | [Rolling quota](../server/routes.ts), per-room separation, AI unavailable, Hindi and English abuse, reaction deduplication. [Two-tab rejection and text rendering](audit/chat-ui.txt) tested with a local classifier fixture. | Pass for tested messages and quota. A real model approved the benign post. Obvious abuse takes the rule path. No claim of perfect classification in every language. |
 | M6 · AI · 18 | Live local Qwen model, provider HTTP double, slow inference, pinned history, retry and budget checks. 125/125 lines with the double. [Ask renderer](../server/ai.ts) only computes from typed records. | Pass on exercised paths. The model selected templates or intent. Numeric answers reconciled to stored records. All 773 deliveries in the isolated release run had annotations. Interactive and background work share model CPU. |

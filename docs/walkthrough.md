@@ -8,7 +8,7 @@ Open [the five-over demo](https://krikbuzz-live-eight.vercel.app/?matchId=demo) 
 | 15–35 s | On one screen tap the signal indicator and Test reconnect. Let the second screen tick. Inspect the score delta, play the missed balls, pause on one and point to the live score below. Return to live. |
 | 35–55 s | Use the current-innings question. Open Show balls and tap a supporting delivery. Ask about the weather to see the evidence limit. |
 | 55–75 s | Select View ranks next to Prediction history. Show the pick's actual bucket, points and rank. Switch the visited tab offline with browser network controls and reload the scorecard. Restore connectivity. Show fan messages and reactions across two tabs. |
-| 75–90 s | Show [50 clients over 30 minutes](audit/isolated-soak.json), 707 ms worst live latency, 105.5 ms uncertainty and zero missing balls. Compare with the 2,333 ms maximum under overlapping load. Explain the gateway bottleneck. |
+| 75–90 s | Open the [100-client results](acceptance.md#production-test). Show 773 deliveries per client, no gaps or duplicates, and 728 ms maximum live latency. Expand the timing details to explain replay. |
 
 ## How does replay avoid missing a concurrent write?
 

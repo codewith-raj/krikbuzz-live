@@ -1,8 +1,10 @@
 # Production verification · 22 December 2026
 
-[Five-over demo](https://krikbuzz-live-eight.vercel.app/?matchId=demo) · [Tournament broadcast](https://krikbuzz-live-eight.vercel.app/) · [Tested source](https://github.com/codewith-raj/krikbuzz-live/commit/5ee74869f45f53a9a37c2810672ffda1c4678aac) · [Vercel release](https://vercel.com/ritik-rajs-projects-379ff15d/krikbuzz-live/1gkwFDP5zQrvu96Gw1CjLUATraYw)
+[Live demo](https://krikbuzz-live-eight.vercel.app/?matchId=demo) · [Acceptance report](acceptance.md) · [Runbook](deployment.md#release-acceptance-and-incident-response)
 
-**The required production contracts and isolated 50-client soak passed.** The same release exceeded the maximum latency threshold when multiple load groups overlapped. Measurements came from Windows, Node 22.13.1 and Chrome against the Singapore deployment. [Rubric](acceptance.md) · [Reproduction commands](deployment.md#release-acceptance-and-incident-response).
+**100 clients passed on [dce04f9](https://github.com/codewith-raj/krikbuzz-live/commit/dce04f9797605c63b869443c75986ad7997a1653).** The [hosted test](https://github.com/codewith-raj/krikbuzz-live/actions/runs/51148542920) verified all 77,300 observations including replay. The peak live latency was 728 ms, or 869.5 ms including uncertainty. The earlier Windows and hosted failures remain in the comparison below.
+
+The functional audit, rollout and 50-client measurements below used [5ee7486](https://github.com/codewith-raj/krikbuzz-live/commit/5ee7486) and earlier builds. The 100-client tests used the same public demo URL.
 
 ## Changes verified
 
@@ -27,16 +29,19 @@ Server timestamps precede insert. Timings include commit, gateway delay, network
 | [5ee7486 with concurrent probes](audit/release-soak.json) | 30m 2s, 50 clients | 37875 / 725 | 144 / 328.5 / 653 | 2333 + 142 | 2387 | Failed latency |
 | [5ee7486 isolated](audit/isolated-soak.json) | 30m 1.9s, 50 clients | 37970 / 680 | 117.5 / 165 / 180 | 707 + 105.5 | 2388 | Pass |
 | [5ee7486 independent repeat](audit/candidate-load.txt) | 50 × 30 | 1500 / 15 | 116.5 / 161.5 / 174.5 | 378.5 + 66 | 2379 | Pass |
+| [70ec75c Windows](audit/soak-100-windows.json) | 30m 2s, 100 clients | 76260 / 1240 | 99 / 129.5 / 356.5 | 4104.5 + 102.5 | 2375 | Failed latency |
+| [86fabb9 hosted](audit/soak-100-runner.json) | 30m 2s, 100 clients | 76171 / 1229 | 124 / 149 / 158.5 | 1087.5 + 116.5 | 2383 | Failed latency |
+| [dce04f9 hosted](audit/soak-100-final.json) | 30m 2.8s, 100 clients | 76112 / 1188 | 152.5 / 179 / 189 | 728 + 141.5 | 2392 | **Pass** |
 
 Each long test forced 20 client disconnects across four batches and recovered other socket closures automatically. The rollout tests crossed releases. Short tests checked five reconnects after the live interval.
 
 The overlapping release run covered 772 balls, 14 fixtures and 26 innings changes. All 50 clients received the entire ordered range with zero misses or duplicates. Six balls took at least one second to reach one or more clients. Sequences 22709, 22827, 22832 and 22833 also showed elevated latency in other groups. This does not isolate the network, client or gateway. All 772 balls had commentary. The longest uninterrupted receive gap was 4,017 ms and the longest including disconnections was 9,121 ms.
 
-The isolated run began at 17:24:13 UTC on the same alias, after the other load groups ended. All 50 peers received 23753–24525 exactly once, 38,650 observations across 14 fixtures and 25 innings transitions. The harness observed 270 closes including 20 forced disconnections, no handshake errors and no cutoff or sequence issues. All 773 deliveries had commentary. The maximum live latency including uncertainty was 812.5 ms. The maximum receive gap was 2,893 ms within an uninterrupted live socket interval and 9,752 ms including intentional disconnections. The overnight reliability of the free tier and a sub-second maximum at higher concurrency remain unproven.
+The isolated run began at 17:24:13 UTC on the same alias, after the other load groups ended. All 50 peers received 23753–24525 exactly once, 38,650 observations across 14 fixtures and 25 innings transitions. The harness observed 270 closes including 20 forced disconnections, no handshake errors and no cutoff or sequence issues. All 773 deliveries had commentary. The maximum live latency including uncertainty was 812.5 ms. The maximum receive gap was 2,893 ms within an uninterrupted live socket interval and 9,752 ms including intentional disconnections. The overnight reliability of the free tier and a sub-second maximum beyond 100 clients remain unproven.
 
 ## Public behavior
 
-- [REST and raw WSS](audit/release-contract.txt) covered 300 historical balls plus live frames, a persisted admin delivery, reauthorization after demotion, a 10-point and one-token win, approved and rejected chat, evidence and AI summaries. Synthetic QA identities, picks and three authorized messages remain. No user or tournament history was reset.
+- [REST and raw WSS](audit/release-contract.txt) covered 300 historical balls plus live frames, a persisted admin delivery, reauthorization after demotion, a 10-point and one-token win, approved and rejected chat, evidence and AI summaries. Synthetic QA identities, picks and authorized messages remain. No user or tournament history was reset.
 - [Chrome](audit/release-browser.txt) covered two tabs, replay, keyboard, Ask, offline reload and catch-up. [UI checks](audit/release-ui.txt) covered both views. [Push](audit/release-push.txt) resolved one notification for wicket 23736 with the tab closed. Visible OS presentation remains unverified.
 - Public captures at [360](audit/360.png), [390](audit/390.png), [768](audit/768.png) and [1440](audit/1440.png) pixels show the score and picks. [Reconnect recap](audit/recap.png) and [evidence](audit/evidence.png) show the replay flow.
 
