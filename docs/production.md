@@ -1,4 +1,41 @@
-# Production verification · 22 December 2026
+# Production verification · 22 December 2026 UTC
+
+[Live demo](https://krikbuzz-live-eight.vercel.app/?matchId=demo) · [Current acceptance matrix](acceptance.md) · [Reproduce locally](ai-evaluation.md) · [Deployment procedures](deployment.md)
+
+## Current application release
+
+The Vercel alias and simulator reported ready for deployment `dpl_GLtx5Merz45z3wD2ovXWVrG7yVuW` at [abdca59](https://github.com/codewith-raj/krikbuzz-live/commit/abdca5957af9f358bddcceabb37f6f640bdc4303). The [read-only workflow](https://github.com/codewith-raj/krikbuzz-live/actions/runs/51199087214) connected 50 clients to demo at 23:35:35 UTC. [Download or inspect the per-client and per-delivery data](audit/grounding-50.json).
+
+| Measurement | Current 50 clients | Earlier [100 clients](audit/soak-renewal-100.json) |
+| --- | ---: | ---: |
+| Commit | abdca59 | 76da9ff |
+| Elapsed | 360.499 s | 1801.882 s |
+| Sequence range | 33321–33475 | 30304–31077 |
+| Deliveries per client | 155 | 774 |
+| Live frames / replay frames | 7,735 / 15 | 77,330 / 70 |
+| Missing / duplicate / order errors | 0 / 0 / 0 | 0 / 0 / 0 |
+| Unexpected disconnects | 0 | 0 |
+| Forced disconnects / overlapping renewals | 5 / 45 | 20 / 680 |
+| Fixtures / innings changes | 3 / 4 | 13 / 25 |
+| Median / p95 / p99 live latency | 157 / 183 / 192 ms | 121 / 145.5 / 153 ms |
+| Maximum live latency | **397 ms** | **418 ms** |
+| Clock allowance / maximum with allowance | 132 / **529 ms** | 106.5 / **524.5 ms** |
+| Maximum persisted gap | 2,399 ms | 2,383 ms |
+| Maximum uninterrupted receipt gap | 2,604 ms | 2,630 ms |
+| Maximum gap including forced cuts | 8,116 ms | 9,984 ms |
+
+The [probe](../tests/soak.mjs) establishes a common start after every client completes initial replay. Each application stream must match the ordered REST interval, including original timestamps. Live latency uses the arrival time and the recorded timestamp adjusted by nearby server clock samples. The allowance includes sample uncertainty and offset drift. Recovery frames count toward completeness and are excluded from live latency. Clients use the production handover code over raw WebSockets. These figures describe application deliveries after overlap reconciliation. They do not establish an unlimited uptime guarantee. The [longer run](https://github.com/codewith-raj/krikbuzz-live/actions/runs/51176479097) tested an earlier release under different conditions.
+
+## Application checks
+
+- [Public transcripts](audit/grounding-production.txt) include before and after answers, the thirteen-query reconciliation, REST guards, Chrome checks and offline recovery. The owner confirmed the microphone transcript and answer on this version. Vercel logs showed ten Gemini Ask decisions. No production fallback was forced.
+- [Database snapshot](audit/grounding-db.json) used a read-only repeatable-read transaction. Migration 014 was present. The three public leaderboards agreed with settled runs after excluding explicitly marked accounts. Five accounts were marked. All 36,326 balls had commentary at that snapshot. Of the first 47 instrumented jobs, 38 generated lines passed and nine used fallback. The snapshot reflects the local provider lane. Earlier lines have no provider attribution.
+- At the workflow cutoff 154/155 measured balls had commentary. A separate REST check at 23:42:05 UTC confirmed 155/155 with matching sequences, cycles and timestamps. The score stream did not wait for that final line.
+- [Isolated tests](audit/grounding-checks.txt) verified the local provider, mocked upstream errors, concurrency, Redis switch and restart, browser push, speech UI, standings and season transitions. Production keys were listed but unavailable to the local provider process. A fresh direct Groq check remains open. Current authenticated public writes and an OS-level notification were not tested.
+
+To repeat the 50-client read-only measurement after verifying the production alias and daemon, dispatch `gh workflow run production-50.yml --ref main`. The default production-soak workflow remains a separate 30-minute 100-client check. Retain the commit, deployment ID and artifact together.
+
+## Earlier production audits
 
 [Live demo](https://krikbuzz-live-eight.vercel.app/?matchId=demo) · [Acceptance report](acceptance.md) · [Runbook](deployment.md#release-acceptance-and-incident-response)
 

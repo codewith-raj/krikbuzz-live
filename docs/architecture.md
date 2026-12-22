@@ -28,7 +28,7 @@ browser ◄──► HTTP and WSS gateway ◄── tail / Redis ─────
 ## Write and replay invariants
 
 1. The writer locks a match before reading its state. Sequence allocation, score, delivery, prediction locks and settlement, jobs, push alerts and outbox commit together. The database key is `(match_id,seq)`. Aborted transactions do not advance the cursor.
-2. The same row lock serializes submissions against a first delivery, including a wide. A unique key covers room, cycle, innings, over and user. Only locked rows can settle. Points and generated tokens are read from those rows. Repeated settlement cannot award twice. A started partial over uses its actual runs, while unstarted picks are void.
+2. The same row lock serializes submissions against a first delivery, including a wide. A unique key covers room, cycle, innings, over, user and question. The default question is runs. Only locked rows can settle. Points and generated tokens are read from those rows. Repeated settlement cannot award twice. A started partial over uses its actual runs, while unstarted picks are void.
 3. [Outbox insert](../server/db.ts) takes a transaction advisory lock before allocating its serial ID. Otherwise an early ID could commit after a gateway advanced past it. Keep other work after this lock short. An overly busy shared fence would require sharding at higher traffic.
 4. [Realtime](../server/realtime.ts) registers a peer before reading its cutoff. It pages persisted balls strictly after the supplied cursor, queues concurrent frames by sequence, emits replay-complete and drains contiguous frames above the cutoff. Duplicates at or below the cursor are ignored. A single per-room repair scan recovers a missed tail. Heartbeats, a 512-entry buffer limit and a 256 KiB write budget bound slow peers. Disconnected clients recover by cursor.
 5. Cloud gateways tail the outbox. The two-process self-hosted mode uses Redis pub/sub with source IDs, followed by durable PostgreSQL reconciliation. Redis is never required for historical replay. [Client state](../client/live.ts) stages recovery until the cutoff matches and stores the public board and cursor together. A long-stale cached cursor can use a fresh tournament snapshot instead of replaying the full archive.
@@ -41,6 +41,16 @@ The writer enqueues a unique commentary job per delivery. [Workers](../server/jo
 [Ask](../server/ai.ts) pins the cycle and sequence before inference. The latest stored post-delivery batting order determines strike. Boundary leaders count off-bat runs. Economy compares runs conceded per legal ball before rounding to two decimal places per over. Ties retain all leaders. The answer includes the IDs of the deliveries used as evidence.
 
 [Chat](../server/routes.ts) verifies the JWT and reloads the account. Invalid input fails before a quota reservation. A transaction advisory lock protects each account/room window across replicas. Valid rejected attempts consume quota. Only approved messages enter the message table and outbox together. Obvious abuse returns 422 even without the model. Ambiguous or unavailable classification fails closed. The browser renders text through React and keeps the bearer token in session storage. This leaves residual exposure to malicious scripts running in the origin. Protected API responses are excluded from the service-worker cache.
+
+## Official scoring and operational evidence
+
+[Migration 014](../migrations/014.sql) keeps all prediction rows. The prediction_rewards view separates settled runs points and optional XP. The profile retains legacy combined totals for older clients and supplies split values to the new interface. The public leaderboard sums only settled runs by room across cycles, omitting accounts explicitly marked is_qa. The backfill requires both the test name and the QA harness’s UUID email in the reserved example.invalid domain. Legitimate names alone never determine visibility.
+
+A job lease includes an attempt counter. A completing worker verifies ownership inside the transaction. Its conditional update, telemetry, outbox event and job deletion succeed together. The partial unannotated index supports repair. The coverage view includes old deliveries. Provider attribution starts with this migration and cannot be inferred for older lines. [Detailed grounding and failure rules](ai-grounding.md)
+
+The service worker installs the essential manifest, icons, fonts, code and root document first. Stadium and team art populate the cache when requested. A first offline visit cannot fetch unseen artwork. Authenticated responses stay outside that cache. The browser restores the last public score and reconciles from its saved cursor.
+
+[Design for larger audiences](interview-walkthrough.md) · [Tests and measured limits](production.md)
 
 ## Failure tests
 

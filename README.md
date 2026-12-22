@@ -8,23 +8,29 @@ Follow live cricket, predict the next over and check AI answers against the deli
 
 | ID | What to check | Evidence |
 | --- | --- | --- |
-| M1 | Sign-up, login and role checks | [HTTP results](docs/audit/release-contract.txt) |
-| M2 | Scoring, extras and innings changes | [Scoring tests](tests/unit.test.ts) · [Run log](docs/audit/submission-local.txt) |
-| M3 | Live delivery and reconnects | [100-client run](docs/audit/soak-100-final.json) |
-| M4 | Prediction locks, settlement and rewards | [Contract tests](tests/contract.ts) · [Results](docs/audit/ask-commentary.txt) |
-| M5 | Moderation and chat limits | [Two-tab check](docs/audit/chat-ui.txt) · [HTTP results](docs/audit/release-contract.txt) |
-| M6 | Ask evidence and nonblocking commentary | [Test results](docs/audit/ask-commentary.txt) · [Line validation](server/ball-line.ts) |
-| M7 | Engineering and accessible UI | [Browser checks](docs/audit/release-ui.txt) · [Acceptance report](docs/acceptance.md) |
+| M1 | Sign-up, login and role checks | [Local contracts](docs/audit/grounding-checks.txt) · [Earlier live checks](docs/audit/release-contract.txt) |
+| M2 | Scoring, extras and innings changes | [Scoring tests](tests/unit.test.ts) · [Run log](docs/audit/grounding-checks.txt) |
+| M3 | Live delivery and reconnects | [Latest 50](docs/audit/grounding-50.json) · [Earlier 100](docs/audit/soak-renewal-100.json) |
+| M4 | Prediction locks, settlement and rewards | [Contract tests](tests/contract.ts) · [Results](docs/audit/grounding-checks.txt) |
+| M5 | Moderation and chat limits | [Two-tab check](docs/audit/chat-ui.txt) · [Earlier live checks](docs/audit/release-contract.txt) |
+| M6 | Ask evidence and nonblocking commentary | [500 cases](docs/ai-evaluation.md) · [Line validation](server/ball-line.ts) |
+| M7 | Engineering and accessible UI | [Browser checks](docs/audit/grounding-production.txt) · [Acceptance report](docs/acceptance.md) |
 
-## Production test · 100 WebSocket clients
+## Latest production check · 50 WebSocket clients
+
+**All 7,750 expected deliveries arrived in order.** On [abdca59](https://github.com/codewith-raj/krikbuzz-live/commit/abdca5957af9f358bddcceabb37f6f640bdc4303), each client received 155 deliveries across three fixtures in six minutes. Zero missing, duplicate or out-of-order deliveries. Peak live latency was **397 ms**, or **529 ms** including clock uncertainty. Five deliberate disconnects recovered 15 replayed deliveries. No unexpected disconnects occurred.
+
+[Successful workflow](https://github.com/codewith-raj/krikbuzz-live/actions/runs/51199087214) · [Raw JSON](docs/audit/grounding-50.json) · [Live AI checks](docs/audit/grounding-production.txt) · [Scope and limits](docs/acceptance.md)
+
+## Earlier production test · 100 WebSocket clients on 76da9ff
 
 | Duration | Deliveries per client | Missing / duplicate / out of order | Peak live latency |
 | --- | --- | --- | --- |
-| 30 min 2.8 s | 773 | **0 / 0 / 0** | **728 ms** |
+| 30 min 1.9 s | 774 | **0 / 0 / 0** | **418 ms** |
 
-All 100 clients followed the same match through 14 fixtures and 25 innings changes. The peak including clock uncertainty was **869.5 ms**, below the one-second limit. The test counted replay toward completeness and timed live frames separately.
+All 100 clients followed the same match through 13 fixtures and 25 innings changes. The peak including clock uncertainty was **524.5 ms**, below the one-second limit. The test counted replay toward completeness and timed live frames separately.
 
-[Successful CI run](https://github.com/codewith-raj/krikbuzz-live/actions/runs/51148542920) · [Raw results](docs/audit/soak-100-final.json) · [Earlier failures and limits](docs/production.md) · [API health](https://krikbuzz-live-eight.vercel.app/api/health)
+[Successful CI run](https://github.com/codewith-raj/krikbuzz-live/actions/runs/51176479097) · [Raw results](docs/audit/soak-renewal-100.json) · [Earlier failures and limits](docs/production.md) · [API health](https://krikbuzz-live-eight.vercel.app/api/health)
 
 <details open>
 <summary><strong>Try the demo in two browser tabs</strong></summary>
@@ -48,6 +54,10 @@ The demo targets a delivery every 2.25 seconds plus scheduling overhead. It runs
 </details>
 
 ## Ask the Match
+
+**[Follow a question from speech to evidence](docs/ai-grounding.md)** · [Run the 500 cases](docs/ai-evaluation.md) · [Interview walkthrough](docs/interview-walkthrough.md)
+
+Ask **How many wickets fell in the last completed over?** or **पिछले ओवर में कितने विकेट गिरे**. Each lookup uses one room, fixture and sequence. A player outside the XI or a different competition gets an explanation. Both deterministic and Qwen-backed runs passed 500/500 final checks. The model alone matched 228/330 labels. The server validates all classifications and calculates every statistic.
 
 [Ask a question](https://krikbuzz-live-eight.vercel.app/#ask) or open **More stats**. Try **Who hit the most sixes?**, **Who hit the most fours?**, **Who is on strike?** or **Who has the best economy?** Open **Show balls** to inspect the supporting deliveries. Leaders include ties and cover the match by default. Add “this innings” to narrow the comparison. Economy includes extras and requires at least one legal ball.
 
@@ -74,9 +84,9 @@ The [RSC gallery](docs/rsc-art.md) pairs all 36 team crests with the official ro
 | Dot balls | 0–1, 2–3, 4+ | Scoreless deliveries including wickets |
 | First ball | 0, 1–3, 4+ | First delivery including extras |
 
-Win up to **60 points and 6 Krik tokens per over**. One reward notice combines the winnings. Fans who prefer reduced motion get a static notice.
+Earn up to **10 official points, 50 bonus XP and 6 Krik tokens per over**. Only Runs affects the public fan leaderboard. One reward notice combines the winnings. Fans who prefer reduced motion get a static notice.
 
-Open your account to edit your name and one fan badge per league, filter prediction statistics by competition, and review the last 12 settled picks. Each exact pick earns 10 points and one non-redeemable Krik token. Only the Runs question awards three points for an adjacent range. Voided picks earn nothing. PostgreSQL calculates one reward per winning prediction, including past wins. Tokens carry across seasons and unlock Rookie, Opener, All-rounder, Match winner and Legend at 0, 1, 5, 15 and 50 tokens.
+Open your account to edit your name and one fan badge per league, filter prediction statistics by competition, and review the last 12 settled picks. Each exact pick earns one non-redeemable Krik token plus 10 official points for Runs or 10 XP for a bonus challenge. Only the Runs question awards three points for an adjacent range. Voided picks earn nothing. PostgreSQL calculates one reward per winning prediction, including past wins. Tokens carry across seasons and unlock Rookie, Opener, All-rounder, Match winner and Legend at 0, 1, 5, 15 and 50 tokens.
 
 ## BPL · Bharat Premier League
 
@@ -167,7 +177,7 @@ JSON over one origin. Use `Content-Type: application/json` and `Authorization: B
 | GET /api/matches/demo/chat/activity | Returns `{team,reactions}` for the current fixture and recent messages. Authentication includes your saved badge and your own selections in `mine`. |
 | POST /api/matches/demo/chat/badge | Fan or admin. Send `{"team":"PTP"}` or use `null` for neutral. Returns `{team}`. |
 | POST /api/matches/demo/chat/reactions | Fan or admin. Send `{"target":"match-1","emoji":"🔥"}` using the current storage cycle after `match-` or a message UUID. Use `null` for the emoji to clear it. Returns `{reaction}`. |
-| POST /api/matches/demo/ask | `{"question":"Who leads this innings?"}` returns `{answer,asOfSeq,cycle,innings,ballIds,balls,source}`. Ball IDs are sequences in this match. Optional bearer saves the answer to private history. |
+| POST /api/matches/demo/ask | `{"question":"Who leads this innings?"}` returns `{answer,matchId,asOfSeq,cycle,innings,metric,scope,language,ballIds,balls,source}` with player, team or over when applicable. Ball IDs are sequences in this match. Optional bearer saves the answer to private history. |
 | GET /api/matches/demo/ask/history | Bearer required. Returns up to 30 saved answers with ball IDs, newest first. |
 | DELETE /api/matches/demo/ask/history | Bearer required. Clears the caller’s saved answers for this room. |
 | POST /api/matches/demo/simulate | Admin. Unscheduled rooms return `{ball}`. Scheduled rooms return HTTP 409. |
@@ -180,7 +190,7 @@ Bad inputs return 400, expired or absent auth 401, wrong role 403, missing match
 
 - The first live BPL fixture pairs Patna Pirates with Punjabi Patakhas. New BPL fixtures are T20. Each side gets up to 120 legal deliveries or ten wickets, with the chase closing as soon as the target is reached. Five bowlers rotate in order for up to four overs each. Existing five-over fixtures keep their original limits through both innings and replay. Outcomes are seeded. Wides and no-balls add one extra, retain the legal slot and may repeat a display label. No-ball bat runs are zero in this simulator. Free hits suppress bowled dismissals. No other dismissal type is simulated. Overs use integer division and remainder. Rates use legal deliveries and return zero where undefined.
 - The score after an innings end stays visible until the next delivery. Replay cursors are independent for `demo`, `bpl` and `rsc`. Each exhibition uses BPL squads and five overs per side. Exhibition statistics do not enter T20 standings. One-based over 4 contains 3.1–3.6. A completed over's strip stays visible until the next delivery. The server offers one target. An over locks on its first delivery, including extras. The last over offers the next innings or next league fixture opener. Across playoff boundaries picks pause until the next fixture begins. Picks close after the final. The UI includes optional cycle to guard stale submissions. Three-field clients always address the currently offered target. A three-field body alone cannot distinguish identical numbers a full cycle apart.
-- Omit `question` to keep the runs contract. Optional question IDs are `runs`, `boundaries`, `wickets`, `sixes`, `dots` and `first`. Send a matching choice as a bucket string with ASCII hyphens. Append `&questions=all` to the season query to include every category. The default history returns runs only. Each fan can confirm once per question per over.
+- Omit `question` to keep the runs contract. Optional question IDs are `runs`, `boundaries`, `wickets`, `sixes`, `dots` and `first`. Send a matching choice as a bucket string with ASCII hyphens. Append `&questions=all` to the season query to include every category. The default history returns runs only. Each fan can confirm once per question per over. Only settled runs picks by non-QA accounts enter the official fan leaderboard.
 - Runs buckets are `0-5`, `6-10`, `11+`. A started partial over settles from its recorded deliveries. A never-started pick is void. Exact earns 10, adjacent runs ranges earn 3, other misses earn 0. Scores accumulate across cycles for each public match ID. Equal totals sort by ascending user UUID.
 - Ask pins the match cycle and sequence before classification. The server computes the answer from the stored deliveries at that point. Wicket and boundary counts and the last completed over refer to the current innings. Summary highlights link back to their supporting deliveries. Commentary and summary jobs run independently of scoring.
 

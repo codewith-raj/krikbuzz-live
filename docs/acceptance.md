@@ -1,8 +1,42 @@
 # Krikbuzz Live · Hackathon acceptance report
 
-[Try the demo](https://krikbuzz-live-eight.vercel.app/?matchId=demo) · [Production test](#production-test) · [11 contracts](#public-contract) · [Rubric](#evaluation-matrix) · [Limits](#security-and-reliability-boundaries)
+[Try the demo](https://krikbuzz-live-eight.vercel.app/?matchId=demo) · [Latest proof](production.md) · [AI cases](ai-evaluation.md) · [Prior public contracts](#public-contract) · [Prior matrix](#evaluation-matrix)
 
-**Passed the 100-client production test.** All 11 required operations also passed the recorded functional audit. The tables below identify which release supplied each result. Rubric weights are included for reference. No judge’s score is assumed.
+## Release decision for abdca59
+
+**Verified on 22 December 2026 UTC.** [Implementation](https://github.com/codewith-raj/krikbuzz-live/commit/abdca5957af9f358bddcceabb37f6f640bdc4303) · [Local checks](audit/grounding-checks.txt) · [Production checks](audit/grounding-production.txt) · [Read-only database snapshot](audit/grounding-db.json)
+
+The table distinguishes the current release from historical results. Latest production verification used public reads, guest Ask, unauthenticated access checks and controlled WebSocket clients. No public message, new production account, administrative ball or real prediction was created for this audit. Full authenticated production acceptance remains open.
+
+| Requirement | Current evidence | Status |
+| --- | --- | --- |
+| M1 · Identity | Isolated signup, login, validation, role checks and signed Google fixtures. Production rejected guest access to protected operations. | Pass locally. Authenticated production flow previously tested. |
+| M2 · Cricket engine | 15 unit tests, 60 BPL games, RSC finals, slot recovery, clock races and standings reset. Production returned 300 consecutive demo records. | Pass in tested scope |
+| M3 · Delivery | [Latest realtime evidence](production.md) plus isolated overlap, slow inference, outage, replay and 100-client fan-out checks. | Pass. 50 clients, 397 ms maximum, 529 ms with allowance, no sequence errors. |
+| M4 · Predictions | 10/3/0 scoring, concurrent submissions, extras locking, duplicate settlement, cycle boundaries and bonus isolation passed. All three live rankings agreed with independent database sums. | Pass locally and for public reads. Live write flow previously tested. |
+| M5 · Chat | Isolated two-tab broadcast, account and room quota, 422, 429, no rejected persistence, closed failure path and multilingual rule suite. Live history 200 and guest send 401. | Pass locally. Approved public message and rejection on this release unverified. |
+| M6 · AI | 500/500 twice. All 13 live probes matched independently retrieved records. Vercel logs showed Gemini handling Ask. Qwen generated validated lines. | Pass for tested questions and coverage. Hosted backup not forced live. |
+| M7 · Engineering and UX | Lint, type checking, Vite build, cloud bundle and 14 Playwright tests passed. Chrome checked both production views at 320, 390, 768 and 1440 px with reduced motion, focus and keyboard checks. | Pass for tested devices. Current human screen-reader retest unverified. |
+| G1 · Scaling | Two isolated Node instances with real Redis, client switch, worker restart and exactly one settlement. | Pass locally. Production uses PostgreSQL fan-out. |
+| G2 · Summaries | Eight retained production AI reports each included three highlights. | Pass |
+| Bonus · Offline | Public two-tab reconnect, offline reload, disabled stale picks and live catch-up. | Pass |
+| Bonus · Voice | Editable transcript and denied permission tests. Owner confirmed real microphone transcription and answer on this deployment. | Pass on owner’s device |
+| Bonus · Wicket push | Browser push network delivered a wicket with the match tab closed in isolation. Chrome resolved showNotification. | Pass in Chromium. OS display and current public push not independently verified. |
+
+### Before and after
+
+| Defect | Before | Current evidence |
+| --- | --- | --- |
+| World Cup incorrectly answered from the demo | Ajay Varma at sequence 32612 | Refused at 33322 with no evidence |
+| Absent batter replaced | Virat Kohli became Aarav Patil | Explicit roster lookup failure at 33322 with no evidence |
+| Last over wickets ignored | Returned only runs and an event strip | Direct count of one wicket in over one at 33322, confirmed from six records |
+| Optional categories inflated official ranks | Six exact picks could add 60 points | The same six picks yield 10 official points, 50 XP and six tokens |
+| Commentary recovery difficult to inspect | No per-line latency and coverage history | Attempt-fenced canonical writes and a coverage view across all rooms |
+
+The two live question samples refer to different deliveries. Compare the scope and kind of answer, not the score. [Side-by-side transcripts](audit/grounding-production.txt) · [Recovery tests](../tests/commentary.ts)
+
+<details>
+<summary><strong>Earlier release evidence, including the original full public contract run</strong></summary>
 
 ## Production test
 
@@ -43,7 +77,7 @@ The [Windows run](audit/soak-100-windows.json) peaked at 4,104.5 ms. The [first 
 
 ## Submission checks
 
-The [fresh local run](audit/submission-local.txt) passed lint, type checking, 13 unit tests, contract and cloud integration tests, tournament scheduling, a full season, both production builds and 13 browser tests. The cloud test exercised 100 simultaneous replays while the general database pool was busy. The bonus checks below retain their original verification scope.
+The [earlier local run](audit/submission-local.txt) passed lint, type checking, 13 unit tests, contract and cloud integration tests, tournament scheduling, a full season, both production builds and 13 browser tests. The cloud test exercised 100 simultaneous replays while the general database pool was busy. The bonus checks below retain their original verification scope.
 
 ## Public contract
 
@@ -86,3 +120,5 @@ The functional transcript below was recorded on [5ee7486](https://github.com/cod
 - Parameterized query review included signup, search, prediction settlement, quota and chat. Variable table names are server-selected from two constant choices. React text rendering was checked with literal markup. No destructive or adversarial production exploitation was performed.
 - [Production dependency audit](audit/dependencies.json) found zero known advisories at audit time. Five distinct private environment values were checked against project and built files with zero matches. The targeted Git history pattern check found no matching private key, OAuth secret, selected API token or Neon credential patterns. This is limited detection. An OAuth secret previously shared outside the repository should be rotated by its owner and [kept outside application code](https://developers.google.com/identity/protocols/oauth2/resources/best-practices).
 - [Architecture](architecture.md) explains locks and recovery. [Deployment](deployment.md) lists commands, failure procedures and operator-only actions. [Walkthrough](walkthrough.md) covers replay, AI evidence and capacity. The demo deliberately retains the later BPL branding and roster. Its direct URL opens the five-over match. The root URL preserves the tournament broadcast. Historical scores from the earlier curated simulation have not been rewritten.
+
+</details>

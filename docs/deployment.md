@@ -84,3 +84,21 @@ vercel billing usage --json
 ## Rollback
 
 Keep the previous compatible immutable image. Migration 012 and the first broadcast tick split the old demo room. A pre-split binary will write BPL into the wrong room. Never promote one after cutover. Roll back code first while preserving the database, channel and signing keys. The current migrations are additive. Check `npm run rebuild`, the last sequence and a reconnect before restoring traffic. For incompatible schemas stop writers and workers, preserve a current backup, restore the pre-release backup into a **separate** database and reconcile newer deliveries, picks and messages before switching. Never reset an active match or reuse sequence numbers.
+
+## Grounding release and migration 014
+
+1. Keep the usual production secrets on the linked project. No new service or credential is required. Use a dedicated test database for validation. Never run the isolated suite against the public database.
+2. Run `npm run build`, `npm run cloud:bundle` and `npm run migrate` before switching traffic. The Vercel build already does this. Migration 014 adds QA visibility, reward and coverage views, indexes, commentary metrics and the lease queue timestamp. It enqueues missing lines without changing existing scores, predictions or commentary. Existing users keep their names and histories.
+3. Verify both the production alias and the simulator daemon refer to the intended deployment. Check /api/health, two increasing demo cursors, Ask refusal and one completed-over answer. Run `node --import tsx tests/evidence.ts https://krikbuzz-live-eight.vercel.app`. Dispatch the read-only production-50 workflow only after both services are ready.
+4. Use a read-only transaction for telemetry. An occasional new pending job is expected. Persistent growth or jobs older than a minute warrant inspection of daemon availability, database locks, budgets and provider errors. Never print credentials, headers, chat bodies or saved questions in diagnostics.
+
+```sql
+SELECT * FROM commentary_coverage ORDER BY match_id;
+SELECT provider, generated, count(*), max(queue_ms), max(latency_ms),
+       sum(validation_failures), sum(retries)
+FROM commentary_metrics WHERE created_at > now() - interval '1 hour'
+GROUP BY provider, generated;
+SELECT kind, count(*), min(queued_at) FROM jobs GROUP BY kind;
+```
+
+If the new worker fails, restore the last healthy application and matching daemon while retaining the additive schema. An older application can display the previous combined leaderboard. Recheck outstanding jobs, cursors and rankings after recovery. Never reset sequences or replay settlements by hand. Use [the verification report](production.md) to compare the recovered service.
