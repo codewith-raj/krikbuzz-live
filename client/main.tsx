@@ -1,3 +1,4 @@
+import { Footer } from './Footer.tsx'
 import { Predictions } from './Predictions.tsx'
 import { FanChat } from './FanChat.tsx'
 import type { ChatAction, Reaction, FanActivity } from '../shared/fans.ts'
@@ -485,10 +486,41 @@ function App() {
             }
           />
         </div>
-        <div className="foot">
-          Krikbuzz Live · Simulated match {s.bpl ?? s.cycle} · {overLimit(s)} overs per side
-        </div>
       </main>
+      <Footer
+        squad={squad}
+        colophon={`Simulated BPL match ${s.bpl ?? s.cycle} · ${overLimit(s)} overs per side`}
+        columns={[
+          {
+            title: 'Match',
+            links: [
+              { label: 'Match centre', action: () => go('top') },
+              { label: 'View scorecard', action: () => show('card') },
+            ],
+          },
+          {
+            title: 'BPL',
+            links: [
+              { label: 'League table', action: () => leaderboard() },
+              { label: 'Fan rankings', action: () => leaderboard('fans') },
+            ],
+          },
+          {
+            title: 'Play',
+            links: [
+              { label: 'Predictions', action: () => go('pick') },
+              { label: 'Join the chat', action: () => show('chat') },
+            ],
+          },
+          {
+            title: 'Explore',
+            links: [
+              { label: 'Ask the match', action: () => go('ask') },
+              { label: 'My account', action: () => show('auth') },
+            ],
+          },
+        ]}
+      />
       <nav className="mobile bottombar" aria-label="Match navigation">
         {[
           ['signal', 'Live', 'top'],
