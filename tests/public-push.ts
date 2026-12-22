@@ -1,16 +1,11 @@
 import { chromium } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import pg from 'pg'
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { Ball } from '../shared/cricket.ts'
 const origin = process.argv[2]
-if (!origin?.startsWith('https://') || !process.env.POSTGRES_URL || !process.argv.includes('--writes'))
-  throw Error('Pass deployment origin, POSTGRES_URL and --writes')
-const client = new pg.Client({
-  connectionString: process.env.POSTGRES_URL.replace('sslmode=require', 'sslmode=verify-full'),
-})
-await client.connect()
+if (!origin?.startsWith('https://') || !process.argv.includes('--writes'))
+  throw Error('Pass deployment origin and --writes')
 const email = randomUUID() + '@example.invalid'
 const context = await chromium.launchPersistentContext('', {
   channel: 'chrome',
@@ -19,7 +14,7 @@ const context = await chromium.launchPersistentContext('', {
 try {
   await context.grantPermissions(['notifications'], { origin })
   const p = await context.newPage()
-  await p.goto(origin)
+  await p.goto(origin + '/?matchId=demo')
   await p.evaluate(async () => {
     await navigator.serviceWorker.ready
   })
@@ -92,10 +87,4 @@ try {
   }
 } finally {
   await context.close()
-  await client.query(
-    'DELETE FROM subscriptions WHERE user_id IN (SELECT id FROM users WHERE email=$1)',
-    [email],
-  )
-  await client.query('DELETE FROM users WHERE email=$1', [email])
-  await client.end()
 }

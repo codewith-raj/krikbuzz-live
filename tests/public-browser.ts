@@ -15,7 +15,7 @@ try {
     q = await browser.newPage()
   for (const page of [p, q]) {
     page.setDefaultTimeout(14000)
-    await page.goto(origin)
+    await page.goto(new URL('/?matchId=demo', origin).href)
     await expect(page.locator('.preview')).toHaveText('Live', { timeout: 14000 })
     await page.evaluate(() => document.fonts.ready)
   }
@@ -33,8 +33,8 @@ try {
   await p.locator('.preview').click()
   await p.getByText('Test reconnect').click()
   await expect(p.locator('.preview')).toHaveText('Test offline')
-  const current = await q.locator('.delivery').first().innerText()
-  await expect(q.locator('.delivery').first()).not.toHaveText(current, { timeout: 6000 })
+  const current = await q.locator('.live-total').innerText()
+  await expect(q.locator('.live-total')).not.toHaveText(current, { timeout: 6000 })
   await expect(p.locator('.preview')).toHaveText('Live', { timeout: 15000 })
   await expect(p.locator('.recap')).toBeVisible()
   console.log('Reconnected after ten seconds', await p.locator('.changes').innerText())
@@ -42,7 +42,7 @@ try {
   await p.locator('.recap .action').click()
   await expect(p.locator('.playrow button').first()).toBeVisible()
   await p.getByText('Back to live').click()
-  await p.locator('.bottombar').getByText('Ask').click()
+  await p.getByRole('button', { name: 'Ask', exact: true }).last().click()
   await p.locator('.question').click()
   await expect(p.locator('.answer')).toBeVisible({ timeout: 14000 })
   console.log(

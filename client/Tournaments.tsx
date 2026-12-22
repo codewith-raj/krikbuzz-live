@@ -468,8 +468,10 @@ export function TournamentBoard({
   const { data, notice } = useTournaments(s)
   const d = data?.[room]
   const [group, select] = useState(s.rsc ? Math.floor(rscFixture(s.rsc, s.playoffs)[0] / 6) : 0)
-  const classic = room === 'demo' && !s.rsc
-  const [tab, set] = useState(fixtures ? 'Fixtures' : fans && s.rsc ? 'Fan rankings' : 'Standings')
+  const classic = room === 'demo' && !s.rsc && !s.exhibition
+  const [tab, set] = useState(
+    fixtures ? 'Fixtures' : fans && (s.rsc || s.exhibition) ? 'Fan rankings' : 'Standings',
+  )
   const live =
     s.rsc && room === 'rsc' && s.rsc > (d?.results.length ?? 0)
       ? matchPlayers(s.rsc, s.balls, rscFixture(s.rsc, s.playoffs))

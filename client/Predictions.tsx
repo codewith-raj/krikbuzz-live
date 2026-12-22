@@ -276,11 +276,11 @@ export function Predictions({
         id="pick"
         tabIndex={-1}
         className="pick-card"
-        aria-label={s.rsc ? 'RSC predictions' : 'BPL predictions'}
+        aria-label={s.exhibition ? 'Demo predictions' : s.rsc ? 'RSC predictions' : 'BPL predictions'}
       >
         <header className="pick-live">
           <div className="between">
-            <h2>{s.rsc ? 'RSC' : 'BPL'} predictions</h2>
+            <h2>{s.exhibition ? 'Demo' : s.rsc ? 'RSC' : 'BPL'} predictions</h2>
             {clock && online ? (
               <LockClock {...clock} />
             ) : (

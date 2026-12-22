@@ -2,6 +2,7 @@ import type { GameResult, Playoff, PlayerStats, standings } from './bpl.ts'
 export type Room = 'demo' | 'rsc'
 export type Schedule = {
   active: Room
+  matchId: 'bpl' | 'rsc'
   nextBpl: number
   changeAt: number
   now: number

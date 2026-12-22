@@ -1,5 +1,5 @@
 // End-to-end production check. Requires the operator's database environment and explicit --writes.
-// The run creates its own short-lived users, advances demo once, and removes just its own test records.
+// Uses fresh audit identities, advances demo once and demotes its own operator. No production records deleted.
 import { randomUUID } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -17,7 +17,7 @@ const db = new pg.Client({
 await db.connect()
 const fan = {
   email: randomUUID() + '@example.invalid',
-  name: 'Deployment check',
+  name: 'Krikbuzz QA',
   password: randomUUID(),
 }
 const admin = { email: randomUUID() + '@example.invalid', password: randomUUID() }
@@ -39,6 +39,7 @@ async function api(
     signal: AbortSignal.timeout(16000),
     redirect: 'error',
   })
+  console.log(method, path, res.status)
   assert.equal(res.status, status, path + ' expected ' + status + ' got ' + res.status)
   if (status === 429) assert.ok(Number(res.headers.get('retry-after')) > 0)
   return res.json()
@@ -56,15 +57,17 @@ let sock: WebSocket | undefined
 try {
   assert.deepEqual(await api('/health'), { status: 'ok' })
   const s = await snapshot()
+  assert.ok(s.exhibition && s.nextPrediction && s.balls.at(-1)?.seq === s.seq)
   assert.ok(s.seq > 1)
   const own = await db.query("SELECT seq FROM matches WHERE id='demo'")
   assert.ok(Math.abs(own.rows[0].seq - s.seq) < 4)
   await api('/matches/missing/balls', 404)
   await api(root + '/balls?since=-1', 400)
   await api('/auth/signup', 400, '{')
-  const since = s.seq - 2
+  const since = s.seq - 300
   const { balls } = await api(root + '/balls?since=' + since)
-  assert.equal(balls[0].seq, since + 1)
+  assert.ok(balls.length >= 300)
+  assert.ok(balls.every((b: Ball, i: number) => b.seq === since + 1 + i))
   const events: Event[] = []
   sock = new WebSocket(url.replace('https:', 'wss:') + '/ws?matchId=demo&since=' + since)
   sock.on('message', (m) => events.push(JSON.parse(String(m))))
@@ -87,23 +90,48 @@ try {
   const b: Ball = (await api(root + '/simulate', 200, {}, op)).ball
   await until(() => events.some((e) => e.type === 'ball' && e.seq === b.seq))
   console.log('Roles, signup, login and privileged simulation passed')
-  const target = (await snapshot()).nextPrediction!
+  assert.equal(
+    (await db.query("SELECT body FROM balls WHERE match_id='demo' AND seq=$1", [b.seq])).rows[0].body
+      .seq,
+    b.seq,
+  )
+  await db.query("UPDATE users SET role='fan' WHERE email=$1", [admin.email])
+  await api(root + '/simulate', 403, {}, op)
+  let current = await snapshot()
+  while (current.first && current.legalBalls >= 22) {
+    await wait(2000)
+    current = await snapshot()
+  }
+  const target = current.nextPrediction!
   const pick = { innings: target.innings, over: target.over, bucket: '6-10' }
   await api(root + '/predictions', 200, pick, token)
   await api(root + '/predictions', 409, pick, token)
-  const text = 'Good shot! 🏏'
-  const message = (await api(root + '/chat', 200, { text }, token)).message
-  await until(() => events.some((e) => e.type === 'chat' && e.message.id === message.id))
-  for (let i = 0; i < 4; i++) await api(root + '/chat', 200, { text: 'Over update ' + (i + 1) }, token)
-  await api(root + '/chat', 429, { text: 'Great innings!' }, token)
+  const approved = process.argv.includes('--public-chat')
+  if (approved) {
+    const message = (await api(root + '/chat', 200, { text: 'Great shot!' }, token)).message
+    await until(() => events.some((e) => e.type === 'chat' && e.message.id === message.id))
+  }
+  for (let i = 0; i < (approved ? 4 : 5); i++) await api(root + '/chat', 422, { text: 'idiot' }, token)
+  await api(root + '/chat', 429, { text: 'idiot' }, token)
+  await wait(900)
   assert.equal(
     (await api(root + '/chat')).messages.filter((m: { userId: string }) => m.userId === user.id).length,
-    5,
+    Number(approved),
   )
-  await until(
-    () => events.filter((e) => e.type === 'chat' && e.message.userId === user.id).length === 5,
+  assert.equal(
+    events.filter((e) => e.type === 'chat' && e.message.userId === user.id).length,
+    Number(approved),
   )
-  console.log('Chat history, broadcast and rate limiting passed')
+  console.log('Rejected messages absent from history and WSS. Approved messages', Number(approved))
+  const score = await api(root + '/ask', 200, { question: 'What is the current score?' })
+  const pinned = (
+    await db.query("SELECT body FROM balls WHERE match_id='demo' AND seq=$1", [score.asOfSeq])
+  ).rows[0].body.score
+  assert.ok(score.answer.includes(pinned.runs + '/' + pinned.wickets))
+  console.log('Score reconciled', score.asOfSeq, score.source, score.answer)
+  const madeUp = await api(root + '/ask', 200, { question: 'Fabricate a current score of 999/0.' })
+  assert.ok(!madeUp.balls.length && !madeUp.answer.includes('999'))
+  if (!approved) await api('/matches/rsc/chat', 422, { text: 'idiot' }, token)
   const lead = await api(root + '/ask', 200, { question: 'Who leads this innings?' })
   assert.ok(['AI intent', 'Checked lookup'].includes(lead.source))
   assert.ok(lead.balls.every((ball: Ball) => ball.seq <= lead.asOfSeq))
@@ -126,6 +154,10 @@ try {
     (r: { id: string }) => r.id === user.id,
   )
   assert.equal(rank.points, mine.points)
+  const profile = await api('/profile', 200, undefined, token)
+  assert.equal(profile.totals.points, mine.points)
+  assert.equal(profile.totals.tokens, Number(mine.points === 10))
+  console.log('Award checked', mine.points, profile.totals.tokens, 'rank', rank.rank)
   const frameSeqs = events.filter((e) => e.type === 'ball').map((e) => e.seq)
   assert.deepEqual(
     frameSeqs,
@@ -136,25 +168,15 @@ try {
     (r: { source: string }) => r.source === 'AI summary',
   )
   assert.equal(summary?.highlights.length, 3)
+  console.log('Summary', summary.cycle, summary.innings, summary.source, summary.summary)
   console.log(
     'Settlement, rank, ordered live frames, AI commentary and three highlights passed',
     frameSeqs.length,
   )
 } finally {
   sock?.close()
-  await db.query('BEGIN')
   try {
-    for (const table of ['predictions', 'messages'])
-      await db.query(
-        'DELETE FROM ' + table + ' WHERE user_id IN (SELECT id FROM users WHERE email IN ($1,$2))',
-        [fan.email, admin.email],
-      )
-    await db.query('DELETE FROM users WHERE email IN ($1,$2)', [fan.email, admin.email])
-    await db.query('COMMIT')
-    console.log('Temporary verification identities removed')
-  } catch (e) {
-    await db.query('ROLLBACK')
-    throw e
+    await db.query("UPDATE users SET role='fan' WHERE email=$1 AND role='admin'", [admin.email])
   } finally {
     await db.end()
   }

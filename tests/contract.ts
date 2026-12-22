@@ -220,6 +220,8 @@ try {
   await api(root + '/chat', 400, { text: '  ' }, admin)
   await api(root + '/chat', 400, { text: 'x'.repeat(321) }, admin)
   await api(root + '/chat', 429, { text: 'one more' }, admin)
+  await api('/matches/side/chat', 200, { text: 'Good over' }, admin)
+  await until(() => side.events.filter((e) => e.type === 'chat').length === 1)
   await until(() => first.events.filter((e) => e.type === 'chat').length === 5)
   assert.equal((await api(root + '/chat')).messages.length, 5)
   await db.query("UPDATE attempts SET at=at-10001 WHERE scope LIKE 'chat:%'")

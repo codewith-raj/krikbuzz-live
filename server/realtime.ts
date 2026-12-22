@@ -76,26 +76,21 @@ export function realtime(
   })
   void sub?.subscribe(channel).catch(() => console.warn('Redis subscription pending'))
   // Each Fluid instance tails a short outbox window. The independent scan repairs delayed commits.
-  let lastId = 0
+  let lastId: number | undefined
 
   const stopOut = loop(
     async () => {
       if (cloud) {
-        if (!rooms.size) {
-          lastId = 0
-          return
-        }
-        if (!lastId) {
-          lastId = Number((await db.query('SELECT coalesce(max(id),0) AS id FROM outbox')).rows[0].id)
-          return
-        }
+        if (!rooms.size || lastId === undefined) return
         const rows = (
           await db.query('SELECT id,match_id,body FROM outbox WHERE id>$1 ORDER BY id LIMIT 128', [
             lastId,
           ])
         ).rows
         for (const row of rows) {
-          lastId = Math.max(lastId, Number(row.id))
+          if (lastId === undefined) return
+          if (Number(row.id) <= lastId) continue
+          lastId = Number(row.id)
           publishLocal(row.match_id, row.body)
         }
 
@@ -152,8 +147,17 @@ export function realtime(
     ws.on('close', () => {
       peers.delete(p)
       if (!peers.size) rooms.delete(id)
+      if (!rooms.size) lastId = undefined
     })
     try {
+      if (cloud && lastId === undefined) {
+        // Establish the tail before signalling replay-complete, including an empty outbox.
+        const cursor = Number(
+          (await db.query('SELECT coalesce(max(id),0) AS id FROM outbox')).rows[0].id,
+        )
+        if (ws.readyState !== WebSocket.OPEN) return
+        lastId ??= cursor
+      }
       const { seq: cutoff } = await state(id)
       await afterCutoff?.(id, cutoff)
       if (since > cutoff) return ws.close(1008, 'Cursor ahead')

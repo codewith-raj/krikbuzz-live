@@ -259,7 +259,7 @@ export function routes(app: Express, model: Choose = choose) {
         id: z.uuid().optional(),
       })
       .parse(req.body)
-    await quota('chat:' + user.id, 5, 10000)
+    await quota('chat:' + user.id + ':' + id, 5, 10000)
     await moderate(text, model)
     const {
       rows: [meta],

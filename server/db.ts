@@ -64,7 +64,12 @@ export async function cycleBalls(id: string, cycle: number, h: number) {
   }
 }
 export async function emit(c: Tx, id: string, event: Event) {
-  await c.query('INSERT INTO outbox(match_id,body) VALUES($1,$2)', [id, event])
+  // BIGSERIAL alone orders allocation, not commits. Acquire a short publication
+  // fence before allocating the ID so the cloud cursor cannot skip a late commit.
+  await c.query('INSERT INTO outbox(match_id,body) SELECT $1,$2 FROM pg_advisory_xact_lock(37022)', [
+    id,
+    event,
+  ])
 }
 export function loop(task: () => Promise<unknown>, ms: number) {
   let stopped = false,

@@ -130,6 +130,7 @@ function schedule(k: Clock, now: number): Schedule {
   const changeAt = active === 'demo' ? k.demo!.origin + k.demo!.duration : nextBpl
   return {
     active,
+    matchId: storageId(active),
     nextBpl,
     changeAt,
     now,
