@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "test -n \"$VERCEL_GIT_PREVIOUS_SHA\" && git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- . \":!docs\" \":!README.md\" || exit 1",
+  "ignoreCommand": "test -n \"$VERCEL_GIT_PREVIOUS_SHA\" && git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- . \":!docs\" \":!README.md\" || exit 1",
   "framework": "vite",
   "buildCommand": "npm run build && npm run cloud:bundle && npm run migrate",
   "outputDirectory": "dist",
