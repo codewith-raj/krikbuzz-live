@@ -45,6 +45,9 @@ test('commentary uses only the delivery and rejects unknown names, numbers and e
   for (const text of [
     'Unknown Player scores six.',
     ball.striker + ' hits six off Sam Jones!',
+    ball.striker + ' hits a six to ' + ball.bowler + '.',
+    ball.striker + ' strikes a six over the fence.',
+    ball.striker + ' scores six six runs.',
     ball.striker + ' hits six off sam!',
     ball.striker + ' scores six for 99.',
     ball.striker + ' scores sixty runs.',

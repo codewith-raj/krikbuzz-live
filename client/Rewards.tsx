@@ -4,7 +4,7 @@ import { Coin } from './Profile.tsx'
 import { Icon } from './score.tsx'
 import { markets } from '../shared/predictions.ts'
 
-type Win = FanProfile['recent'][number] & { count: number }
+type Win = FanProfile['recent'][number] & { count: number; xp: number }
 const id = (w: FanProfile['recent'][number]) => [w.room, w.cycle, w.innings, w.over, w.at].join('-')
 
 // The wallet and the celebration use the same committed profile. This marker
@@ -35,10 +35,18 @@ export function Rewards({
     const groups = new Map<string, Win>()
     for (const row of newWins) {
       const prior = groups.get(id(row))
-      if (!prior) groups.set(id(row), { ...row, count: 1 })
+      const official = row.question === 'runs'
+      if (!prior)
+        groups.set(id(row), {
+          ...row,
+          points: official ? row.points : 0,
+          xp: official ? 0 : row.points,
+          count: 1,
+        })
       else {
         prior.count++
-        prior.points += row.points
+        if (official) prior.points += row.points
+        else prior.xp += row.points
         prior.tokens += row.tokens
       }
     }
@@ -90,7 +98,8 @@ export function Rewards({
               : 'Close pick!'}
         </strong>
         <div className="win-payout">
-          <b>+{win.points} points</b>
+          {win.points > 0 && <b>+{win.points} points</b>}
+          {win.xp > 0 && <b>+{win.xp} XP</b>}
           {win.tokens > 0 && (
             <b>
               <Coin />+{win.tokens} Krik token{win.tokens > 1 ? 's' : ''}

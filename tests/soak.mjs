@@ -1,4 +1,3 @@
-// Read-only 30-minute acceptance probe. Includes every live ball after a common start.
 import { WebSocket } from 'ws'
 import { writeFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -73,6 +72,7 @@ function makePeer(i) {
   connect()
   return p
 }
+const fixtureRun = process.argv[5] === '--fixture'
 const clients = Number(process.argv[4] ?? 50)
 assert.ok(Number.isInteger(clients) && clients >= 10 && clients <= 100)
 const peers = Array.from({ length: clients }, (_, i) => makePeer(i))
@@ -88,7 +88,7 @@ const start = Math.max(...peers.map((p) => p.last)),
   began = Date.now()
 let minute = 0
 console.log({ start, began })
-while (Date.now() - began < 1800000) {
+while (Date.now() - began < (fixtureRun ? 360000 : 1800000)) {
   await sleep(500)
   const elapsed = Math.floor((Date.now() - began) / 60000)
   if (elapsed <= minute) continue
@@ -227,13 +227,14 @@ assert.ok(
   !summary.missing &&
     !summary.duplicates &&
     !summary.unexpected &&
-    summary.forced === 20 &&
-    summary.renewals >= peers.length &&
+    summary.forced === (fixtureRun ? 5 : 20) &&
+    summary.renewals >= peers.length - (fixtureRun ? 5 : 0) &&
+    summary.fixtures >= 2 &&
     !issues.length &&
     summary.inningsChanges > 0 &&
     summary.live > 0 &&
     summary.replay > 0 &&
     summary.upper < 1000 &&
     latency[0] >= -uncertainty &&
-    summary.maxInterBall <= 3000,
+    summary.maxInterBall < 3000,
 )

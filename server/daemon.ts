@@ -4,7 +4,7 @@ import { db, loop } from './db.ts'
 import { pulse } from './scheduler.ts'
 import { infer, serveInference } from './inference.ts'
 import { worker } from './jobs.ts'
-import { withProviders } from './providers.ts'
+import { withProviders, providerHealth } from './providers.ts'
 import { setTimeout as wait } from 'node:timers/promises'
 let stopping = false
 function launch() {
@@ -44,6 +44,9 @@ let llama = launch()
 const stopDemo = runDemo()
 const stops = [
   worker(withProviders(infer)),
+  loop(async () => {
+    console.info('Provider counters', JSON.stringify(providerHealth()))
+  }, 300000),
   loop(async () => {
     await pulse()
     await wait(500)

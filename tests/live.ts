@@ -176,6 +176,7 @@ try {
 } finally {
   sock?.close()
   try {
+    await db.query('UPDATE users SET is_qa=true WHERE email=$1', [fan.email])
     await db.query("UPDATE users SET role='fan' WHERE email=$1 AND role='admin'", [admin.email])
   } finally {
     await db.end()

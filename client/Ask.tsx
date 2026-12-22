@@ -374,11 +374,14 @@ export function Ask({ s, online, session, show }: Props) {
                 </p>
               ) : (
                 selected && (
-                  <article className="answer">
+                  <article className="answer" role="status" aria-live="polite">
                     <strong>{selected.question}</strong>
                     <p>{selected.answer}</p>
                     <small>
-                      {selected.source} · Match {selected.game ?? selected.cycle} · #{selected.asOfSeq}
+                      {selected.source} · Match {selected.game ?? selected.cycle} ·{' '}
+                      {selected.scope === 'match' ? 'Match total' : 'Innings ' + selected.innings}
+                      {selected.over ? ' · Over ' + selected.over : ''} · Through ball #
+                      {selected.asOfSeq}
                     </small>
                     <div className="between">
                       {selected.ballIds.length > 0 && (

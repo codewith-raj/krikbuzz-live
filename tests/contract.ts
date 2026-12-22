@@ -581,7 +581,20 @@ try {
       settled: 6,
       pending: 0,
     })
-    console.log('Six concurrent questions, legacy history, wide lock and idempotent rewards passed')
+    assert.deepEqual((await api('/profile', 200, undefined, multi.token)).rewards.all, {
+      official: 10,
+      xp: 50,
+    })
+    const ranks = async () =>
+      (await api(root + '/leaderboard')).leaderboard.find((r: { id: string }) => r.id === multi.user.id)
+    await db.query("UPDATE users SET name='Krikbuzz QA' WHERE id=$1", [multi.user.id])
+    assert.equal((await ranks()).points, 10)
+    await db.query('UPDATE users SET is_qa=true WHERE id=$1', [multi.user.id])
+    assert.equal(await ranks(), undefined)
+    assert.equal((await api(all, 200, undefined, multi.token)).predictions.length, 6)
+    console.log(
+      'Six concurrent questions, official ranking, separate XP, QA exclusion and idempotent rewards passed',
+    )
   }
   const { withProviders } = await import('../server/providers.ts')
   process.env.GEMINI_API_KEY = 'test-gemini'

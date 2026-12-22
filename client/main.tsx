@@ -539,6 +539,11 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
         {schedule && (
           <OnAir schedule={schedule} offset={offset} online={online} board={() => leaderboard()} />
         )}
+        {schedule && !s.exhibition && (
+          <a href="/?matchId=demo" className="demo-link">
+            Live demo · 5 overs →
+          </a>
+        )}
         {s.exhibition ? (
           <section aria-label="Live demo">
             <h2>Simulated demo · 5 overs per side</h2>
@@ -824,7 +829,9 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
                 </LeagueBoard>
               )}
             >
-              <p className="note">All seasons · Exact +10, adjacent +3 · Ties by fan ID</p>
+              <p className="note">
+                Official runs picks only · All seasons · Exact +10, adjacent +3 · Ties by fan ID
+              </p>
               {!leaders.length && <p>No picks yet. Be first to predict an over.</p>}
               {leaders.map((p) => (
                 <div className="evidence between" key={p.id}>
@@ -857,7 +864,11 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
                         {markets[p.question].label} · {displayPick(p.bucket)} · {p.status}{' '}
                         {p.actual && '· Actual ' + displayPick(p.actual)}
                       </span>
-                      <b>{p.points === null ? '—' : '+' + p.points}</b>
+                      <b>
+                        {p.points === null
+                          ? '—'
+                          : '+' + p.points + (p.question === 'runs' ? ' pts' : ' XP')}
+                      </b>
                     </div>
                   ))}
                 </>

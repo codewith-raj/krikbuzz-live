@@ -200,7 +200,7 @@ export function routes(app: Express, model: Choose = choose) {
   })
   app.get(root + '/leaderboard', async (req, res) => {
     const { rows } = await db.query(
-      `SELECT u.id,u.name,coalesce(sum(p.points),0)::int AS points FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.match_id=$1 GROUP BY u.id ORDER BY points DESC,u.id`,
+      "SELECT u.id,u.name,coalesce(sum(p.points),0)::int AS points FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.match_id=$1 AND p.question='runs' AND p.status='settled' AND NOT u.is_qa GROUP BY u.id ORDER BY points DESC,u.id",
       [String(req.params.id)],
     )
     res.json({ leaderboard: rows.map((r, i) => ({ ...r, rank: i + 1 })) })

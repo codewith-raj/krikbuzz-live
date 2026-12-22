@@ -162,6 +162,30 @@
   font-size: 13px;
   min-height: 40px;
 }
+.demo-link {
+  display: block;
+  margin: 4px 0 8px auto;
+  width: fit-content;
+  padding: 10px 2px;
+  color: var(--emerald, #145745);
+  font-weight: 700;
+  font-size: 14px;
+}
+.bonus-summary {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 8px 0 0;
+}
+#ask .answer p {
+  font-size: clamp(16px, 1.4vw, 18px);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+#ask .answer small,
+#ask .ai-prompts button {
+  font-size: 14px;
+  line-height: 1.45;
+}
 .ai-prompts {
   display: grid;
   grid-template-columns: 1fr 1fr;

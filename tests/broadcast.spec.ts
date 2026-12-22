@@ -20,7 +20,7 @@ test('Broadcast switches both ways, persists on restart and fits mobile and desk
     stop = await start(3197, false, true, mock)
     await page.goto('http://localhost:3197/')
     await expect(page.locator('.on-air')).toContainText('BPL • LIVE')
-    await expect(page.locator('a[href*="matchId=demo"]')).toHaveCount(0)
+    await expect(page.locator('a[href="/?matchId=demo"]')).toBeVisible()
     await expect(page.locator('.pick-types button')).toHaveCount(6)
     const clock = page.locator('.pick-clock time')
     await expect(clock).toHaveText(/^00:0[0-6]$/)

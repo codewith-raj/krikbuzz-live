@@ -11,18 +11,27 @@ export function profile(id: string) {
       'SELECT name,fan_team AS "bplTeam",rsc_team AS "rscTeam" FROM users WHERE id=$1',
       [id],
     )
-    const { rows } = await c.query<FanStats & { room: Room }>(
+    const { rows } = await c.query<FanStats & { room: Room; xp: number }>(
       `SELECT CASE WHEN match_id='bpl' THEN 'demo' ELSE match_id END AS room,
   COALESCE(sum(points) FILTER(WHERE status='settled'),0)::int AS points,
+  COALESCE(sum(xp),0)::int AS xp,
   sum(tokens)::int AS tokens,count(*) FILTER(WHERE status='settled')::int AS settled,
   count(*) FILTER(WHERE status IN ('picked','locked'))::int AS pending
-  FROM predictions WHERE user_id=$1 AND match_id IN ('demo','bpl','rsc') GROUP BY 1`,
+  FROM prediction_rewards WHERE user_id=$1 AND match_id IN ('demo','bpl','rsc') GROUP BY 1`,
       [id],
     )
     const empty = () => ({ tokens: 0, points: 0, settled: 0, pending: 0 })
     const byRoom = { demo: empty(), rsc: empty() },
       totals = empty()
-    for (const { room, ...stats } of rows) {
+    const rewards = {
+      demo: { official: 0, xp: 0 },
+      rsc: { official: 0, xp: 0 },
+      all: { official: 0, xp: 0 },
+    }
+    for (const { room, xp, ...stats } of rows) {
+      rewards[room] = { official: stats.points - xp, xp }
+      rewards.all.official += stats.points - xp
+      rewards.all.xp += xp
       byRoom[room] = stats
       for (const k of Object.keys(totals) as (keyof FanStats)[]) totals[k] += stats[k]
     }
@@ -40,6 +49,6 @@ export function profile(id: string) {
  ORDER BY at DESC,p.cycle DESC,p.innings DESC,p.over_no DESC,p.question LIMIT 12`,
       [id],
     )
-    return { ...account, totals, byRoom, recent } as FanProfile
+    return { ...account, totals, byRoom, rewards, recent } as FanProfile
   })
 }

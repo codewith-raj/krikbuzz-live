@@ -242,7 +242,7 @@ export function Profile({
               </div>
               <dl>
                 {[
-                  ['Points', stats.points],
+                  ['Points', data.rewards?.[league]?.official ?? '—'],
                   ['Settled', stats.settled],
                   ['Wins', stats.tokens],
                   [
@@ -259,6 +259,7 @@ export function Profile({
               {stats.pending > 0 && <p>{stats.pending} awaiting settlement</p>}
             </section>
             <section className="reward-list">
+              <p>Bonus challenges · {data.rewards?.[league]?.xp ?? 0} XP</p>
               <h3>Recent results · Both leagues</h3>
               {!data.recent.length ? (
                 <p>Your results will appear here as overs finish.</p>
@@ -278,7 +279,9 @@ export function Profile({
                             : displayPick(r.actual))}
                       </small>
                     </div>
-                    <span>+{r.points} pts</span>
+                    <span>
+                      +{r.points} {r.question === 'runs' ? 'pts' : 'XP'}
+                    </span>
                     {r.tokens > 0 && (
                       <strong>
                         <Coin />

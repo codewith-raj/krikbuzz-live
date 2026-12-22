@@ -6,6 +6,7 @@ export type FanProfile = {
   bplTeam: string | null
   rscTeam: string | null
   totals: FanStats
+  rewards: Record<Room | 'all', { official: number; xp: number }>
   byRoom: Record<Room, FanStats>
   recent: {
     room: Room

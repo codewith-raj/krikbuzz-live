@@ -333,6 +333,13 @@ export type PickRow = import('./predictions.ts').Prediction & {
 }
 export type Rank = { id: string; name: string; points: number; rank: number }
 export type Evidence = {
+  matchId?: string
+  metric?: string
+  language?: string
+  player?: string
+  team?: string
+  scope?: string
+  over?: number
   answer: string
   asOfSeq: number
   innings: number

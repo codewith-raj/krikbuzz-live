@@ -122,7 +122,8 @@ function History({
   const [page, jump] = useState(0)
   const filtered = current ? picks.filter((p) => p.cycle === s.cycle) : picks
   const settled = picks.filter((p) => p.status === 'settled')
-  const points = settled.reduce((n, p) => n + (p.points ?? 0), 0)
+  const points = settled.reduce((n, p) => n + (p.question === 'runs' ? (p.points ?? 0) : 0), 0)
+  const xp = settled.reduce((n, p) => n + (p.question === 'runs' ? 0 : (p.points ?? 0)), 0)
   const exact = settled.filter((p) => p.points === 10).length
   const latest = picks.find((p) => p.status !== 'picked')
   const start = page * perPage
@@ -137,7 +138,7 @@ function History({
         </div>
         <dl className="pick-stats">
           <div>
-            <dt>Season points</dt>
+            <dt>Official pts</dt>
             <dd>{loggedIn ? points : '—'}</dd>
           </div>
           <div>
@@ -149,6 +150,7 @@ function History({
             <dd>{loggedIn ? exact : '—'}</dd>
           </div>
         </dl>
+        {loggedIn && <p className="bonus-summary">Optional challenges · {xp} XP</p>}
       </div>
       {!loggedIn ? (
         <div className="pick-intro">
@@ -208,7 +210,9 @@ function History({
                         </span>
                       </div>
                       <b data-state={p.status}>
-                        {p.points == null ? p.status : '+' + p.points + ' pts'}
+                        {p.points == null
+                          ? p.status
+                          : '+' + p.points + (p.question === 'runs' ? ' pts' : ' XP')}
                         {p.status === 'settled' && p.actual === p.bucket && (
                           <small className="token-won">+1 token</small>
                         )}
@@ -349,7 +353,10 @@ export function Predictions({
               <p className="pick-question" aria-live="polite">
                 <Crest name={batting.name} />
                 <span>
-                  <b>{batting.name}</b> · {market.prompt}
+                  <b>
+                    {question === 'runs' ? 'Official pick' : 'Optional bonus'} · {batting.name}
+                  </b>{' '}
+                  · {market.prompt}
                 </span>
               </p>
               <div className="picks" role="group" aria-label={market.prompt}>
@@ -406,8 +413,15 @@ export function Predictions({
           )}
           {error && <p role="alert">{error}</p>}
           <div className="pick-rules">
-            Each correct pick <b>+10 pts &amp; 1 token</b>
-            {question === 'runs' ? ' · Adjacent range +3 pts' : ' · Settled at over end'}
+            {question === 'runs' ? (
+              <>
+                Exact <b>+10 pts &amp; 1 token</b> · Adjacent range +3 pts
+              </>
+            ) : (
+              <>
+                Exact <b>+10 XP &amp; 1 token</b> · No ranking points
+              </>
+            )}
           </div>
         </div>
       </section>

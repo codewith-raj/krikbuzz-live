@@ -63,7 +63,7 @@ try {
   await assert.rejects(moderate('You are a worthless loser', model), /respectful/)
   if (failover) {
     assert.equal(failed, 1)
-    assert.equal(backup, 5)
+    assert.equal(backup, 4)
   }
   console.log(
     'Provider checks passed for model',

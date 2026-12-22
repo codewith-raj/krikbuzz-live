@@ -20,12 +20,21 @@ self.addEventListener('fetch', (event) => {
   if (
     u.origin !== self.location.origin ||
     event.request.method !== 'GET' ||
-    !shell.includes(u.pathname) ||
+    (!shell.includes(u.pathname) &&
+      !/^\/(?:rsc|bpl)\/[\w.-]+\.(?:svg|webp|png)$/.test(u.pathname) &&
+      u.pathname !== '/stadium.svg') ||
     event.request.headers.has('Authorization')
   )
     return
   event.respondWith(
-    caches.open(cacheName).then(async (c) => (await c.match(u.pathname)) ?? fetch(event.request)),
+    caches.open(cacheName).then(async (c) => {
+      const cached = await c.match(u.pathname)
+      if (cached) return cached
+      const response = await fetch(event.request)
+      if (response.ok && response.headers.get('content-type')?.startsWith('image/'))
+        await c.put(u.pathname, response.clone()).catch(() => {})
+      return response
+    }),
   )
 })
 self.addEventListener('push', (e) => {

@@ -1,6 +1,7 @@
 import * as push from 'web-push'
 import { db, loop, transaction, history, cycleBalls, emit } from './db.ts'
-import { choose, configured, broadcastLine, summarize, type Choose } from './ai.ts'
+import { choose, broadcastLine, summarize, type Choose } from './ai.ts'
+import { trace } from './providers.ts'
 import { score } from '../shared/cricket.ts'
 import { pushReady } from './routes.ts'
 type Kind = 'commentary' | 'summary'
@@ -9,7 +10,7 @@ export async function work(kind: Kind, model: Choose = choose) {
   const { rows } = await db.query(
     `WITH pending AS (SELECT match_id,seq FROM jobs WHERE kind=$1 AND available<=now() ORDER BY available LIMIT 1 FOR UPDATE SKIP LOCKED)
  UPDATE jobs j SET available=now()+interval '45 seconds',attempt=attempt+1 FROM pending p
- WHERE j.match_id=p.match_id AND j.seq=p.seq AND j.kind=$1 RETURNING j.*`,
+ WHERE j.match_id=p.match_id AND j.seq=p.seq AND j.kind=$1 RETURNING j.*,greatest(0,extract(epoch FROM now()-queued_at)*1000)::bigint AS queue_ms`,
     [kind],
   )
   if (!rows.length) return false
@@ -17,7 +18,10 @@ export async function work(kind: Kind, model: Choose = choose) {
   const [b] = await history(id, seq - 1, seq)
   let retry = false
   try {
-    const line = kind === 'commentary' ? await broadcastLine(b, model) : null
+    const meta = { provider: 'local', attempts: 0, invalid: 0, generated: false }
+    const started = performance.now()
+    const line = kind === 'commentary' ? await trace.run(meta, () => broadcastLine(b, model)) : null
+    const elapsed = Math.round(performance.now() - started)
     const summary =
       kind === 'summary'
         ? await summarize(
@@ -37,7 +41,22 @@ export async function work(kind: Kind, model: Choose = choose) {
           'UPDATE balls SET commentary=$3 WHERE match_id=$1 AND seq=$2 AND commentary IS NULL',
           [id, seq, line],
         )
-        if (updated.rowCount) await emit(c, id, { type: 'commentary', seq, commentary: line })
+        if (updated.rowCount) {
+          await c.query(
+            'INSERT INTO commentary_metrics(match_id,seq,provider,generated,latency_ms,queue_ms,validation_failures,retries) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING',
+            [
+              id,
+              seq,
+              meta.provider,
+              meta.generated,
+              elapsed,
+              rows[0].queue_ms,
+              meta.invalid,
+              attempt - 1 + Math.max(0, meta.attempts - 1),
+            ],
+          )
+          await emit(c, id, { type: 'commentary', seq, commentary: line })
+        }
       }
       if (summary) {
         await c.query(
@@ -97,8 +116,7 @@ export function worker(model: Choose = choose) {
     loop(() => db.query('DELETE FROM attempts WHERE at<=$1', [Date.now() - 120000]), 60000),
   ]
   if (pushReady()) stops.push(loop(() => notify(), 500))
-  if (configured() || model !== choose)
-    for (let i = 0; i < (process.env.VERCEL ? 1 : 4); i++)
-      stops.push(loop(() => work('commentary', model), 450))
+  for (let i = 0; i < (process.env.VERCEL ? 2 : 4); i++)
+    stops.push(loop(() => work('commentary', model), 450))
   return () => stops.forEach((stop) => stop())
 }

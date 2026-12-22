@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
+import { z } from 'zod'
 import type { Choose } from './ai.ts'
 import { db } from './db.ts'
 import type { Ball } from '../shared/cricket.ts'
@@ -103,9 +105,7 @@ async function decision(
   const raw = gemini
     ? body.candidates?.[0]?.content?.parts?.at(-1)?.text
     : body.choices?.[0]?.message?.content
-  const answer = JSON.parse(raw)
-  if (Object.keys(answer).length !== 1 || typeof answer.choice !== 'string')
-    throw new Error('Invalid provider choice')
+  const answer = z.strictObject({ choice: z.string().min(1).max(160) }).parse(JSON.parse(raw))
   if (writing) return answer.choice
   if (!schema.properties.choice.enum?.includes(answer.choice)) throw new Error('Invalid provider index')
   return choices[Number(answer.choice)]
@@ -119,67 +119,123 @@ class ProviderFailure extends Error {
     super('Provider request rejected')
   }
 }
-
+export const trace = new AsyncLocalStorage<{
+  provider: string
+  attempts: number
+  invalid: number
+  generated: boolean
+}>()
+const health = new Map<
+  string,
+  { ok: number; failed: number; busy: number; lastMs: number; openUntil: number }
+>()
+export const providerHealth = () => Object.fromEntries(health)
+function record(scope: string) {
+  let item = health.get(scope)
+  if (!item) {
+    item = { ok: 0, failed: 0, busy: 0, lastMs: 0, openUntil: 0 }
+    health.set(scope, item)
+  }
+  return item
+}
 export function withProviders(local: Choose, send: typeof fetch = fetch, claim = reserve): Choose {
   const cooldown = new Map<string, number>()
-  const cache = new Map<string, { until: number; line: string }>()
-  const active = new Set<string>()
-  return async (lane, task, data, choices) => {
-    if (!hosted()) return local(lane, task, data, choices)
-    const ball = lane === 'commentary' && choices.length ? (data as Ball) : undefined
-    const facts = ball
-      ? { bat: ball.batRuns, extra: ball.extra, out: ball.dismissal, innings: ball.innings }
-      : data
-    const key = ball ? JSON.stringify([facts, choices]) : ''
-    const cached = cache.get(key)
-    if (cached && cached.until > Date.now()) return cached.line
-    if (key && active.has(key)) return local(lane, task, data, choices)
-    if (key) active.add(key)
-    try {
-      for (const provider of ['gemini', 'groq'] as const) {
-        const apiKey = secret(provider)
-        const scope = provider + '_' + lane
-        if (
-          !apiKey ||
-          (cooldown.get(provider) ?? 0) > Date.now() ||
-          (cooldown.get(scope) ?? 0) > Date.now()
-        )
+  const cache = new Map<string, { until: number; value: string }>()
+  const inflight = new Map<string, Promise<string>>()
+  async function run(lane: Lane, task: string, data: unknown, choices: string[], facts: unknown) {
+    const info = trace.getStore()
+    const writing = lane === 'commentary' && !choices.length
+    for (const provider of ['gemini', 'groq', 'local'] as const) {
+      const scope = provider + '_' + lane
+      const h = record(scope)
+      const apiKey = provider === 'local' ? '' : secret(provider)
+      if (provider !== 'local' && !apiKey) continue
+      if (
+        (cooldown.get(provider) ?? 0) > Date.now() ||
+        (cooldown.get(scope) ?? 0) > Date.now() ||
+        h.busy >= { commentary: 4, moderation: 8, ask: 6, summary: 2 }[lane]
+      )
+        continue
+      const start = Date.now()
+      h.busy++
+      let timer: ReturnType<typeof setTimeout> | undefined
+      try {
+        if (provider !== 'local' && !(await claim(provider, lane))) {
+          h.openUntil = Date.now() + 60000
+          cooldown.set(scope, h.openUntil)
           continue
-        try {
-          if (!(await claim(provider, lane))) {
-            cooldown.set(scope, Date.now() + 60000)
-            continue
-          }
-          const timeout = lane === 'summary' ? 8000 : provider === 'gemini' ? 2600 : 1800
-          const answer = await decision(provider, apiKey, task, facts, choices, timeout, send)
-          if (key) cache.set(key, { line: answer, until: Date.now() + 3 * 3600000 })
-          console.info('AI decision', lane, provider)
-          return answer
-        } catch (error) {
-          const failure = error instanceof ProviderFailure ? error : null
-          const status = failure?.status
-          const seconds =
-            status === 429
+        }
+        if (info) {
+          info.provider = provider
+          info.attempts++
+        }
+        const timeout =
+          provider === 'local' ? 8000 : lane === 'summary' ? 8000 : provider === 'gemini' ? 2600 : 1800
+        const result = await Promise.race([
+          provider === 'local'
+            ? local(lane, task, data, choices)
+            : decision(provider, apiKey!, task, facts, choices, timeout, send),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(Error('Inference timeout')), timeout)
+          }),
+        ])
+        if (typeof result !== 'string' || (!writing && !choices.includes(result)))
+          throw Error('Invalid provider response')
+        h.ok++
+        h.openUntil = 0
+        if (provider !== 'local') console.info('AI decision', lane, provider)
+        return result
+      } catch (error) {
+        h.failed++
+        const failure = error instanceof ProviderFailure ? error : null
+        const status = failure?.status
+        if (info && (error instanceof z.ZodError || error instanceof SyntaxError)) info.invalid++
+        const seconds =
+          provider === 'local'
+            ? 2
+            : status === 429
               ? Math.min(3600, Math.max(60, failure?.retry || 0))
               : status === 401 || status === 403
                 ? 600
                 : 15
-          cooldown.set(
-            status === 429 || status === 401 || status === 403 ? provider : scope,
-            Date.now() + seconds * 1000,
-          )
-          console.warn(
-            'AI fallback',
-            lane,
-            provider,
-            status ??
-              (error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : 'unavailable'),
-          )
-        }
+        h.openUntil = Date.now() + seconds * 1000
+        cooldown.set(status === 429 || status === 401 || status === 403 ? provider : scope, h.openUntil)
+        if (provider === 'local') throw error
+        console.warn('AI fallback', lane, provider, status ?? 'unavailable')
+      } finally {
+        clearTimeout(timer)
+        h.busy--
+        h.lastMs = Date.now() - start
       }
-    } finally {
-      if (key) active.delete(key)
     }
-    return local(lane, task, data, choices)
+    throw Error('AI unavailable. Please retry shortly.')
+  }
+  return async (lane, task, data, choices) => {
+    const template = lane === 'commentary' && choices.length > 0
+    const b = data as Ball
+    const facts = template
+      ? { bat: b.batRuns, extra: b.extra, out: b.dismissal, innings: b.innings }
+      : lane === 'ask'
+        ? { question: (data as { question: string }).question }
+        : data
+    const key =
+      (template && hosted()) || lane === 'ask'
+        ? JSON.stringify([lane, task, template ? facts : data, choices])
+        : ''
+    if (!key) return run(lane, task, data, choices, facts)
+    const prior = cache.get(key)
+    if (prior && prior.until > Date.now()) return prior.value
+    const active = inflight.get(key)
+    if (active) return active
+    const result = run(lane, task, data, choices, facts)
+    inflight.set(key, result)
+    try {
+      const value = await result
+      if (cache.size >= 256) cache.delete(cache.keys().next().value!)
+      cache.set(key, { value, until: Date.now() + (template ? 10800000 : 15000) })
+      return value
+    } finally {
+      inflight.delete(key)
+    }
   }
 }
