@@ -299,12 +299,21 @@ try {
   assert.equal((await api(root + '/predictions', 200, undefined, token)).predictions[0].points, 10)
   const t = (await state('demo')).state
   await predict('demo', fan.user.id, { cycle: 1, innings: 2, over: 1, bucket: '11+' })
+  await predict('demo', fan.user.id, { cycle: 1, innings: 2, over: 1, question: 'first', bucket: '4+' })
+  await predict('demo', fan.user.id, {
+    cycle: 1,
+    innings: 2,
+    over: 1,
+    question: 'boundaries',
+    bucket: '0',
+  })
   await advance('demo', true, 6)
   assert.match(
     (await api(root + '/ask', 200, { question: 'Required run rate?' })).answer,
     /runs per over to win/,
   )
   await predict('demo', fan.user.id, { cycle: 1, innings: 2, over: 2, bucket: '0-5' })
+  await predict('demo', fan.user.id, { cycle: 1, innings: 2, over: 2, question: 'dots', bucket: '0-1' })
   while (!(await state('demo')).state.ended) await advance('demo', true, 6)
   assert.ok(t.runs < 36)
   const final = await api(root + '/ask', 200, { question: 'Who won the match?' })
@@ -333,6 +342,10 @@ try {
   const history = (await api(root + '/predictions', 200, undefined, token)).predictions
   assert.equal(history[0].status, 'void')
   assert.equal(history[1].points, 10)
+  const extras = (await api(root + '/predictions?questions=all', 200, undefined, token)).predictions
+  assert.equal(extras.find((p: { question: string }) => p.question === 'first').points, 10)
+  assert.equal(extras.find((p: { question: string }) => p.question === 'boundaries').points, 0)
+  assert.equal(extras.find((p: { question: string }) => p.question === 'dots').status, 'void')
   const seasonPath = root + '/predictions?season=current'
   await api(seasonPath, 401)
   const seasonPicks = (await api(seasonPath, 200, undefined, token)).predictions
@@ -448,6 +461,55 @@ try {
   await verify()
   await until(() => first.seqs().at(-1) === reset.seq)
   console.log('Season reset, roster, replay continuity and prediction isolation passed')
+  {
+    const multi = await api('/auth/signup', 200, { ...user, email: 'multi@example.com' })
+    while ((await state('demo')).state.started) await advance('demo', true, 0)
+    const target = (await api('/matches')).matches.find(
+      (m: { id: string }) => m.id === 'demo',
+    ).nextPrediction
+    const path = root + '/predictions'
+    const all = path + '?season=current&questions=all'
+    const answers = {
+      runs: '11+',
+      boundaries: '2+',
+      wickets: '1',
+      sixes: '1',
+      dots: '2-3',
+      first: '1-3',
+    }
+    await api(path, 400, { ...target, question: 'wickets', bucket: '11+' }, multi.token)
+    await api(path, 400, { ...target, question: 'unknown', bucket: '1' }, multi.token)
+    await Promise.all(
+      Object.entries(answers).map(([question, bucket]) =>
+        api(path, 200, { ...target, question, bucket }, multi.token),
+      ),
+    )
+    await api(path, 409, { ...target, question: 'wickets', bucket: '0' }, multi.token)
+    await api(path, 409, { ...target, bucket: '6-10' }, multi.token)
+    assert.equal((await api(path, 200, undefined, multi.token)).predictions.length, 1)
+    await advance('demo', true, 'wide')
+    await api(path, 409, { ...target, question: 'first', bucket: '1-3' }, admin)
+    const locked = (await api(all, 200, undefined, multi.token)).predictions
+    assert.equal(locked.length, 6)
+    assert.ok(locked.every((p: { status: string }) => p.status === 'locked'))
+    for (const value of [4, 6, 0, 'wicket', 1] as const) await advance('demo', true, value)
+    const final = await advance('demo', true, 0)
+    await transaction((c) => settle(c, final!))
+    const scored = (await api(all, 200, undefined, multi.token)).predictions
+    assert.deepEqual(
+      Object.fromEntries(
+        scored.map((p: { question: string; actual: string }) => [p.question, p.actual]),
+      ),
+      answers,
+    )
+    assert.deepEqual((await api('/profile', 200, undefined, multi.token)).totals, {
+      points: 60,
+      tokens: 6,
+      settled: 6,
+      pending: 0,
+    })
+    console.log('Six concurrent questions, legacy history, wide lock and idempotent rewards passed')
+  }
   first.ws.close()
   side.ws.close()
 } finally {

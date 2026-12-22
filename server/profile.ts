@@ -29,15 +29,15 @@ export function profile(id: string) {
     const { rows: recent } = await c.query<FanProfile['recent'][number]>(
       `
  WITH picks AS (
- (SELECT * FROM predictions WHERE user_id=$1 AND status='settled' AND match_id='bpl' ORDER BY cycle DESC,innings DESC,over_no DESC LIMIT 12) UNION ALL
- (SELECT * FROM predictions WHERE user_id=$1 AND status='settled' AND match_id='demo' ORDER BY cycle DESC,innings DESC,over_no DESC LIMIT 12)
+ (SELECT * FROM predictions WHERE user_id=$1 AND status='settled' AND match_id='bpl' ORDER BY cycle DESC,innings DESC,over_no DESC,question LIMIT 12) UNION ALL
+ (SELECT * FROM predictions WHERE user_id=$1 AND status='settled' AND match_id='demo' ORDER BY cycle DESC,innings DESC,over_no DESC,question LIMIT 12)
  UNION ALL
- (SELECT * FROM predictions WHERE user_id=$1 AND status='settled' AND match_id='rsc' ORDER BY cycle DESC,innings DESC,over_no DESC LIMIT 12))
- SELECT CASE WHEN p.match_id='bpl' THEN 'demo' ELSE p.match_id END AS room,p.cycle,p.innings,p.over_no AS over,p.runs,p.bucket,p.points,p.tokens,
+ (SELECT * FROM predictions WHERE user_id=$1 AND status='settled' AND match_id='rsc' ORDER BY cycle DESC,innings DESC,over_no DESC,question LIMIT 12))
+ SELECT CASE WHEN p.match_id='bpl' THEN 'demo' ELSE p.match_id END AS room,p.cycle,p.innings,p.over_no AS over,p.runs,p.question,p.actual,p.bucket,p.points,p.tokens,
  coalesce(b.body->'score'->>'bpl',b.body->'score'->>'rsc',p.cycle::text)::int AS game,
  (b.body->>'timestamp')::float8 AS at
  FROM picks p JOIN LATERAL (SELECT body FROM balls WHERE match_id=p.match_id AND cycle=p.cycle AND innings=p.innings AND over_no=p.over_no ORDER BY seq DESC LIMIT 1) b ON true
- ORDER BY at DESC,p.cycle DESC,p.innings DESC,p.over_no DESC LIMIT 12`,
+ ORDER BY at DESC,p.cycle DESC,p.innings DESC,p.over_no DESC,p.question LIMIT 12`,
       [id],
     )
     return { ...account, totals, byRoom, recent } as FanProfile

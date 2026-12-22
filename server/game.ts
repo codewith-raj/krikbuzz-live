@@ -8,7 +8,6 @@ import {
   type State,
   simulate,
   target,
-  type Bucket,
   type Outcome,
   type Ball,
   type Target,
@@ -17,6 +16,7 @@ import { finalGame, leagueGames } from '../shared/bpl.ts'
 import { seasonDelivery } from './season.ts'
 import { finishMatch, league } from './league.ts'
 import { db, loop, transaction, state, Problem, emit, type Tx } from './db.ts'
+import { markets, results, type Question } from '../shared/predictions.ts'
 export async function settle(c: Tx, b: Ball) {
   const { matchId: id, cycle, innings, over, score: s } = b
   const key = [id, cycle, innings, over]
@@ -26,10 +26,18 @@ export async function settle(c: Tx, b: Ball) {
   )
   if (!s.started || s.ended) {
     const actual = bucket(s.overRuns)
+    const { rows } = await c.query<{ body: Ball }>(
+      'SELECT body FROM balls WHERE match_id=$1 AND cycle=$2 AND innings=$3 AND over_no=$4 AND seq<=$5 ORDER BY seq',
+      [...key, b.seq],
+    )
+    const answers = results(rows.map((r) => r.body))
+    if (answers.runs !== actual) throw Error('Over score disagrees with deliveries')
     const { rowCount } = await c.query(
-      `UPDATE predictions SET status='settled',actual=$5,runs=$9,points=CASE bucket WHEN '0-5' THEN $6::int WHEN '6-10' THEN $7::int ELSE $8::int END
+      `UPDATE predictions SET status='settled',actual=($5::jsonb ->> question),runs=$9,
+      points=CASE WHEN question='runs' THEN CASE bucket WHEN '0-5' THEN $6::int WHEN '6-10' THEN $7::int ELSE $8::int END
+      WHEN bucket=($5::jsonb ->> question) THEN 10 ELSE 0 END
  WHERE match_id=$1 AND cycle=$2 AND innings=$3 AND over_no=$4 AND status='locked'`,
-      [...key, actual, ...buckets.map((x) => award(x, actual)), s.overRuns],
+      [...key, answers, ...buckets.map((x) => award(x, actual)), s.overRuns],
     )
     if (s.ended)
       await c.query(
@@ -160,8 +168,11 @@ async function appendBall(
 export async function predict(
   id: string,
   user: string,
-  t: Omit<Target, 'cycle'> & { cycle?: number; bucket: Bucket },
+  t: Omit<Target, 'cycle'> & { cycle?: number; bucket: string; question?: Question },
 ) {
+  const question = t.question ?? 'runs'
+  if (!markets[question].options.some((option) => option === t.bucket))
+    throw new Problem(400, 'Choose a valid answer for this question.')
   return transaction(async (c) => {
     const row = await state(id, c, true)
     if (id === 'bpl' || id === 'rsc') {
@@ -185,10 +196,10 @@ export async function predict(
         eligible.cycle,
       ])
     const res = await c.query(
-      'INSERT INTO predictions(match_id,cycle,innings,over_no,user_id,bucket) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING',
-      [id, eligible.cycle, t.innings, t.over, user, t.bucket],
+      'INSERT INTO predictions(match_id,cycle,innings,over_no,user_id,bucket,question) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING',
+      [id, eligible.cycle, t.innings, t.over, user, t.bucket, question],
     )
-    if (!res.rowCount) throw new Problem(409, 'You already picked this over.')
-    return { ...eligible, bucket: t.bucket, status: 'picked' }
+    if (!res.rowCount) throw new Problem(409, 'You already answered this question for this over.')
+    return { ...eligible, ...(t.question ? { question } : {}), bucket: t.bucket, status: 'picked' }
   })
 }

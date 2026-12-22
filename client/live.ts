@@ -299,7 +299,7 @@ export function useLive(session: Session | undefined, room: string, initial?: Sn
           request<{ summaries: Summary[] }>(path + '/summaries'),
           session
             ? request<{ predictions: PickRow[] }>(
-                path + '/predictions?season=current',
+                path + '/predictions?season=current&questions=all',
                 undefined,
                 session,
               )
@@ -335,7 +335,11 @@ export function useLive(session: Session | undefined, room: string, initial?: Sn
         rows: [
           row,
           ...(h?.owner === owner ? h.rows : []).filter(
-            (p) => p.cycle !== row.cycle || p.innings !== row.innings || p.over !== row.over,
+            (p) =>
+              p.cycle !== row.cycle ||
+              p.innings !== row.innings ||
+              p.over !== row.over ||
+              p.question !== row.question,
           ),
         ],
       })),

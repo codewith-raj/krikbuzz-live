@@ -16,7 +16,8 @@ import { randomUUID } from 'node:crypto'
 import { db, transaction, Problem, state, emit } from './db.ts'
 import { advance, predict } from './game.ts'
 import { ask, moderate, choose, type Choose } from './ai.ts'
-import { T20_OVERS, buckets, type Fan, type Chat } from '../shared/cricket.ts'
+import { T20_OVERS, type Fan, type Chat } from '../shared/cricket.ts'
+import { questionIds } from '../shared/predictions.ts'
 const key = new TextEncoder().encode(process.env.JWT_SECRET)
 const safe = 'id,name,role'
 const login = z.object({
@@ -174,7 +175,8 @@ export function routes(app: Express, model: Choose = choose) {
       .object({
         innings: z.int().min(1).max(2),
         over: z.int().min(1).max(T20_OVERS),
-        bucket: z.enum(buckets),
+        question: z.enum(questionIds).optional(),
+        bucket: z.string().max(8),
         cycle: z.int().positive().optional(),
       })
       .parse(req.body)
@@ -183,12 +185,14 @@ export function routes(app: Express, model: Choose = choose) {
   app.get(root + '/predictions', async (req, res) => {
     const user = await auth(req)
     const season = req.query.season === 'current'
+    const all = req.query.questions === 'all'
     res.json({
       predictions: (
         await db.query(
-          `SELECT cycle,innings,over_no AS over,bucket,status,actual,points${season ? ',runs' : ''} FROM predictions WHERE match_id=$1 AND user_id=$2
+          `SELECT cycle,innings,over_no AS over,bucket,status,actual,points${season ? ',runs' : ''}${all ? ',question' : ''} FROM predictions WHERE match_id=$1 AND user_id=$2
+          ${all ? '' : "AND question='runs'"}
           ${season ? "AND cycle >= (SELECT (state->>'cycle')::int - coalesce((state->>'bpl')::int,(state->>'rsc')::int,1) + 1 FROM matches WHERE id=$1)" : ''}
-          ORDER BY cycle DESC,innings DESC,over_no DESC LIMIT ${season ? 2400 : 20}`,
+          ORDER BY cycle DESC,innings DESC,over_no DESC,question LIMIT ${season ? (all ? 24000 : 2400) : 20}`,
           [String(req.params.id), user.id],
         )
       ).rows,

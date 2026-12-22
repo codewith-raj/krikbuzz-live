@@ -15,6 +15,8 @@ export type FanProfile = {
     over: number
     runs: number | null
     bucket: string
+    question: import('./predictions.ts').Question
+    actual: string
     points: number
     tokens: number
     at: number

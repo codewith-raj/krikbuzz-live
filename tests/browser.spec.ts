@@ -605,3 +605,35 @@ test('BPL Ask insights, history, pinned evidence and account isolation', async (
   await ask.getByText('History', { exact: true }).click()
   await expect(ask.locator('.ai-empty')).toBeVisible()
 })
+
+test('Six question picks settle together and update the wallet once', async ({ page }, info) => {
+  const { state } = await import('../server/db.ts')
+  while ((await state('demo')).state.started) await ball(0)
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('/')
+  const choices = page.locator('.picks button')
+  for (const [i, option] of [2, 2, 1, 1, 1, 1].entries()) {
+    if (i) await page.getByRole('button', { name: 'Next question' }).click()
+    await choices.nth(option).click()
+    await page.getByText('Confirm pick').click()
+    if (!i) {
+      await page.getByText('Create an account').click()
+      await page.getByLabel('Display name').fill('Super fan')
+      await page.getByLabel('Email').fill('multi@example.com')
+      await page.getByLabel('Password').fill('test-password')
+      await page.getByRole('button', { name: 'Create account' }).click()
+    }
+    await expect(page.locator('.pick-action strong')).toHaveText('Saved ' + (i + 1) + '/6')
+  }
+  await page.locator('#pick').screenshot({ path: info.outputPath('saved.png') })
+  await page.reload()
+  await expect(page.locator('.pick-types [data-done=true]')).toHaveCount(6)
+  for (const v of ['wide', 4, 6, 0, 'wicket', 1, 0] as const) await ball(v)
+  await expect(page.locator('.token-count')).toHaveText('6')
+  await expect(page.locator('.win-notice')).toContainText('+60 points')
+  await expect(page.locator('.win-notice')).toContainText('6 Krik tokens')
+  await expect(page.locator('.pick-stats dd')).toHaveText(['60', '6', '6'])
+  await page.reload()
+  await expect(page.locator('.token-count')).toHaveText('6')
+  await expect(page.locator('.win-notice')).toHaveCount(0)
+})

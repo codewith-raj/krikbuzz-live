@@ -1,20 +1,19 @@
+import {
+  markets,
+  questionIds,
+  displayPick as range,
+  type Question,
+  type Prediction as RunPick,
+} from '../shared/predictions.ts'
 import { sidesFor } from '../shared/cricket.ts'
 import { rscStage, rscFinal } from '../shared/rsc.ts'
 import { request } from './live.ts'
 import { useEffect, useState, type ReactNode } from 'react'
 import { finalGame, stage } from '../shared/bpl.ts'
-import {
-  buckets,
-  gameForCycle,
-  type Snapshot,
-  type Bucket,
-  type Target,
-  type PickRow,
-} from '../shared/cricket.ts'
+import { gameForCycle, type Snapshot, type Target, type PickRow } from '../shared/cricket.ts'
 import { Crest } from './League.tsx'
 import { Icon } from './score.tsx'
 
-type RunPick = Target & { bucket: Bucket }
 type Props = {
   children: ReactNode
   s: Snapshot
@@ -110,7 +109,7 @@ function LockClock({ left, pausing }: { left: number; pausing: boolean }) {
     </div>
   )
 }
-const range = (b: Bucket) => b.replace('-', '–')
+
 const perPage = 4
 function History({
   s,
@@ -191,7 +190,7 @@ function History({
                   return (
                     <li
                       className={p === latest ? 'result' : ''}
-                      key={[p.cycle, p.innings, p.over].join('-')}
+                      key={[p.cycle, p.innings, p.over, p.question].join('-')}
                     >
                       <Crest name={club.name} />
                       <div>
@@ -199,10 +198,10 @@ function History({
                           {club.code} · M{game} · Over {p.over}
                         </strong>
                         <span>
-                          Pick {range(p.bucket)}
+                          {markets[p.question].label} · Pick {range(p.bucket)}
                           {p.actual
                             ? ' · Actual ' +
-                              (p.runs == null
+                              (p.question !== 'runs' || p.runs == null
                                 ? range(p.actual)
                                 : p.runs + (p.runs === 1 ? ' run' : ' runs'))
                             : ''}
@@ -254,8 +253,14 @@ export function Predictions({
   error,
 }: Props) {
   const target = s.nextPrediction
-  const saved = picks.find((p) => same(p, target))
-  const chosen = selection && same(selection, target) ? selection : undefined
+  const [question, change] = useState<Question>('runs')
+  const market = markets[question]
+  const answered = picks.filter((p) => same(p, target))
+  const saved = answered.find((p) => p.question === question)
+  const remaining = questionIds.filter((q) => !answered.some((p) => p.question === q))
+  const next =
+    remaining.find((q) => questionIds.indexOf(q) > questionIds.indexOf(question)) ?? remaining[0]
+  const chosen = selection?.question === question && same(selection, target) ? selection : undefined
   const clock = useLockClock(s.id, scheduled && online, target)
   const locked = clock?.left === 0
   const selectable = !!target && !saved && online && !busy && !locked
@@ -323,28 +328,55 @@ export function Predictions({
           </div>
           {target && batting ? (
             <>
-              <p className="pick-question">
+              <div className="pick-types" role="group" aria-label="Prediction categories">
+                {questionIds.map((q) => {
+                  const done = answered.some((p) => p.question === q)
+                  return (
+                    <button
+                      key={q}
+                      aria-pressed={q === question}
+                      disabled={busy}
+                      onClick={() => change(q)}
+                      data-done={done}
+                      aria-label={markets[q].label + (done ? ', saved' : '')}
+                    >
+                      {done && <span aria-hidden="true">✓</span>}
+                      {markets[q].label}
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="pick-question" aria-live="polite">
                 <Crest name={batting.name} />
                 <span>
-                  How many runs will <b>{batting.name}</b> score?
+                  <b>{batting.name}</b> · {market.prompt}
                 </span>
               </p>
-              <div className="picks" role="group" aria-label="Predict runs including extras">
-                {buckets.map((bucket) => (
+              <div className="picks" role="group" aria-label={market.prompt}>
+                {market.options.map((bucket) => (
                   <button
                     key={bucket}
                     aria-pressed={(saved ?? chosen)?.bucket === bucket}
                     disabled={!selectable}
-                    onClick={() => select({ ...target, bucket })}
+                    onClick={() => select({ ...target, question, bucket })}
                   >
                     {range(bucket)}
-                    <small>runs</small>
+                    {(question === 'runs' || question === 'first') && <small>runs</small>}
                   </button>
                 ))}
               </div>
               <div className="pick-action">
                 {saved ? (
-                  <strong>Saved · {range(saved.bucket)} runs</strong>
+                  <>
+                    <strong role="status">
+                      Saved {answered.length}/{questionIds.length}
+                    </strong>
+                    {next && online && !locked && (
+                      <button className="action" onClick={() => change(next)}>
+                        Next question <Icon name="next" />
+                      </button>
+                    )}
+                  </>
                 ) : (
                   <button
                     className="action"
@@ -354,13 +386,15 @@ export function Predictions({
                     Confirm pick <Icon name="next" />
                   </button>
                 )}
-                <span>
-                  {!online
-                    ? 'Reconnect to predict'
-                    : saved
-                      ? 'Scores when the over ends'
-                      : 'Locks on the first delivery'}
-                </span>
+                {(!saved || !next || locked || !online) && (
+                  <span>
+                    {!online
+                      ? 'Reconnect to predict'
+                      : saved
+                        ? 'Scores when the over ends'
+                        : 'Locks on the first delivery'}
+                  </span>
+                )}
               </div>
             </>
           ) : (
@@ -372,7 +406,8 @@ export function Predictions({
           )}
           {error && <p role="alert">{error}</p>}
           <div className="pick-rules">
-            Exact <b>+10 pts &amp; 1 token</b> · Adjacent <b>+3</b> · Miss <b>0</b> · Extras count
+            Each correct pick <b>+10 pts &amp; 1 token</b>
+            {question === 'runs' ? ' · Adjacent range +3 pts' : ' · Settled at over end'}
           </div>
         </div>
       </section>

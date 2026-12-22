@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import type { FanProfile } from '../shared/fanZone.ts'
 import { Coin } from './Profile.tsx'
 import { Icon } from './score.tsx'
+import { markets } from '../shared/predictions.ts'
 
-type Win = FanProfile['recent'][number]
-const id = (w: Win) => [w.room, w.cycle, w.innings, w.over].join('-')
+type Win = FanProfile['recent'][number] & { count: number }
+const id = (w: FanProfile['recent'][number]) => [w.room, w.cycle, w.innings, w.over, w.at].join('-')
 
 // The wallet and the celebration use the same committed profile. This marker
 // only controls notices in this tab, including across a broadcast handoff.
@@ -31,7 +32,17 @@ export function Rewards({
       .slice(0, count - previous)
       .filter((w) => w.points > 0)
       .reverse()
-    if (newWins.length) queue((old) => [...old, ...newWins])
+    const groups = new Map<string, Win>()
+    for (const row of newWins) {
+      const prior = groups.get(id(row))
+      if (!prior) groups.set(id(row), { ...row, count: 1 })
+      else {
+        prior.count++
+        prior.points += row.points
+        prior.tokens += row.tokens
+      }
+    }
+    if (groups.size) queue((old) => [...old, ...groups.values()])
   }, [user, profile])
   const win = wins[0]
   const [hover, hold] = useState(false)
@@ -71,17 +82,28 @@ export function Rewards({
         <small>
           {win.room === 'demo' ? 'BPL' : 'RSC'} · Match {win.game} · Over {win.over}
         </small>
-        <strong>{win.tokens ? 'Exact prediction!' : 'Close pick!'}</strong>
+        <strong>
+          {win.count > 1
+            ? win.count + ' rewarded picks!'
+            : win.tokens
+              ? 'Exact prediction!'
+              : 'Close pick!'}
+        </strong>
         <div className="win-payout">
           <b>+{win.points} points</b>
           {win.tokens > 0 && (
             <b>
-              <Coin />+{win.tokens} Krik token
+              <Coin />+{win.tokens} Krik token{win.tokens > 1 ? 's' : ''}
             </b>
           )}
         </div>
         <p>
-          {win.runs != null ? win.runs + (win.runs === 1 ? ' run' : ' runs') + ' · ' : ''}Wallet updated
+          {win.count === 1
+            ? (win.question === 'runs' && win.runs != null
+                ? win.runs + (win.runs === 1 ? ' run' : ' runs')
+                : markets[win.question].label + ' · ' + win.actual) + ' · '
+            : ''}
+          Wallet updated
         </p>
       </div>
       <button

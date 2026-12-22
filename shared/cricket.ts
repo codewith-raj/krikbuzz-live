@@ -322,11 +322,10 @@ export type Chat = {
   text: string
   timestamp: number
 }
-export type PickRow = Target & {
+export type PickRow = import('./predictions.ts').Prediction & {
   runs?: number | null
-  bucket: Bucket
   points: number | null
-  actual: Bucket | null
+  actual: string | null
   status: 'picked' | 'locked' | 'settled' | 'void'
 }
 export type Rank = { id: string; name: string; points: number; rank: number }

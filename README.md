@@ -45,9 +45,20 @@ Select **Tournaments** to switch between BPL and the 36-team Rising Star Cup, br
 
 The [RSC gallery](docs/rsc-art.md) pairs all 36 team crests with the official roster names, mascots and colours. The tournament logo uses the supplied Rising Star Cup artwork.
 
-[Predict an over](https://krikbuzz-live-eight.vercel.app/#pick) shows a server-synced lock countdown. The first delivery locks picks, even a wide or no-ball. If BPL interrupts the window, the clock shows when RSC pauses and recalculates on resume. At settlement a winning pick displays the points earned, any new token and the updated wallet without a reload. Fans who prefer reduced motion get a static notice.
+[Predict an over](https://krikbuzz-live-eight.vercel.app/#pick) in BPL or RSC. Choose any question, confirm your pick and use **Next question** to try another. A check mark shows each saved answer. All six lock on the first delivery, even a wide or no-ball. If BPL interrupts the window, the countdown shows when RSC pauses and recalculates on resume.
 
-Open your account to edit your name and one fan badge per league, filter prediction statistics by competition, and review the last 12 settled picks. Each exact pick earns 10 points and one non-redeemable Krik token. Adjacent picks earn three points only. Voided picks earn nothing. PostgreSQL calculates one reward per winning prediction, including past wins. Tokens carry across seasons and unlock Rookie, Opener, All-rounder, Match winner and Legend at 0, 1, 5, 15 and 50 tokens.
+| Question | Choices | What counts |
+| --- | --- | --- |
+| Runs | 0–5, 6–10, 11+ | All runs including extras |
+| Boundaries | 0, 1, 2+ | Fours and sixes off the bat |
+| Wickets | 0, 1, 2+ | Wickets lost |
+| Sixes | 0, 1, 2+ | Sixes off the bat |
+| Dot balls | 0–1, 2–3, 4+ | Scoreless deliveries including wickets |
+| First ball | 0, 1–3, 4+ | First delivery including extras |
+
+Win up to **60 points and 6 Krik tokens per over**. One reward notice combines the winnings. Fans who prefer reduced motion get a static notice.
+
+Open your account to edit your name and one fan badge per league, filter prediction statistics by competition, and review the last 12 settled picks. Each exact pick earns 10 points and one non-redeemable Krik token. Only the Runs question awards three points for an adjacent range. Voided picks earn nothing. PostgreSQL calculates one reward per winning prediction, including past wins. Tokens carry across seasons and unlock Rookie, Opener, All-rounder, Match winner and Legend at 0, 1, 5, 15 and 50 tokens.
 
 ## BPL · Bharat Premier League
 
@@ -59,7 +70,7 @@ Open **Match AI** on desktop or **Ask** on mobile to see both teams, the live sc
 
 Open **Fan chat** to follow the score and latest deliveries while reading the conversation. Choose one of eight team badges or use the neutral BPL badge. Your account saves the choice for new posts. Each message keeps its original badge. Signed-in fans can select one emoji per match and per message. Pick another emoji to switch or select the same one again to remove it. Match reactions start fresh each fixture. Guests can read messages and see totals. Chat is plain text. Each account gets five valid attempts per match in ten seconds. High-confidence rules reject abuse before inference. Other messages require AI approval. Blocked or uncertain messages never enter visible history or the outbox.
 
-Select **Predict an over** for live runs, team crests, run rate and legal deliveries. Confirm a range before the first ball. The history filters by match or season and shows your pick, actual runs, status and points. Only settled picks count towards season points. All-time fan rankings remain separate.
+Select **Predict an over** for live runs, team crests, run rate and legal deliveries. Confirm a range before the first ball. The history filters by match or season and shows each pick, result, status and points. Only settled picks count towards season points. All-time fan rankings remain separate.
 
 All eight teams start on zero points. Each plays the other seven twice, reversing batting order for the second leg. The 56 league matches determine the top four. Playoffs count towards player totals only. Wins earn two points and ties earn one. Tiebreakers are aggregate net run rate, wins and registration order. NRR uses legal balls, charging the full quota for all-out innings. Form shows the last five completed results with the newest on the right. Select a team for the underlying totals and playing XI.
 
@@ -151,7 +162,8 @@ Bad inputs return 400, expired or absent auth 401, wrong role 403, missing match
 
 - The first live BPL fixture pairs Patna Pirates with Punjabi Patakhas. New BPL fixtures are T20. Each side gets up to 120 legal deliveries or ten wickets, with the chase closing as soon as the target is reached. Five bowlers rotate in order for up to four overs each. Existing five-over fixtures keep their original limits through both innings and replay. Outcomes are seeded. Wides and no-balls add one extra, retain the legal slot and may repeat a display label. No-ball bat runs are zero in this simulator. Free hits suppress bowled dismissals. No other dismissal type is simulated. Overs use integer division and remainder. Rates use legal deliveries and return zero where undefined.
 - The score after an innings end stays visible until the next delivery. Replay cursors are independent for `demo`, `bpl` and `rsc`. Each exhibition uses BPL squads and five overs per side. Exhibition statistics do not enter T20 standings. One-based over 4 contains 3.1–3.6. A completed over's strip stays visible until the next delivery. The server offers one target. An over locks on its first delivery, including extras. The last over offers the next innings or next league fixture opener. Across playoff boundaries picks pause until the next fixture begins. Picks close after the final. The UI includes optional cycle to guard stale submissions. Three-field clients always address the currently offered target. A three-field body alone cannot distinguish identical numbers a full cycle apart.
-- Buckets are `0-5`, `6-10`, `11+`. A started partial over settles on its actual total including extras. A never-started pick is void. Exact earns 10, adjacent 3, far 0. Scores accumulate across cycles for each public match ID. Equal totals sort by ascending user UUID.
+- Omit `question` to keep the runs contract. Optional question IDs are `runs`, `boundaries`, `wickets`, `sixes`, `dots` and `first`. Send a matching choice as a bucket string with ASCII hyphens. Append `&questions=all` to the season query to include every category. The default history returns runs only. Each fan can confirm once per question per over.
+- Runs buckets are `0-5`, `6-10`, `11+`. A started partial over settles from its recorded deliveries. A never-started pick is void. Exact earns 10, adjacent runs ranges earn 3, other misses earn 0. Scores accumulate across cycles for each public match ID. Equal totals sort by ascending user UUID.
 - AI chooses only approved event templates, grounded summary variants or validated lookup intents. The renderer computes every statistic from a pinned cycle. Generic leader means match leader. Wickets, boundaries and last completed over refer to the current innings. With unavailable AI, the interface labels basic commentary, score reports and local lookups. Jobs retry independently of the simulation.
 
 ## Checks

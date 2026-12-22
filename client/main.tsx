@@ -1,3 +1,4 @@
+import { markets, displayPick, type Prediction as Pick } from '../shared/predictions.ts'
 import { Rewards } from './Rewards.tsx'
 import { News } from './News.tsx'
 import { Profile, Coin, initials, useProfile } from './Profile.tsx'
@@ -22,9 +23,7 @@ import {
   gameForCycle,
   type Ball,
   type Chat,
-  type Bucket,
   type Summary,
-  type Target,
 } from '../shared/cricket.ts'
 import './reference.css'
 import './style.css'
@@ -51,7 +50,7 @@ const names = {
   timeline: 'While you were away',
 }
 type Sheet = keyof typeof names
-type Pick = Target & { bucket: Bucket }
+
 type Intent = ChatAction | { action: 'pick'; pick: Pick } | { action: 'push' }
 function App({ room, initial, schedule, offset, offlineId }: Channel) {
   const matchId = offlineId ?? (schedule && room === 'demo' ? 'bpl' : room)
@@ -353,7 +352,11 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
       section?.focus({ preventScroll: true })
       return
     }
-    const first = section?.querySelector<HTMLElement>('input,button:not(:disabled)')
+    const first = section?.querySelector<HTMLElement>(
+      id === 'pick'
+        ? '.picks button:not(:disabled),.pick-action button:not(:disabled)'
+        : 'input,button:not(:disabled)',
+    )
     const destination = first ?? section
     destination?.focus({ preventScroll: true })
   }
@@ -526,10 +529,10 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
             </button>
           </div>
         )}
-        {(schedule || s.exhibition) && (
+        {s.exhibition && (
           <div className="row">
-            <a className="textbtn" href={s.exhibition ? '/' : '/?matchId=demo'}>
-              {s.exhibition ? 'Watch BPL & Rising Star Cup' : 'Watch the 5-over demo'}
+            <a className="textbtn" href="/">
+              Watch BPL & Rising Star Cup
             </a>
           </div>
         )}
@@ -836,7 +839,10 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
                 <>
                   <h3>Recent season predictions</h3>
                   {picks.slice(0, 20).map((p) => (
-                    <div className="evidence between" key={p.cycle + '-' + p.innings + '-' + p.over}>
+                    <div
+                      className="evidence between"
+                      key={p.cycle + '-' + p.innings + '-' + p.over + '-' + p.question}
+                    >
                       <span>
                         #{gameForCycle(s, p.cycle) ?? p.cycle} ·{' '}
                         {
@@ -848,7 +854,8 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
                         }{' '}
                         · Over {p.over}
                         <br />
-                        {p.bucket} · {p.status} {p.actual && '· ' + p.actual + ' runs'}
+                        {markets[p.question].label} · {displayPick(p.bucket)} · {p.status}{' '}
+                        {p.actual && '· Actual ' + displayPick(p.actual)}
                       </span>
                       <b>{p.points === null ? '—' : '+' + p.points}</b>
                     </div>

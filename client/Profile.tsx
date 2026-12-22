@@ -1,3 +1,4 @@
+import { markets, displayPick } from '../shared/predictions.ts'
 import { useEffect, useState, type FormEvent } from 'react'
 import { clubs } from '../shared/bpl.ts'
 import { regions } from '../shared/rsc.ts'
@@ -262,15 +263,18 @@ export function Profile({
                 <p>Your results will appear here as overs finish.</p>
               ) : (
                 data.recent.map((r) => (
-                  <div key={[r.room, r.cycle, r.innings, r.over].join('-')}>
+                  <div key={[r.room, r.cycle, r.innings, r.over, r.question, r.at].join('-')}>
                     <div>
                       <b>
                         {r.room === 'demo' ? 'BPL' : 'RSC'} · M{r.game} ·{' '}
                         {r.innings === 1 ? '1st' : '2nd'} innings · Over {r.over}
                       </b>
                       <small>
-                        Pick {r.bucket}
-                        {r.runs != null ? ' · ' + r.runs + ' runs' : ''}
+                        {markets[r.question].label} · Pick {displayPick(r.bucket)}
+                        {' · Actual ' +
+                          (r.question === 'runs' && r.runs != null
+                            ? r.runs + ' runs'
+                            : displayPick(r.actual))}
                       </small>
                     </div>
                     <span>+{r.points} pts</span>
