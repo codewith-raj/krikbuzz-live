@@ -9,6 +9,7 @@ import {
   askLimit,
   gameForCycle,
   ballsLeft,
+  quantity,
   overs,
   score,
   rate,
@@ -84,7 +85,7 @@ function MatchInsights({ s, online }: { s: Snapshot; online: boolean }) {
               (s.ended
                 ? 'Target ' + (s.runs + 1)
                 : s.first
-                  ? needed(s) + ' needed off ' + ballsLeft(s) + ' balls'
+                  ? needed(s) + ' needed off ' + quantity(ballsLeft(s), 'ball')
                   : batting.name + ' batting')}
           </span>
         </div>
@@ -415,6 +416,10 @@ export function Ask({ s, online, session, show }: Props) {
                     'How many dot balls?',
                     'How many sixes?',
                     'How many extras?',
+                    'Who hit the most sixes?',
+                    'Who hit the most fours?',
+                    'Who is on strike?',
+                    'Who has the best economy?',
                   ]
                 : prompts
               ).map((q, i) => (
@@ -429,9 +434,6 @@ export function Ask({ s, online, session, show }: Props) {
                 </button>
               ))}
             </div>
-            <small className="ai-disclosure">
-              Gemini or Groq may process your question. Leave out personal details.
-            </small>
             <GlyphVoice
               value={text}
               onChange={write}

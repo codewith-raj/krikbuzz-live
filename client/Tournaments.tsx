@@ -10,7 +10,7 @@ import {
   matchPlayers,
 } from '../shared/bpl.ts'
 import { regions, groups, rscStage, rscFixture, rscFinal, rscGames } from '../shared/rsc.ts'
-import type { Snapshot } from '../shared/cricket.ts'
+import { quantity, type Snapshot } from '../shared/cricket.ts'
 import type { Schedule, Room, Tournament, Tournaments } from '../shared/schedule.ts'
 import { request } from './live.ts'
 import { Crest, CupLogo } from './League.tsx'
@@ -445,9 +445,11 @@ function Seasons({ data, room }: { data: Tournament; room: Room }) {
               <h3>{club.name}</h3>
               {room === 'rsc' && <strong>BPL draft qualifiers</strong>}
               <p>
-                {a.awards.scorer?.name} · {a.awards.scorer?.runs} runs
+                {a.awards.scorer &&
+                  a.awards.scorer.name + ' · ' + quantity(a.awards.scorer.runs, 'run')}
                 <br />
-                {a.awards.taker?.name} · {a.awards.taker?.wickets} wickets
+                {a.awards.taker &&
+                  a.awards.taker.name + ' · ' + quantity(a.awards.taker.wickets, 'wicket')}
               </p>
             </div>
           </article>

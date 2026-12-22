@@ -4,6 +4,18 @@ Follow live cricket, predict the next over and check AI answers against the deli
 
 **[Open the live demo](https://krikbuzz-live-eight.vercel.app/?matchId=demo)** · [Watch BPL & Rising Star Cup](https://krikbuzz-live-eight.vercel.app/) · [90-second walkthrough](docs/walkthrough.md) · [Acceptance report](docs/acceptance.md) · [Local setup](#local-quick-start)
 
+## Hackathon proof
+
+| ID | What to check | Evidence |
+| --- | --- | --- |
+| M1 | Sign-up, login and role checks | [HTTP results](docs/audit/release-contract.txt) |
+| M2 | Scoring, extras and innings changes | [Scoring tests](tests/unit.test.ts) · [Run log](docs/audit/submission-local.txt) |
+| M3 | Live delivery and reconnects | [100-client run](docs/audit/soak-100-final.json) |
+| M4 | Prediction locks, settlement and rewards | [Contract tests](tests/contract.ts) · [Results](docs/audit/ask-commentary.txt) |
+| M5 | Moderation and chat limits | [Two-tab check](docs/audit/chat-ui.txt) · [HTTP results](docs/audit/release-contract.txt) |
+| M6 | Ask evidence and nonblocking commentary | [Test results](docs/audit/ask-commentary.txt) · [Line validation](server/ball-line.ts) |
+| M7 | Engineering and accessible UI | [Browser checks](docs/audit/release-ui.txt) · [Acceptance report](docs/acceptance.md) |
+
 ## Production test · 100 WebSocket clients
 
 | Duration | Deliveries per client | Missing / duplicate / out of order | Peak live latency |
@@ -37,9 +49,9 @@ The demo targets a delivery every 2.25 seconds plus scheduling overhead. It runs
 
 ## Ask the Match
 
-[Ask a question](https://krikbuzz-live-eight.vercel.app/#ask) or select **More stats** to check the leading wicket taker, dot balls, sixes or extras. Open **Show balls** to inspect the underlying deliveries. The last-over answer includes a ball-by-ball breakdown. Batter answers include strike rate, fours and sixes.
+[Ask a question](https://krikbuzz-live-eight.vercel.app/#ask) or open **More stats**. Try **Who hit the most sixes?**, **Who hit the most fours?**, **Who is on strike?** or **Who has the best economy?** Open **Show balls** to inspect the supporting deliveries. Leaders include ties and cover the match by default. Add “this innings” to narrow the comparison. Economy includes extras and requires at least one legal ball.
 
-Gemini and Groq select approved commentary templates, summary leads, question intents and moderation verdicts. The server fills in fresh match details for each ball. Providers can receive the submitted question or chat text. Avoid sending personal details. [Provider routing and limits](docs/deployment.md#ai-providers)
+The commentary worker asks for one short line per ball. It checks each player name, number and outcome against that delivery. If the line fails validation or the model times out, the worker uses the existing template. The score goes out independently. [Provider routing and limits](docs/deployment.md#ai-providers)
 
 ## Live tournaments
 
@@ -170,7 +182,7 @@ Bad inputs return 400, expired or absent auth 401, wrong role 403, missing match
 - The score after an innings end stays visible until the next delivery. Replay cursors are independent for `demo`, `bpl` and `rsc`. Each exhibition uses BPL squads and five overs per side. Exhibition statistics do not enter T20 standings. One-based over 4 contains 3.1–3.6. A completed over's strip stays visible until the next delivery. The server offers one target. An over locks on its first delivery, including extras. The last over offers the next innings or next league fixture opener. Across playoff boundaries picks pause until the next fixture begins. Picks close after the final. The UI includes optional cycle to guard stale submissions. Three-field clients always address the currently offered target. A three-field body alone cannot distinguish identical numbers a full cycle apart.
 - Omit `question` to keep the runs contract. Optional question IDs are `runs`, `boundaries`, `wickets`, `sixes`, `dots` and `first`. Send a matching choice as a bucket string with ASCII hyphens. Append `&questions=all` to the season query to include every category. The default history returns runs only. Each fan can confirm once per question per over.
 - Runs buckets are `0-5`, `6-10`, `11+`. A started partial over settles from its recorded deliveries. A never-started pick is void. Exact earns 10, adjacent runs ranges earn 3, other misses earn 0. Scores accumulate across cycles for each public match ID. Equal totals sort by ascending user UUID.
-- AI chooses only approved event templates, grounded summary variants or validated lookup intents. The renderer computes every statistic from a pinned cycle. Generic leader means match leader. Wickets, boundaries and last completed over refer to the current innings. With unavailable AI, the interface labels basic commentary, score reports and local lookups. Jobs retry independently of the simulation.
+- Ask pins the match cycle and sequence before classification. The server computes the answer from the stored deliveries at that point. Wicket and boundary counts and the last completed over refer to the current innings. Summary highlights link back to their supporting deliveries. Commentary and summary jobs run independently of scoring.
 
 ## Checks
 

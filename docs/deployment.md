@@ -22,7 +22,7 @@ Set GEMINI_API_KEY and GROQ_API_KEY as hidden server secrets in Vercel Productio
 | Gemini | 100 | 40 | 100 | 60 |
 | Groq | 12 | 8 | 45 | 25 |
 
-These are application defaults. Override each lane with MAX_<PROVIDER>_<LANE>, for example MAX_GROQ_ASK. Zero disables that lane for that provider. PostgreSQL counts attempts by database date. Check actual rate limits and billing in each provider console. The daemon reuses approved commentary templates for matching delivery types and innings for up to three hours. It computes the score, player names and context for each delivery independently. No Ask responses or moderation decisions are reused.
+These are application defaults. Override each lane with MAX_<PROVIDER>_<LANE>, for example MAX_GROQ_ASK. Zero disables that lane for that provider. PostgreSQL counts attempts by database date. Check actual rate limits and billing in each provider console. Each generated line uses only the current delivery. The worker switches to a local template after 4.8 seconds or on validation failure. Generated lines, Ask answers and moderation decisions are never reused across requests.
 
 Use a dedicated TEST_DATABASE_URL and run npm run test:provider -- gemini or npm run test:provider -- groq for live probes. The failover argument simulates Gemini HTTP 429 and calls Groq. These checks use provider quota. Production logs contain routing events with lane, provider and failure category. Never print keys or request bodies. Rotate a key by replacing its production secret, redeploying, verifying the new secret works, and revoking the old key.
 

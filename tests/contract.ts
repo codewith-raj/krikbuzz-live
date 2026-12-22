@@ -92,9 +92,32 @@ try {
   await db.query("INSERT INTO cycles VALUES('side',1,null)")
   const side = watch(port, 0, 'side')
   await until(side.ready)
-  await advance('side', true, 2)
+  const opener = await advance('side', true, 2)
+  assert.ok(opener)
   await until(() => side.seqs().length === 1)
   assert.deepEqual(first.seqs(), [])
+  const generated = opener.striker + ' picks up two runs off ' + opener.bowler + '!'
+  let release!: (text: string) => void
+  const writing = work(
+    'commentary',
+    async () =>
+      new Promise<string>((resolve) => {
+        release = resolve
+      }),
+  )
+  await until(() => !!release)
+  await advance('side', true, 6)
+  await until(() => side.seqs().length === 2)
+  assert.ok(!side.events.some((e) => e.type === 'commentary'))
+  release(generated)
+  await writing
+  await until(() =>
+    side.events.some((e) => e.type === 'commentary' && e.seq === 1 && e.commentary === generated),
+  )
+  assert.equal((await api('/matches/side/balls?since=0')).balls[0].commentary, generated)
+  console.log(
+    'The next ball arrived over WebSocket before generated commentary was released and persisted',
+  )
   console.log('Health, signup, safe roles, login, validation, authorization and room isolation passed')
   const pick = { innings: 1, over: 1, bucket: '6-10' }
   await api(root + '/predictions', 400, { ...pick, bucket: 'invalid' }, token)
@@ -109,6 +132,7 @@ try {
   )
   assert.deepEqual(duplicate.sort(), [200, 409])
   await advance('demo', true, 'wide')
+  assert.match((await ask('demo', 'Best economy?', mock)).answer, /after a legal delivery/)
   await api(root + '/predictions', 409, pick, admin)
   assert.equal(
     (await api(root + '/predictions', 200, undefined, token)).predictions[0].status,
@@ -330,6 +354,43 @@ try {
   assert.ok(t.runs < 36)
   const final = await api(root + '/ask', 200, { question: 'Who won the match?' })
   assert.match(final.answer, /Punjabi won/)
+  assert.match((await ask('demo', 'Who is on strike?', mock)).answer, /No batter is on strike/)
+  const sideAsk = (question: string) => ask('side', question, async () => 'score')
+  assert.match((await sideAsk('How many sixes?')).answer, /1 six this innings/)
+  assert.match((await sideAsk('How many boundaries?')).answer, /1 boundary this innings/)
+  assert.match((await sideAsk('Who hit the most fours?')).answer, /No fours yet/)
+  await advance('side', true, 1)
+  assert.ok((await sideAsk('Who is on strike?')).answer.startsWith(opener.nonStriker))
+  for (const r of [6, 4, 4] as const) await advance('side', true, r)
+  const sixes = await sideAsk('Who hit the most sixes?')
+  assert.deepEqual(sixes.ballIds, [2, 4])
+  assert.ok(sixes.answer.includes(opener.striker) && sixes.answer.includes(opener.nonStriker))
+  assert.match(sixes.answer, /1 six each/)
+  assert.match((await sideAsk('How many sixes?')).answer, /2 sixes this innings/)
+  const fours = await sideAsk('Who hit the most fours?')
+  assert.deepEqual(fours.ballIds, [5, 6])
+  assert.ok(fours.answer.includes(opener.nonStriker) && !fours.answer.includes(opener.striker))
+  assert.match(fours.answer, /2 fours/)
+  const both = await sideAsk('Who hit the most sixes/fours?')
+  assert.deepEqual(both.ballIds, [2, 4, 5, 6])
+  assert.match(both.answer, /1 six each.*2 fours/)
+  assert.ok((await sideAsk('Who is on strike?')).answer.startsWith(opener.striker))
+  const wide = await advance('side', true, 'wide')
+  assert.ok(wide)
+  assert.match((await sideAsk('Best economy?')).answer, /23\.00 runs per over/)
+  await advance('side', true, 'wicket')
+  const economy = await sideAsk('Who has the best economy?')
+  assert.ok(economy.answer.includes(wide.bowler))
+  assert.match(economy.answer, /6\.00 runs per over/)
+  assert.deepEqual(economy.ballIds, [7, 8])
+  assert.match((await sideAsk('How many wickets?')).answer, /1 wicket this innings/)
+  const strike = await sideAsk('Who is on strike?')
+  const nextBatter = await advance('side', true, 0)
+  assert.ok(nextBatter && strike.answer.startsWith(nextBatter.striker))
+  assert.deepEqual(strike.ballIds, [8])
+  console.log(
+    'Stored boundary leaders, ties, strike rotation, economy with extras and singular counts passed',
+  )
   const updated = (await api('/bpl')).table
   assert.equal(
     updated.find((r: { code: string }) => r.code === 'PPK').wins,
@@ -564,6 +625,33 @@ try {
   const updatedLine = await commentary({ ...b!, striker: 'Another batter' }, cached)
   assert.equal(requests, 1)
   assert.ok(updatedLine.includes('Another batter') && updatedLine !== initialLine)
+  const { broadcastLine } = await import('../server/ai.ts')
+  const template = await commentary(opener, mock)
+  for (const invalid of ['Someone Else takes two.', opener.striker + ' takes two for 45.']) {
+    assert.equal(await broadcastLine(opener, async () => invalid), template)
+  }
+  assert.equal(
+    await broadcastLine(opener, async () => {
+      throw Error('timeout')
+    }),
+    template,
+  )
+  const written: string[] = []
+  const writer = withProviders(mock, async (url, opts) => {
+    const body = JSON.parse(String(opts?.body))
+    const gemini = String(url).includes('googleapis')
+    const facts = JSON.parse(gemini ? body.contents[0].parts[0].text : body.messages[1].content)
+    written.push(facts.striker)
+    if (gemini) return new Response(null, { status: 503 })
+    const content = JSON.stringify({ choice: facts.striker + ' takes two.' })
+    return Response.json({ choices: [{ message: { content } }] })
+  })
+  assert.equal(await broadcastLine(opener, writer), opener.striker + ' takes two.')
+  assert.equal(
+    await broadcastLine({ ...opener, striker: opener.nonStriker }, writer),
+    opener.nonStriker + ' takes two.',
+  )
+  assert.deepEqual(written, [opener.striker, opener.striker, opener.nonStriker])
   console.log('Provider validation, fallback, moderation outage and fresh commentary facts passed')
   first.ws.close()
   side.ws.close()

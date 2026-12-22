@@ -89,7 +89,8 @@ export function News({ active }: { active: Room }) {
                       <h3>{p.name}</h3>
                       <p>
                         <b>{(i ? p.wickets : p.runs).toLocaleString('en-IN')}</b>{' '}
-                        {i ? 'wickets' : 'runs'} · {teams[p.team].code}
+                        {i ? (p.wickets === 1 ? 'wicket' : 'wickets') : p.runs === 1 ? 'run' : 'runs'} ·{' '}
+                        {teams[p.team].code}
                       </p>
                     </div>
                     <Crest name={teams[p.team].name} />
@@ -147,7 +148,8 @@ export function News({ active }: { active: Room }) {
         <details>
           <summary>
             <span>
-              <b>{report.sixes}</b> sixes · <b>{report.fours}</b> fours
+              <b>{report.sixes}</b> {report.sixes === 1 ? 'six' : 'sixes'} · <b>{report.fours}</b>{' '}
+              {report.fours === 1 ? 'four' : 'fours'}
             </span>
             <span>
               Season records <Icon name="next" />

@@ -1,4 +1,5 @@
 import { matchReport } from '../server/match-report.ts'
+import { writeBallLine } from '../server/ball-line.ts'
 import { figures } from '../shared/figures.ts'
 import {
   fixtures,
@@ -29,6 +30,38 @@ import {
   rebuild,
   target,
 } from '../shared/cricket.ts'
+test('commentary uses only the delivery and rejects unknown names, numbers and events', async () => {
+  const ball = deliver(fresh(), 6, 99, 0)
+  const good = ball.striker + ' clears the rope for six off ' + ball.bowler + '!'
+  let input: unknown
+  assert.equal(
+    await writeBallLine(ball, async (_, __, facts) => {
+      input = facts
+      return good
+    }),
+    good,
+  )
+  assert.deepEqual(input, { striker: ball.striker, bowler: ball.bowler, outcome: 'six', runs: 6 })
+  for (const text of [
+    'Unknown Player scores six.',
+    ball.striker + ' hits six off Sam Jones!',
+    ball.striker + ' hits six off sam!',
+    ball.striker + ' scores six for 99.',
+    ball.striker + ' scores sixty runs.',
+    ball.striker + ' scores 6.5 runs.',
+    ball.striker + ' scores four!',
+    ball.striker + ' scores six.\nAnother line.',
+    '<b>' + good + '</b>',
+  ])
+    assert.equal(await writeBallLine(ball, async () => text), null, text)
+  assert.equal(
+    await writeBallLine(ball, async () => {
+      throw Error('offline')
+    }),
+    null,
+  )
+  assert.equal(await writeBallLine(ball, () => new Promise(() => {}), 10), null)
+})
 test('reference over includes both extras', () => {
   let s = fresh()
   const balls = ([1, 'wide', 4, 'no-ball', 0, 'wicket', 2, 0] as const).map((outcome, i) => {
@@ -44,6 +77,28 @@ test('reference over includes both extras', () => {
   assert.deepEqual(rebuild(balls), s)
   assert.equal(balls[0].striker, balls[1].nonStriker)
   assert.equal(target(s)?.over, 2)
+})
+test('commentary accepts a grounded line for every outcome', async () => {
+  for (const [outcome, phrase] of [
+    [0, 'bowls a dot ball'],
+    [1, 'takes a single'],
+    [2, 'scores 2 runs'],
+    [3, 'picks up three runs'],
+    [4, 'finds the boundary for four'],
+    [6, 'hits a six'],
+    ['wide', 'concedes a wide'],
+    ['no-ball', 'bowls a no-ball'],
+    ['wicket', 'bowls'],
+  ] as const) {
+    const ball = deliver(fresh(), outcome, 1, 0)
+    const line =
+      (ball.batRuns ? ball.striker : ball.bowler) +
+      ' ' +
+      phrase +
+      (ball.wicket ? ' ' + ball.striker : '') +
+      '.'
+    assert.equal(await writeBallLine(ball, async () => line), line)
+  }
 })
 test('buckets and awards', () => {
   assert.deepEqual([5, 6, 10, 11].map(bucket), ['0-5', '6-10', '6-10', '11+'])

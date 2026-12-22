@@ -64,28 +64,34 @@ function task(lane: string, data: unknown, choices: string[]) {
       '\nIndex:',
   }
 }
-export const infer: Choose = async (lane, _instruction, data, choices) => {
-  const { labels, prompt } = task(lane, data, choices)
+export const infer: Choose = async (lane, instruction, data, choices) => {
+  const writing = lane === 'commentary' && choices.length === 0
+  const { labels, prompt } = writing
+    ? { labels: choices, prompt: instruction + '\n' + JSON.stringify(data) }
+    : task(lane, data, choices)
   const response = await fetch(
     'http://127.0.0.1:' + (process.env.INFERENCE_PORT ?? '8080') + '/completion',
     {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      signal: AbortSignal.timeout(5700),
+      signal: AbortSignal.timeout(writing ? 1600 : 5700),
       body: JSON.stringify({
         prompt: '<|im_start|>user\n' + prompt + '<|im_end|>\n<|im_start|>assistant\n',
-        grammar:
-          lane === 'moderation'
+        stop: writing ? ['\n', '<|im_end|>'] : undefined,
+        grammar: writing
+          ? undefined
+          : lane === 'moderation'
             ? 'root ::= "Safe" | "Unsafe"'
             : 'root ::= ' + labels.map((_, i) => JSON.stringify(String(i))).join(' | '),
-        temperature: lane === 'commentary' ? 0.85 : 0,
-        n_predict: lane === 'moderation' ? 4 : String(labels.length - 1).length,
+        temperature: writing ? 0.4 : lane === 'commentary' ? 0.85 : 0,
+        n_predict: writing ? 28 : lane === 'moderation' ? 4 : String(labels.length - 1).length,
         cache_prompt: true,
       }),
     },
   )
   if (!response.ok) throw Error('Inference failed')
   const { content } = await response.json()
+  if (writing && typeof content === 'string') return content
   if (lane === 'moderation') {
     if (content === 'Safe') return 'allow'
     if (content === 'Unsafe') return 'block'

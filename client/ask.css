@@ -162,13 +162,6 @@
   font-size: 13px;
   min-height: 40px;
 }
-.ai-disclosure {
-  display: block;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.4;
-  margin: 10px 0;
-}
 .ai-prompts {
   display: grid;
   grid-template-columns: 1fr 1fr;

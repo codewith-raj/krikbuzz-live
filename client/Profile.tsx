@@ -1,6 +1,7 @@
 import { markets, displayPick } from '../shared/predictions.ts'
 import { useEffect, useState, type FormEvent } from 'react'
 import { clubs } from '../shared/bpl.ts'
+import { quantity } from '../shared/cricket.ts'
 import { regions } from '../shared/rsc.ts'
 import type { FanProfile } from '../shared/fanZone.ts'
 import { explain, request, type Session } from './live.ts'
@@ -273,7 +274,7 @@ export function Profile({
                         {markets[r.question].label} · Pick {displayPick(r.bucket)}
                         {' · Actual ' +
                           (r.question === 'runs' && r.runs != null
-                            ? r.runs + ' runs'
+                            ? quantity(r.runs, 'run')
                             : displayPick(r.actual))}
                       </small>
                     </div>

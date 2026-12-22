@@ -280,6 +280,9 @@ export function next(s: State) {
   }
 }
 export const overs = (n: number) => Math.floor(n / 6) + '.' + (n % 6)
+export const quantity = (n: number, unit: string, plural = unit + 's') =>
+  n + ' ' + (n === 1 ? unit : plural)
+export const overCount = (balls: number) => overs(balls) + (balls === 6 ? ' over' : ' overs')
 export const score = (s: Total) => s.runs + '/' + s.wickets
 export const rate = (s: Total) => (s.legalBalls ? (6 * s.runs) / s.legalBalls : 0)
 export const needed = (s: State) => (s.first ? Math.max(0, s.first.runs + 1 - s.runs) : 0)
@@ -418,10 +421,12 @@ export function deliver(
   const result =
     ended && s.first
       ? runs > s.first.runs
-        ? (s.rsc ? teams[1] : teams[1].split(' ')[0]) + ' won by ' + (10 - wickets) + ' wickets'
+        ? (s.rsc ? teams[1] : teams[1].split(' ')[0]) + ' won by ' + quantity(10 - wickets, 'wicket')
         : runs === s.first.runs
           ? 'Match tied'
-          : (s.rsc ? teams[0] : teams[0].split(' ')[0]) + ' won by ' + (s.first.runs - runs) + ' runs'
+          : (s.rsc ? teams[0] : teams[0].split(' ')[0]) +
+            ' won by ' +
+            quantity(s.first.runs - runs, 'run')
       : null
   const post: State = {
     ...s,

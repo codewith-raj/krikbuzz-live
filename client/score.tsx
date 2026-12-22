@@ -8,6 +8,7 @@ import {
   overLimit,
   needed,
   overs,
+  quantity as plural,
   rate,
   required,
   score,
@@ -56,7 +57,6 @@ export function Badge({ b }: { b?: Ball }) {
     </span>
   )
 }
-const plural = (n: number, name: string) => n + ' ' + name + (n === 1 ? '' : 's')
 export function Hero({
   s,
   status,

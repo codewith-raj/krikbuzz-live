@@ -1,6 +1,6 @@
 import * as push from 'web-push'
 import { db, loop, transaction, history, cycleBalls, emit } from './db.ts'
-import { choose, configured, commentary, summarize, type Choose } from './ai.ts'
+import { choose, configured, broadcastLine, summarize, type Choose } from './ai.ts'
 import { score } from '../shared/cricket.ts'
 import { pushReady } from './routes.ts'
 type Kind = 'commentary' | 'summary'
@@ -17,7 +17,7 @@ export async function work(kind: Kind, model: Choose = choose) {
   const [b] = await history(id, seq - 1, seq)
   let retry = false
   try {
-    const line = kind === 'commentary' ? await commentary(b, model) : null
+    const line = kind === 'commentary' ? await broadcastLine(b, model) : null
     const summary =
       kind === 'summary'
         ? await summarize(

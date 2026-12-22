@@ -6,6 +6,7 @@ import {
   overLimit,
   overs,
   playersByName,
+  quantity,
   rate,
   required,
   score,
@@ -285,7 +286,9 @@ export function Card({
                   const label =
                     'Over ' +
                     (i + 1) +
-                    (o ? ' · ' + o.runs + ' runs · ' + o.wickets + ' wickets' : ' · Not bowled')
+                    (o
+                      ? ' · ' + quantity(o.runs, 'run') + ' · ' + quantity(o.wickets, 'wicket')
+                      : ' · Not bowled')
                   return (
                     <div key={i} role="img" title={label} aria-label={label}>
                       {o && (
