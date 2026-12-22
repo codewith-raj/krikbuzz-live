@@ -1,6 +1,6 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import { db, loop, Problem } from './db.ts'
-import type { Choose } from './ai.ts'
+import { askLabels, type Choose } from './ai.ts'
 import { lineups, type Ball } from '../shared/cricket.ts'
 
 export const requestInference: Choose = async (lane, _, data, choices) => {
@@ -23,16 +23,7 @@ export const requestInference: Choose = async (lane, _, data, choices) => {
   }
 }
 
-const intents = [
-  'match leader',
-  'innings leader',
-  'score',
-  'last completed over',
-  'wickets',
-  'boundaries',
-  'needed',
-  'unsupported',
-]
+const intents = Object.keys(askLabels)
 const safe = (s: string) => JSON.stringify(s.replace(/[<>]/g, ''))
 function task(lane: string, data: unknown, choices: string[]) {
   if (lane === 'ask') {
@@ -42,8 +33,10 @@ function task(lane: string, data: unknown, choices: string[]) {
     return {
       labels,
       prompt:
-        'Cricket question classification. Reply with the category number only.\n0 top scorer of match\n1 batting leader of innings or chase\n2 current score\n3 last over runs\n4 wickets\n5 boundary count\n6 runs needed to win\n7 unavailable or unrelated' +
-        (names.length === 1 ? '\n8 ' + names[0] + ' batting contribution' : '') +
+        'Cricket question classification. Reply with the category number only.\n' +
+        labels
+          .map((name, i) => i + ' ' + (askLabels[name] ?? name + ' batting contribution'))
+          .join('\n') +
         '\nWho leads this chase? 1\nWho leads this innings? 1\nWho is the top scorer? 0\nWhat is the weather? 7\nWhat is the current score? 2\nHow many runs are needed? 6\nHow many wickets? 4\nStadium capacity? 7\nQuestion: ' +
         safe(question) +
         '\nCategory:',
@@ -84,9 +77,9 @@ export const infer: Choose = async (lane, _instruction, data, choices) => {
         grammar:
           lane === 'moderation'
             ? 'root ::= "Safe" | "Unsafe"'
-            : 'root ::= [0-' + (labels.length - 1) + ']',
+            : 'root ::= ' + labels.map((_, i) => JSON.stringify(String(i))).join(' | '),
         temperature: lane === 'commentary' ? 0.85 : 0,
-        n_predict: lane === 'moderation' ? 4 : 1,
+        n_predict: lane === 'moderation' ? 4 : String(labels.length - 1).length,
         cache_prompt: true,
       }),
     },
@@ -98,7 +91,7 @@ export const infer: Choose = async (lane, _instruction, data, choices) => {
     if (content === 'Unsafe') return 'block'
     throw Error('Uncertain moderation result')
   }
-  if (typeof content !== 'string' || !/^\d$/.test(content) || !labels[Number(content)])
+  if (typeof content !== 'string' || !/^\d{1,2}$/.test(content) || !labels[Number(content)])
     throw Error('Invalid inference')
   const decision = labels[Number(content)]
   if (!choices.includes(decision)) throw Error('Not an allowed response')

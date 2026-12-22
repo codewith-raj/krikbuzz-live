@@ -49,7 +49,8 @@ export async function createApp(dev: boolean, model: Choose) {
   })
   app.get('/api/matches/:id/balls', async (req, res) => {
     const id = req.params.id,
-      { seq: h } = await state(id)
+      { seq } = await state(id)
+    const h = req.query.through === undefined ? seq : Math.min(seq, cursor(req.query.through))
     let since = cursor(req.query.since)
     res.type('json').write('{"balls":[')
     let first = true

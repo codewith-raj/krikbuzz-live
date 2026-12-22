@@ -37,6 +37,7 @@ import './league.css'
 import './home.css'
 import './scorecard.css'
 import './fan-chat.css'
+import './ask.css'
 import './predictions.css'
 import { Card } from './Scorecard.tsx'
 
@@ -321,9 +322,17 @@ function App() {
       return
     }
     const section = document.getElementById(id)
-    section?.scrollIntoView({ block: id === 'pick' ? 'start' : 'center' })
+    section?.scrollIntoView({ block: id === 'pick' || id === 'ask' ? 'start' : 'center' })
+    if (id === 'ask') {
+      section?.focus({ preventScroll: true })
+      return
+    }
     section?.querySelector<HTMLElement>('input,button:not(:disabled)')?.focus({ preventScroll: true })
   }
+  const hasMatch = !!s
+  useEffect(() => {
+    if (hasMatch && location.hash === '#ask') go('ask')
+  }, [hasMatch])
   if (!s)
     return (
       <main className="page loading">
@@ -367,6 +376,12 @@ function App() {
             </button>
             <button onClick={() => leaderboard()}>Leaderboard</button>
             <button onClick={() => show('chat')}>Fan chat</button>
+            <button className="ask-nav" aria-label="Match AI" onClick={() => go('ask')}>
+              <Icon name="spark" />
+              <span>
+                <span>Match </span>AI
+              </span>
+            </button>
           </nav>
           <div className="profile row">
             {preview}
@@ -461,9 +476,10 @@ function App() {
         <div className="layout">
           <Feed s={s} reading={reading} />
           <Ask
-            matchNumber={(cycle) => gameForCycle(s, cycle) ?? cycle}
+            key={session?.user.id ?? 'guest'}
+            s={s}
+            session={session}
             online={online}
-            innings={s.innings}
             show={(v) =>
               review(v.balls, 'Supporting deliveries', v.answer + ' · Through #' + v.asOfSeq)
             }

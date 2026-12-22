@@ -108,22 +108,7 @@ button {
   transform: translateX(-50%);
   box-shadow: 0 6px 16px #063e3422;
 }
-.ask small {
-  display: block;
-  color: var(--muted);
-  font-size: 12px;
-  margin-top: 5px;
-}
-.ask br:last-of-type {
-  display: none;
-}
-.ask .answer br {
-  display: block;
-}
-.ask .question {
-  margin: 10px 0;
-  text-align: left;
-}
+
 input {
   font: inherit;
   font-size: 16px;

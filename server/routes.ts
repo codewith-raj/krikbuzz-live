@@ -1,3 +1,4 @@
+import { remember, questions, forget } from './ask-history.ts'
 import { clubs } from '../shared/bpl.ts'
 import { emojis } from '../shared/fans.ts'
 import { activity, react } from './fans.ts'
@@ -240,7 +241,20 @@ export function routes(app: Express, model: Choose = choose) {
   app.post(root + '/ask', async (req, res) => {
     const { question } = z.object({ question: clean(300) }).parse(req.body)
     await quota('ask:' + req.ip, 30, 60000)
-    res.json(await ask(String(req.params.id), question, model))
+    const id = String(req.params.id)
+    const user = req.headers.authorization ? await auth(req) : undefined
+    const result = await ask(id, question, model)
+    if (user) await remember(id, user.id, question, result)
+    res.json(result)
+  })
+  app.get(root + '/ask/history', async (req, res) => {
+    const user = await auth(req)
+    res.json({ history: await questions(String(req.params.id), user.id) })
+  })
+  app.delete(root + '/ask/history', async (req, res) => {
+    const user = await auth(req)
+    await forget(String(req.params.id), user.id)
+    res.json({ cleared: true })
   })
   app.get(root + '/summaries', async (req, res) => {
     const { rows } = await db.query(

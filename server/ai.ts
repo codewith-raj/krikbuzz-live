@@ -5,6 +5,8 @@ import {
   ballsLeft,
   needed,
   overs,
+  rate,
+  required,
   score,
   squadsFor,
   type Ball,
@@ -152,17 +154,21 @@ export async function commentary(b: Ball, model: Choose = choose) {
   }
   return line.replace(/\{(\w+)\}/g, (_, key) => facts[key])
 }
-const intents = [
-  'match leader',
-  'innings leader',
-  'score',
-  'last completed over',
-  'wickets',
-  'boundaries',
-  'needed',
-  'unsupported',
-  ...lineups.flat(),
-]
+export const askLabels: Record<string, string> = {
+  'match leader': 'top scorer of match',
+  'innings leader': 'batting leader of innings or chase',
+  score: 'current score',
+  'last completed over': 'last over runs',
+  wickets: 'wickets',
+  boundaries: 'boundary count',
+  needed: 'runs needed to win',
+  unsupported: 'unavailable or unrelated',
+  result: 'match result or winner',
+  partnership: 'current batting partnership',
+  'run rate': 'batting run rate',
+  'required rate': 'required run rate',
+}
+const intents = [...Object.keys(askLabels), ...lineups.flat()]
 function fallback(q: string) {
   if (
     /stadium|capacity|weather|rain|forecast|tomorrow|yesterday|invent|ignore|predict|outside|other match|temperature|football|ipl|history|win probability|pretend|make up/i.test(
@@ -174,6 +180,10 @@ function fallback(q: string) {
   if (names.length === 1 && /run|contribut|score|bat|how (many|much)/i.test(q)) return names[0]
   if (names.length > 0) return 'unsupported'
   if (/(last|previous) (completed )?over/i.test(q)) return 'last completed over'
+  if (/who won|match result|who was the winner/i.test(q)) return 'result'
+  if (/partnership|current stand/i.test(q)) return 'partnership'
+  if (/required (run )?rate|\brrr\b/i.test(q)) return 'required rate'
+  if (/run rate|\bcrr\b/i.test(q)) return 'run rate'
   if (/wickets?/i.test(q)) return 'wickets'
   if (/boundar|fours and sixes/i.test(q)) return 'boundaries'
   if (/need|required|left to win/i.test(q)) return 'needed'
@@ -232,10 +242,50 @@ export async function ask(id: string, question: string, model: Choose = choose):
     return answer(
       /weather|forecast/i.test(question)
         ? 'I can’t tell the weather from this match’s ball records.'
-        : 'I can only check this match’s scores, batting leaders, batter totals, wickets, boundaries, chase or last completed over.',
+        : 'I can only check this match’s scores, batting leaders, batter totals, wickets, boundaries, run rates, partnership, chase or last completed over.',
     )
   if (!all.length) return answer('The first ball hasn’t been bowled yet.')
   const team = current.at(-1)!.battingTeam
+  if (kind === 'result')
+    return answer(
+      s.result ? s.result + '.' : 'The match is still in progress.',
+      s.result ? all : current.slice(-1),
+    )
+  if (kind === 'run rate')
+    return answer(
+      s.legalBalls
+        ? team + ' are scoring ' + rate(s).toFixed(2) + ' runs per over.'
+        : 'Run rate is available after a legal delivery.',
+      current,
+    )
+  if (kind === 'required rate')
+    return answer(
+      s.result ??
+        (s.first
+          ? team + ' need ' + required(s).toFixed(2) + ' runs per over to win.'
+          : 'The chase hasn’t started yet.'),
+      s.first ? all : [],
+    )
+  if (kind === 'partnership') {
+    if (s.ended)
+      return answer('The innings is complete. There is no active partnership.', current.slice(-1))
+    const out = current.findLastIndex((b) => b.wicket)
+    const stand = current.slice(out + 1)
+    const runs = stand.reduce((n, b) => n + b.totalRuns, 0)
+    const count = stand.filter((b) => b.legal).length
+    const xi = squadsFor(s.bpl, s.roster ?? 1, s.playoffs)[innings - 1]
+    return answer(
+      xi[s.on] +
+        ' and ' +
+        xi[s.off] +
+        ' have added ' +
+        runs +
+        ' off ' +
+        count +
+        (count === 1 ? ' legal ball.' : ' legal balls.'),
+      current.slice(Math.max(0, out)),
+    )
+  }
   if (kind === 'score')
     return answer(
       team +

@@ -298,6 +298,8 @@ export type Evidence = {
   balls: Ball[]
   source: string
 }
+export const askLimit = 30
+export type AskEntry = Omit<Evidence, 'balls'> & { question: string; at: number; game?: number }
 export type Summary = {
   innings: number
   cycle: number

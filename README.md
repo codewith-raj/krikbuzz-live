@@ -12,6 +12,8 @@ Select a crest to view a team's region and simulated playing XI. **Points table*
 
 Open **Full scorecard** for the batting and bowling tables, dismissal details, partnerships, fall of wickets, playing roles and runs per over. During a chase, select either team crest to switch innings. **C** marks the captain and **WK** the wicketkeeper. Choose **This over** on the live card to read compact ball-by-ball commentary. Select an earlier over from either innings, then use **Latest over** to resume following play.
 
+Open **Match AI** on desktop or **Ask** on mobile to see both teams, the live score, run rate and recent scoring. Suggested questions change for the chase and result. **Voice Ask** uses browser speech recognition where supported. Review or edit the transcript before submitting. Every answer is pinned to a match and sequence. Select **Show balls** to inspect the supporting deliveries, or **Ask again** to refresh the answer. **History** keeps the last 30 questions and answers per room, in the current tab for guests and in PostgreSQL for signed-in fans. Clear them from History.
+
 Open **Fan chat** to follow the score and latest deliveries while reading the conversation. Choose one of eight team badges or use the neutral BPL badge. Your account saves the choice for new posts. Each message keeps its original badge. Signed-in fans can select one emoji per match and per message. Pick another emoji to switch or select the same one again to remove it. Match reactions start fresh each fixture. Guests can read approved messages and see totals.
 
 Select **Predict an over** for live runs, team crests, run rate and legal deliveries. Confirm a range before the first ball. The history filters by match or season and shows your pick, actual runs, status and points. Only settled picks count towards season points. All-time fan rankings remain separate.
@@ -77,7 +79,7 @@ JSON over one origin. Use `Content-Type: application/json` and `Authorization: B
 | POST /api/auth/signup | `{"email":"fan@example.org","name":"Fan","password":"YOUR_PASSWORD"}` |
 | POST /api/auth/login | Same without name. Both return `{token,user:{id,name,role}}`. Tokens expire in 12 hours. Passwords require at least 8 characters and at most 72 bytes. |
 | GET /api/matches | `{matches:[{id,seq,cycle,innings,over,runs,wickets,legalBalls,first,nextPrediction,balls,...}]}`. The active cycle's deliveries are pinned to seq. |
-| GET /api/matches/demo/balls?since=100 | `{balls:[...]}` with every seq above 100 through the read cutoff. Default cursor 0. |
+| GET /api/matches/demo/balls?since=100 | `{balls:[...]}` with every seq above 100 through the read cutoff. Default cursor 0. Optional through sets an inclusive upper sequence for historical evidence. |
 | WS /ws?matchId=demo&since=100 | One JSON frame per delivery, `{type:"ball",seq,matchId,timestamp,cycle,innings,over,label,striker,nonStriker,bowler,batRuns,extra,extras,totalRuns,legal,wicket,dismissal,score,...}`. `replay-complete` carries cutoff. Other types are `commentary`, `chat`, `reaction` (target, revision and counts only), `leaderboard`, `summary`. |
 | POST /api/matches/demo/predictions | Fan or admin. Use the current target, e.g. `{"innings":1,"over":3,"bucket":"6-10"}`. Returns `{prediction}`. GET with bearer returns `{predictions}` for your latest 20. Append `?season=current` to GET for all picks this season including settled over runs. |
 | GET /api/matches/demo/leaderboard | `{leaderboard:[{rank,id,name,points}]}` |
@@ -85,7 +87,9 @@ JSON over one origin. Use `Content-Type: application/json` and `Authorization: B
 | GET /api/matches/demo/chat/activity | Returns `{team,reactions}` for the current fixture and recent messages. Authentication includes your saved badge and your own selections in `mine`. |
 | POST /api/matches/demo/chat/badge | Fan or admin. Send `{"team":"PTP"}` or use `null` for neutral. Returns `{team}`. |
 | POST /api/matches/demo/chat/reactions | Fan or admin. Send `{"target":"match-1","emoji":"🔥"}` using the current storage cycle after `match-` or a message UUID. Use `null` for the emoji to clear it. Returns `{reaction}`. |
-| POST /api/matches/demo/ask | `{"question":"Who leads this innings?"}` returns `{answer,asOfSeq,cycle,innings,ballIds,balls,source}`. Ball IDs are sequences in this match. |
+| POST /api/matches/demo/ask | `{"question":"Who leads this innings?"}` returns `{answer,asOfSeq,cycle,innings,ballIds,balls,source}`. Ball IDs are sequences in this match. Optional bearer saves the answer to private history. |
+| GET /api/matches/demo/ask/history | Bearer required. Returns up to 30 saved answers with ball IDs, newest first. |
+| DELETE /api/matches/demo/ask/history | Bearer required. Clears the caller’s saved answers for this room. |
 | POST /api/matches/demo/simulate | Admin. Empty body advances once through the same transaction. Returns `{ball}`. |
 | GET /api/matches/demo/summaries | Latest eight innings reports with evidence IDs. Older reports remain persisted. |
 | GET /api/matches/demo/push | Public VAPID key or null. Authenticated POST accepts a browser subscription and DELETE accepts `{endpoint}`. |
