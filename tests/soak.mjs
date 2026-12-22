@@ -3,6 +3,8 @@ import { WebSocket } from 'ws'
 import { writeFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
 import assert from 'node:assert/strict'
+import { tsImport } from 'tsx/esm/api'
+const { openFeed } = await tsImport('../shared/feed.ts', import.meta.url)
 const base = process.argv[2],
   file = process.argv[3]
 assert.ok(base && file)
@@ -28,38 +30,44 @@ const initial = await head()
 let stopping = false
 let minuteMax = 0
 const issues = [],
+  renewals = [],
   drops = []
 function makePeer(i) {
   const p = { i, last: initial, frames: [], ready: false, restarts: 0, forced: false }
   function connect() {
     if (stopping) return
-    const ws = (p.ws = new WebSocket(base.replace(/^http/, 'ws') + '/ws?matchId=demo&since=' + p.last, {
-      handshakeTimeout: 12000,
-    }))
-    ws.on('message', (data) => {
-      const time = Date.now(),
-        b = JSON.parse(data.toString())
-      if (b.type === 'replay-complete') {
-        if (b.cutoff !== p.last || p.ready) issues.push({ i, cutoff: b.cutoff, last: p.last })
-        p.ready = true
-      }
-      if (b.type !== 'ball') return
-      if (p.ready) minuteMax = Math.max(minuteMax, time - b.timestamp + clocks.at(-1).offset)
-      if (b.seq !== p.last + 1 || b.matchId !== 'demo' || !Number.isSafeInteger(b.seq))
-        issues.push({ i, last: p.last, seq: b.seq })
-      p.frames.push({ seq: b.seq, time, stamp: b.timestamp, replay: !p.ready, epoch: p.restarts })
-      p.last = b.seq
-    })
-    ws.on('error', (e) => {
-      if (!stopping) drops.push({ i, error: e.code ?? e.name, at: Date.now() })
-    })
-    ws.on('close', (code) => {
-      if (stopping) return
-      drops.push({ i, code, seq: p.last, forced: p.forced, at: Date.now() })
-      p.ready = false
-      p.restarts++
-      setTimeout(connect, p.forced ? 7200 : 300)
-      p.forced = false
+    p.feed = openFeed(p.last, {
+      open: (seq) =>
+        new WebSocket(base.replace(/^http/, 'ws') + '/ws?matchId=demo&since=' + seq, {
+          handshakeTimeout: 12000,
+        }),
+      renewal(status, seq) {
+        renewals.push({ i, status, seq, at: Date.now() })
+        if (status !== 'ready' || p.last !== seq) issues.push({ i, status, seq, last: p.last })
+      },
+      message(b, time) {
+        if (b.type === 'replay-complete') {
+          if (b.cutoff !== p.last || p.ready) issues.push({ i, cutoff: b.cutoff, last: p.last })
+          p.ready = true
+        }
+        if (b.type !== 'ball') return
+        if (p.ready) minuteMax = Math.max(minuteMax, time - b.timestamp + clocks.at(-1).offset)
+        if (b.seq !== p.last + 1 || b.matchId !== 'demo' || !Number.isSafeInteger(b.seq))
+          issues.push({ i, last: p.last, seq: b.seq })
+        p.frames.push({ seq: b.seq, time, stamp: b.timestamp, replay: !p.ready, epoch: p.restarts })
+        p.last = b.seq
+      },
+      error(e) {
+        if (!stopping) drops.push({ i, error: e.error?.code ?? e.message, at: Date.now() })
+      },
+      close(code) {
+        if (stopping) return
+        drops.push({ i, code, seq: p.last, forced: p.forced, at: Date.now() })
+        p.ready = false
+        p.restarts++
+        setTimeout(connect, p.forced ? 7200 : 300)
+        p.forced = false
+      },
     })
   }
   connect()
@@ -92,12 +100,14 @@ while (Date.now() - began < 1800000) {
     minSeq: Math.min(...peers.map((p) => p.last)),
     issues: issues.length,
     disconnects: drops.length,
+    renewals: renewals.length,
   })
   minuteMax = 0
   if ([3, 11, 19, 27].includes(minute)) {
-    for (const p of peers.slice(minute, minute + 5)) {
+    for (let i = 0; i < 5; i++) {
+      const p = peers[(minute + i) % clients]
       p.forced = true
-      p.ws.terminate()
+      p.feed.socket.terminate()
     }
   }
   if (minute % 5 === 0)
@@ -111,7 +121,7 @@ const end = await head()
 await until(() => peers.every((p) => p.ready && p.last >= end))
 stopping = true
 const elapsedMs = Date.now() - began
-for (const p of peers) p.ws.terminate()
+for (const p of peers) p.feed.close()
 const balls = (await api('matches/demo/balls?since=' + start + '&through=' + end)).balls
 const count = end - start,
   expected = Array.from({ length: count }, (_, i) => start + 1 + i)
@@ -179,6 +189,11 @@ const summary = {
   began: new Date(began).toISOString(),
   elapsedMs,
   clients: peers.length,
+  commit: process.env.GITHUB_SHA,
+  run: process.env.GITHUB_RUN_ID,
+  renewals: renewals.filter((r) => r.status === 'ready').length,
+  forced: drops.filter((d) => d.forced).length,
+  unexpected: drops.filter((d) => !d.forced).length,
   startExclusive: start,
   end,
   count,
@@ -206,11 +221,14 @@ const summary = {
 console.log(summary)
 writeFileSync(
   file,
-  JSON.stringify({ summary, clocks, issues, drops, stats, deliveries }, null, 2) + '\n',
+  JSON.stringify({ summary, clocks, issues, drops, renewals, stats, deliveries }, null, 2) + '\n',
 )
 assert.ok(
   !summary.missing &&
     !summary.duplicates &&
+    !summary.unexpected &&
+    summary.forced === 20 &&
+    summary.renewals >= peers.length &&
     !issues.length &&
     summary.inningsChanges > 0 &&
     summary.live > 0 &&

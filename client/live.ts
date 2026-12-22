@@ -1,4 +1,4 @@
-import { finalGame } from '../shared/bpl.ts'
+import { openFeed } from '../shared/feed.ts'
 import type { Reaction } from '../shared/fans.ts'
 import { useEffect, useRef, useState } from 'react'
 import { get, update } from 'idb-keyval'
@@ -7,7 +7,6 @@ import {
   overLimit,
   over,
   type Ball,
-  type Event,
   type Snapshot,
   type Chat,
   type Summary,
@@ -94,7 +93,7 @@ export function useLive(session: Session | undefined, room: string, initial?: Sn
   const retry = useRef<(test?: boolean) => void>(() => {})
   useEffect(() => {
     let data: Snapshot | undefined = initial,
-      ws: WebSocket | undefined,
+      ws: ReturnType<typeof openFeed> | undefined,
       stopped = false,
       testing = false,
       tries = 0,
@@ -155,90 +154,91 @@ export function useLive(session: Session | undefined, room: string, initial?: Sn
         const gap: Ball[] = []
         let catching = true,
           queue = Promise.resolve()
-        const socket = new WebSocket(
-          (location.protocol === 'https:' ? 'wss:' : 'ws:') +
-            '//' +
-            location.host +
-            '/ws?matchId=' +
-            room +
-            '&since=' +
-            data!.seq,
-        )
-        ws = socket
+        function dial(since: number) {
+          return new WebSocket(
+            (location.protocol === 'https:' ? 'wss:' : 'ws:') +
+              '//' +
+              location.host +
+              '/ws?matchId=' +
+              room +
+              '&since=' +
+              since,
+          )
+        }
+        function lost() {
+          if (run !== epoch) return
+          reset()
+          retryLater()
+        }
         function arm() {
           clearTimeout(watch)
-          watch = window.setTimeout(() => {
-            if (!(data?.result && data.bpl === finalGame)) socket.close()
-          }, 60000)
+          watch = window.setTimeout(lost, catching ? 15000 : room === 'demo' ? 12000 : 60000)
         }
         arm()
-        socket.onclose = () => {
-          if (run === epoch) {
-            epoch++
-            retryLater()
-          }
-        }
-        socket.onmessage = (e) => {
-          if (run !== epoch) return
-          arm()
-          queue = queue
-            .then(async () => {
-              if (run !== epoch || !data) return
-              const item: Event = JSON.parse(e.data)
-              if (item.type === 'ball') {
-                let working = catching ? staged : data
-                if (item.seq <= working.seq) return
-                let batch = [item]
-                if (item.seq !== working.seq + 1)
-                  batch = (
-                    await request<{ balls: Ball[] }>(path + '/balls?since=' + working.seq)
-                  ).balls.filter((b) => b.seq <= item.seq)
-                if (run !== epoch) return
-                for (const b of batch) {
-                  if (b.seq !== working.seq + 1) throw Error('Gap')
-                  working = apply(working, b)
-                  if (catching && established) gap.push(b)
-                }
-                if (working.seq !== item.seq) throw Error('Missing ball')
-                if (catching) staged = working
-                else {
-                  save(working)
-                  if (item.score.ended || !item.score.started || item.label.endsWith('.1'))
-                    refresh((n) => n + 1)
-                }
-              } else if (item.type === 'replay-complete') {
-                if (item.cutoff !== staged.seq) throw Error('Cutoff mismatch')
-                catching = false
-                established = true
-                tries = 0
-                save(staged)
-                setMissed(gap)
-                setStatus('Live')
-                refresh((n) => n + 1)
-                // Only merge annotations for already applied IDs. This request never advances the cursor.
-                void request<{ matches: Snapshot[] }>(initial ? '/matches?active=1' : '/matches')
-                  .then((res) => {
-                    if (run === epoch)
-                      annotations.current(res.matches.find((s) => s.id === room)?.balls ?? [])
+        ws = openFeed(staged.seq, {
+          open: dial,
+          close: lost,
+          message(item) {
+            if (run !== epoch) return
+            arm()
+            queue = queue
+              .then(async () => {
+                if (run !== epoch || !data) return
+                if (item.type === 'ball') {
+                  let working = catching ? staged : data
+                  if (item.seq <= working.seq) return
+                  let batch = [item]
+                  if (item.seq !== working.seq + 1)
+                    batch = (
+                      await request<{ balls: Ball[] }>(path + '/balls?since=' + working.seq)
+                    ).balls.filter((b) => b.seq <= item.seq)
+                  if (run !== epoch) return
+                  for (const b of batch) {
+                    if (b.seq !== working.seq + 1) throw Error('Gap')
+                    working = apply(working, b)
+                    if (catching && established) gap.push(b)
+                  }
+                  if (working.seq !== item.seq) throw Error('Missing ball')
+                  if (catching) staged = working
+                  else {
+                    save(working)
+                    if (item.score.ended || !item.score.started || item.label.endsWith('.1'))
+                      refresh((n) => n + 1)
+                  }
+                } else if (item.type === 'replay-complete') {
+                  if (item.cutoff !== staged.seq) throw Error('Cutoff mismatch')
+                  catching = false
+                  established = true
+                  tries = 0
+                  save(staged)
+                  setMissed(gap)
+                  setStatus('Live')
+                  refresh((n) => n + 1)
+                  // Only merge annotations for already applied IDs. This request never advances the cursor.
+                  void request<{ matches: Snapshot[] }>(initial ? '/matches?active=1' : '/matches')
+                    .then((res) => {
+                      if (run === epoch)
+                        annotations.current(res.matches.find((s) => s.id === room)?.balls ?? [])
+                    })
+                    .catch(() => {})
+                } else if (item.type === 'commentary') {
+                  save({
+                    ...data,
+                    balls: data.balls.map((b) =>
+                      b.seq === item.seq ? { ...b, commentary: item.commentary } : b,
+                    ),
                   })
-                  .catch(() => {})
-              } else if (item.type === 'commentary') {
-                save({
-                  ...data,
-                  balls: data.balls.map((b) =>
-                    b.seq === item.seq ? { ...b, commentary: item.commentary } : b,
-                  ),
-                })
-              } else if (item.type === 'chat') setMessages((ms) => mergeChat(ms, item.message))
-              else if (item.type === 'reaction')
-                setReactions((old) => mergeReactions(old, [item.reaction]))
-              else {
-                if (item.type === 'leaderboard') wallet((n) => n + 1)
-                refresh((n) => n + 1)
-              }
-            })
-            .catch(() => socket.close())
-        }
+                } else if (item.type === 'chat') setMessages((ms) => mergeChat(ms, item.message))
+                else if (item.type === 'reaction')
+                  setReactions((old) => mergeReactions(old, [item.reaction]))
+                else {
+                  if (item.type === 'leaderboard') wallet((n) => n + 1)
+                  refresh((n) => n + 1)
+                }
+              })
+              .catch(lost)
+          },
+        })
       } catch {
         if (run === epoch) retryLater()
       }

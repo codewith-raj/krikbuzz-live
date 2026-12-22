@@ -3,6 +3,8 @@ import { once } from 'node:events'
 import assert from 'node:assert/strict'
 import { setTimeout as delay } from 'node:timers/promises'
 import { isolated, watch, until } from './fixture.ts'
+import { WebSocket as Socket } from 'ws'
+import { openFeed } from '../shared/feed.ts'
 const cleanup = await isolated()
 const { realtime } = await import('../server/realtime.ts')
 const { emit, transaction, db } = await import('../server/db.ts')
@@ -46,6 +48,56 @@ try {
   assert.deepEqual(p.seqs(), [1])
   console.log('Overdue worker recovery and fan-out deduplication passed')
   console.log('Cloud tail from zero and overlapping publishers passed')
+  const { advance } = await import('../server/game.ts')
+  const received: number[] = []
+  const rotations: string[] = []
+  const opened: Socket[] = []
+  let closes = 0
+  const stream = openFeed(
+    0,
+    {
+      open(seq) {
+        const since = opened.length === 1 ? seq + 1 : seq
+        const socket = new Socket('ws://127.0.0.1:3198/ws?matchId=demo&since=' + since)
+        opened.push(socket)
+        return socket as unknown as WebSocket
+      },
+      message(event) {
+        if (event.type === 'ball') received.push(event.seq)
+      },
+      close() {
+        closes++
+      },
+      renewal(status) {
+        rotations.push(status)
+      },
+    },
+    () => 10,
+  )
+  try {
+    await until(() => received.length === 1)
+    await delay(40)
+    await advance('demo', true, 1)
+    await until(() => rotations.length === 1)
+    assert.equal(rotations[0], 'failed')
+    assert.equal(opened[0].readyState, Socket.OPEN)
+    await delay(1050)
+    for (let i = 1; i <= 3; i++) {
+      await delay(40)
+      await advance('demo', true, 1)
+      await until(() => rotations.length === i + 1)
+      await until(() => opened[i === 1 ? 0 : i].readyState === Socket.CLOSED)
+      assert.equal(opened[i + 1].readyState, Socket.OPEN)
+    }
+    assert.deepEqual(received, [1, 2, 3, 4, 5])
+    assert.deepEqual(rotations, ['failed', 'ready', 'ready', 'ready'])
+    assert.equal(closes, 0)
+    console.log(
+      'Three overlapping WebSocket renewals, one replay and uninterrupted live sequence passed',
+    )
+  } finally {
+    stream.close()
+  }
   const peers = Array.from({ length: 100 }, () => watch(3198))
   try {
     await until(() => peers.every((peer) => peer.ready()))
@@ -54,7 +106,7 @@ try {
     try {
       await emit(held[0], 'demo', { type: 'leaderboard' })
       await until(() => peers.every((peer) => peer.events.some((e) => e.type === 'leaderboard')), 950)
-      for (const peer of peers) assert.deepEqual(peer.seqs(), [1])
+      for (const peer of peers) assert.deepEqual(peer.seqs(), [1, 2, 3, 4, 5])
       console.log('100 concurrent replays and isolated live fan-out passed')
     } finally {
       for (const client of held) client.release()
