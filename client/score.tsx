@@ -105,7 +105,7 @@ export function Hero({
           {s.bpl && s.bpl > leagueGames ? stage(s.bpl) : 'Match ' + (s.bpl ?? s.cycle)} ·{' '}
           {s.first ? '2nd' : '1st'} innings
         </span>
-        <span>Simulated · {s.format ?? '5 ov'}</span>
+        <span>{s.format ?? '5 ov'}</span>
       </div>
       <div className="match-sides">
         {side(s.innings - 1)}

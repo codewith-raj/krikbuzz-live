@@ -1,101 +1,127 @@
 .glyph-voice {
   --glyph-text: #f4f4f4;
-  --glyph-background: #0b0b0b;
   position: relative;
+  cursor: text;
   width: 100%;
-  max-width: 440px;
-  height: 136px;
-  margin: 12px auto 0;
+  height: 132px;
   overflow: hidden;
-  border-radius: 22px;
-  background: color-mix(in oklab, var(--glyph-text) 7%, var(--glyph-background));
+  border-radius: 17px;
+  background: radial-gradient(ellipse at bottom, #154b3f, transparent 72%), #0a211e;
   color: var(--glyph-text);
   color-scheme: dark;
-  box-shadow:
-    inset 0 1px 0 #f4f4f40f,
-    0 0 0 1px #f4f4f40d,
-    0 24px 48px -16px #0007;
+  box-shadow: inset 0 1px 0 #ffffff1c;
 }
-
-.glyph-voice canvas,
-.glyph-copy > span {
+.glyph-voice:focus-within {
+  outline: 2px solid #168565;
+  outline-offset: 3px;
+}
+.glyph-voice canvas {
   position: absolute;
-  inset: 0 auto auto 0;
+  inset: 0;
   pointer-events: none;
 }
-
+.glyph-voice textarea,
 .glyph-copy {
   position: absolute;
-  inset: 15px 92px auto 18px;
-  max-height: 78px;
-  overflow: hidden;
-  font-size: 14px;
-  line-height: 19.5px;
-  user-select: none;
-}
-
-.glyph-copy > span {
-  color: #8a8a8a;
-  white-space: nowrap;
-}
-
-.glyph-copy p {
-  position: relative;
-  color: color-mix(in oklab, var(--glyph-text) 92%, transparent);
+  inset: 14px 16px auto;
+  z-index: 1;
+  box-sizing: border-box;
+  width: calc(100% - 32px);
+  height: 48px;
+  font: 400 16px/23px var(--text);
   margin: 0;
+  border: 0;
+  padding: 0;
+  resize: none;
+  background: none;
+  color: var(--glyph-text);
   overflow-wrap: anywhere;
 }
-
+.glyph-voice textarea:focus {
+  outline: none;
+}
+.glyph-voice textarea::placeholder {
+  color: #c0d6cd;
+  opacity: 1;
+}
+.glyph-voice textarea[data-revealing='true'] {
+  color: transparent;
+  caret-color: transparent;
+  scrollbar-width: none;
+}
+.glyph-copy {
+  pointer-events: none;
+  overflow: hidden;
+  user-select: none;
+}
 .glyph-copy p span {
   display: inline-block;
   max-width: 100%;
 }
-
+.glyph-voice .action,
+.glyph-voice .glyph-mic {
+  position: absolute;
+  z-index: 2;
+  bottom: 12px;
+  min-height: 44px;
+  border-radius: 24px;
+}
+.glyph-voice .action {
+  right: 12px;
+  padding: 0 15px;
+  gap: 6px;
+  background: var(--lime);
+  color: #0a3027;
+}
+.glyph-voice .action:disabled {
+  opacity: 1;
+  background: #38554c;
+  color: #d7e4dd;
+}
+.glyph-voice .action .i {
+  color: inherit;
+}
+.glyph-voice .glyph-mic {
+  left: 12px;
+  width: 44px;
+  padding: 0;
+  background: #ffffff1a;
+  border: 1px solid #ffffff38;
+  color: var(--glyph-text);
+}
+.glyph-voice .glyph-mic:hover {
+  background: #ffffff30;
+}
+.glyph-voice .glyph-mic svg {
+  width: 19px;
+  height: 19px;
+}
+.glyph-voice button:focus-visible {
+  outline: 2px solid var(--glyph-text);
+  outline-offset: 2px;
+}
 .glyph-status {
   position: absolute;
   top: 15px;
-  right: 19px;
+  right: 16px;
   display: flex;
+  gap: 6px;
   align-items: center;
-  gap: 5px;
-  height: 19.5px;
-  color: #8a8a8a;
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
+  color: var(--lime);
   opacity: 0;
-  transition: opacity 300ms;
+  transition: opacity 0.2s;
 }
-
 .glyph-status[data-visible='true'] {
   opacity: 1;
 }
-
-.glyph-status > span,
-.glyph-dots i {
-  width: 5px;
-  height: 5px;
+.glyph-pulse {
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--glyph-text);
+  background: currentColor;
 }
-
-.glyph-voice .glyph-mic {
-  position: absolute;
-  right: 14px;
-  bottom: 21px;
-  width: 41px;
-  min-height: 41px;
-  height: 41px;
-  padding: 0;
-  border-radius: 50%;
-  background: color-mix(in oklab, var(--glyph-text) 14%, var(--glyph-background));
-  color: var(--glyph-text);
-}
-
-.glyph-voice .glyph-mic:focus-visible {
-  outline: 2px solid #f4f4f466;
-  outline-offset: 3px;
-}
-
 .glyph-icon {
   position: absolute;
   inset: 0;
@@ -122,16 +148,6 @@
   height: 11px;
   border-radius: 2.5px;
   background: var(--glyph-text);
-}
-
-.glyph-dots {
-  display: flex;
-  gap: 3px;
-}
-
-.glyph-dots i {
-  width: 3.5px;
-  height: 3.5px;
 }
 
 .glyph-pulse {

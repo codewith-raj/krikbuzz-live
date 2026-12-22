@@ -141,7 +141,7 @@ test('Two tabs, real socket cut, recap, historical score isolation, evidence and
   await page.getByText(/Show \d+ ball/).click()
   await expect(page.locator('dialog .board')).toBeVisible()
   await page.keyboard.press('Escape')
-  await page.locator('.composer input').fill('Weather?')
+  await page.getByLabel('Question', { exact: true }).fill('Weather?')
   await page.locator('.ask .action').click()
   await expect(page.locator('.answer')).toContainText('weather')
   await second.close()
@@ -248,6 +248,8 @@ test('Voice transcript stays editable and permission denial supports text', asyn
   await page.goto('/')
   await page.getByRole('button', { name: 'Voice Ask' }).click()
   const glyph = page.locator('.glyph-voice')
+  await expect(glyph.getByLabel('Question', { exact: true })).toHaveCount(1)
+  await expect(glyph.getByRole('button', { name: 'Ask', exact: true })).toBeVisible()
   await expect(glyph.locator('.glyph-status')).toHaveAttribute('data-visible', 'true')
   await expect
     .poll(() =>
@@ -475,6 +477,8 @@ test('BPL Ask insights, history, pinned evidence and account isolation', async (
   await expect(page.locator('#ask')).toBeInViewport()
   await page.locator('.ask-nav').click()
   const ask = page.locator('#ask')
+  await expect(page.locator('footer img[src^="/bpl/"]')).toHaveCount(0)
+  await expect(page.locator('body')).not.toContainText(/simulated/i)
   await expect(ask.locator('.crest')).toHaveCount(2)
   await expect(ask.locator('.ai-prompts button')).toHaveCount(4)
   const score = ask.locator('.ai-total strong')

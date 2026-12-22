@@ -1,9 +1,8 @@
 import * as React from 'react'
-import { clubs } from '../shared/bpl.ts'
 import './footer.css'
 
 type Column = { title: string; links: { label: string; action: () => void }[] }
-type Props = { columns: Column[]; squad: (id: number) => void; colophon: string }
+type Props = { columns: Column[] }
 const MONO_STACK = 'ui-monospace, Menlo, Consolas, monospace'
 const colors = { background: '#063c33', ink: '#f6f4df' }
 const wordmark = 'KRIKBUZZ'
@@ -246,7 +245,7 @@ export function whfHex(hex: string) {
 }
 // #endregion
 
-export function Footer({ columns, squad, colophon }: Props) {
+export function Footer({ columns }: Props) {
   const legal = '© ' + new Date().getFullYear() + ' Krikbuzz Live'
   const rootRef = React.useRef(null as HTMLElement | null)
   const pictureRef = React.useRef(null as HTMLDivElement | null)
@@ -256,7 +255,6 @@ export function Footer({ columns, squad, colophon }: Props) {
   const marksRef = React.useRef(null as SVGSVGElement | null)
   const swashRef = React.useRef(null as SVGSVGElement | null)
   const footRef = React.useRef(null as HTMLDivElement | null)
-  const hasCutout = true
   const opts = React.useRef({
     colors,
     wordmark,
@@ -266,7 +264,6 @@ export function Footer({ columns, squad, colophon }: Props) {
     grain,
     interactive,
     fontFamily,
-    hasCutout,
   })
   opts.current = {
     colors,
@@ -277,7 +274,6 @@ export function Footer({ columns, squad, colophon }: Props) {
     grain,
     interactive,
     fontFamily,
-    hasCutout,
   }
   const key = [
     wordmark,
@@ -288,7 +284,6 @@ export function Footer({ columns, squad, colophon }: Props) {
     colors.background,
     colors.ink,
     fontFamily,
-    hasCutout,
   ].join('|')
 
   React.useEffect(() => {
@@ -405,7 +400,7 @@ export function Footer({ columns, squad, colophon }: Props) {
       const bh = WHF_ROWS * cell
       box = {
         x: Math.round((w - bw) / 2),
-        y: Math.round(zoneTop + (zoneH - bh) * (o.hasCutout ? 0.5 : 0.3)),
+        y: Math.round(zoneTop + (zoneH - bh) * 0.5),
         w: bw,
         h: bh,
       }
@@ -793,13 +788,6 @@ export function Footer({ columns, squad, colophon }: Props) {
         <div className="whf-tint" />
         <canvas className="whf-dither" ref={ditherRef} />
       </div>
-      <div className="footer-clubs whf-wipe">
-        {clubs.map((club, id) => (
-          <button key={club.code} aria-label={'View ' + club.name + ' squad'} onClick={() => squad(id)}>
-            <img alt="" loading="lazy" src={'/bpl/' + club.code + '.webp'} />
-          </button>
-        ))}
-      </div>
       <canvas className="whf-grain" ref={grainRef} aria-hidden="true" />
       <svg
         className="whf-marks"
@@ -925,7 +913,6 @@ export function Footer({ columns, squad, colophon }: Props) {
             </>
             <span>{legal}</span>
           </div>
-          <p>{colophon}</p>
         </div>
       </div>
     </footer>

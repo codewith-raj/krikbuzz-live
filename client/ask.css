@@ -187,13 +187,6 @@
 .ask .composer {
   margin: 14px 0 0;
 }
-.ask .action {
-  border-radius: 11px;
-  min-height: 46px;
-}
-.ask .composer input {
-  border-radius: 11px;
-}
 .ai-voice {
   font-size: 12px;
   color: var(--muted);
@@ -332,12 +325,6 @@
   }
   .ai-prompts .i {
     width: 13px;
-  }
-  .ask .action {
-    padding: 0 12px;
-  }
-  .ask .composer input {
-    padding-inline: 9px;
   }
 }
 @container (max-width:330px) {

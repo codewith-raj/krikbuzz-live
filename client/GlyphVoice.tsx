@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { Icon } from './score.tsx'
 import './glyph-voice.css'
 
 type Phase = 'idle' | 'listening' | 'thinking' | 'done'
@@ -51,11 +52,26 @@ interface Particle {
 type Props = {
   listening: boolean
   transcript: string
-  disabled: boolean
-  onPress: () => void
+  value: string
+  onChange: (value: string) => void
+  onSubmit: () => void
+  busy: boolean
+  online: boolean
+  dismiss: () => void
+  onPress?: () => void
 }
 
-export function GlyphVoice({ listening, transcript, disabled, onPress }: Props) {
+export function GlyphVoice({
+  listening,
+  transcript,
+  value,
+  onChange,
+  onSubmit,
+  busy,
+  online,
+  dismiss,
+  onPress,
+}: Props) {
   const words = useMemo(
     () =>
       transcript
@@ -65,14 +81,13 @@ export function GlyphVoice({ listening, transcript, disabled, onPress }: Props) 
     [transcript],
   )
   const wordsRef = useRef(words)
-  const cardRef = useRef<HTMLDivElement>(null)
+  const cardRef = useRef<HTMLFormElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const wordRefs = useRef<(HTMLSpanElement | null)[]>([])
-  const idlePhRef = useRef<HTMLSpanElement>(null)
-  const listenPhRef = useRef<HTMLSpanElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const [phase, setPhase] = useState<Phase>('idle')
   const [seconds, setSeconds] = useState(0)
+  const typing = useRef(-Infinity)
   const wake = useRef<() => void>(() => {})
   const eng = useRef({
     clock: 0,
@@ -104,8 +119,9 @@ export function GlyphVoice({ listening, transcript, disabled, onPress }: Props) 
     if (!e.tl || e.tl.spawns.length) e.t0 = e.clock
     const tap = e.tl && !e.tl.spawns.length ? e.tl.tap : 0.12
     const t = e.clock - e.t0
-    const firstWord = Math.max(tap + T.firstWord, t + 0.05)
-    const spawns = words.map((_, i) => firstWord + i * T.perWord)
+    const firstWord = Math.min(t + 0.35, Math.max(tap + T.firstWord, t + 0.05))
+    const spacing = Math.min(T.perWord, 2 / words.length)
+    const spawns = words.map((_, i) => firstWord + i * spacing)
     const think = (spawns.at(-1) ?? firstWord) + T.thinkAfter
     e.tl = { tap, spawns, fall: think - 0.9, think, done: think + T.think }
     e.spawned = 0
@@ -122,7 +138,10 @@ export function GlyphVoice({ listening, transcript, disabled, onPress }: Props) 
     const e = eng.current
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
     e.reduced = mq.matches
-    const onMq = () => (e.reduced = mq.matches)
+    const onMq = () => {
+      e.reduced = mq.matches
+      schedule()
+    }
     mq.addEventListener?.('change', onMq)
 
     let w = 0
@@ -137,15 +156,17 @@ export function GlyphVoice({ listening, transcript, disabled, onPress }: Props) 
       canvas.height = Math.round(h * dpr)
       canvas.style.width = w + 'px'
       canvas.style.height = h + 'px'
+      schedule()
     }
-    resize()
     const ro = new ResizeObserver(resize)
     ro.observe(card)
 
     let visible = true
     let raf = 0
+    let timer = 0
     let last = performance.now()
     function schedule() {
+      clearTimeout(timer)
       if (raf || !visible || document.hidden) return
       last = performance.now()
       raf = requestAnimationFrame(tick)
@@ -156,25 +177,28 @@ export function GlyphVoice({ listening, transcript, disabled, onPress }: Props) 
     })
     io.observe(card)
 
+    // Fit the glyphs in the space between the two controls.
     const moundCentre = (t: number) =>
-      w * (0.52 + 0.035 * Math.sin(t * 0.9) + 0.02 * Math.sin(t * 2.3 + 1))
+      w / 2 - 10 + (e.reduced ? 0 : w * (0.02 * Math.sin(t * 0.9) + 0.012 * Math.sin(t * 2.3 + 1)))
+    const spread = () => Math.max(80, w - 136) / 0.76
 
     // Height of the mound in px at x, before the envelope.
     const shape = (x: number, t: number, still: boolean) => {
       // A sand-pile: straight-ish flanks (the reference reads as a triangle)
       // softened by a gaussian, plus a smaller hump that wanders over it.
-      const c = still ? w * 0.52 : moundCentre(t)
-      const dx = Math.abs(x - c) / (w * 0.33)
+      const c = moundCentre(t)
+      const width = spread()
+      const dx = Math.abs(x - c) / (width * 0.33)
       const tri = dx < 1 ? (1 - dx) ** 1.15 : 0
-      const gau = Math.exp(-(((x - c) / (w * 0.15)) ** 2))
-      const so = still ? w * 0.08 : w * 0.1 * Math.sin(t * 1.3 + 1)
-      const sec = 0.3 * Math.exp(-(((x - c - so) / (w * 0.06)) ** 2))
+      const gau = Math.exp(-(((x - c) / (width * 0.15)) ** 2))
+      const so = still ? width * 0.08 : width * 0.1 * Math.sin(t * 1.3 + 1)
+      const sec = 0.3 * Math.exp(-(((x - c - so) / (width * 0.06)) ** 2))
       // Speech-like loudness: a syllable beat riding a slower phrase swell,
       // with a third bump that pops up on either flank now and then.
-      const so2 = still ? -w * 0.12 : -w * 0.14 * Math.sin(t * 0.7 + 2)
+      const so2 = still ? -width * 0.12 : -width * 0.14 * Math.sin(t * 0.7 + 2)
       const third = still
         ? 0
-        : 0.22 * Math.max(0, Math.sin(t * 1.9)) * Math.exp(-(((x - c - so2) / (w * 0.05)) ** 2))
+        : 0.22 * Math.max(0, Math.sin(t * 1.9)) * Math.exp(-(((x - c - so2) / (width * 0.05)) ** 2))
       const loud = still
         ? 1
         : 0.7 +
@@ -193,7 +217,10 @@ export function GlyphVoice({ listening, transcript, disabled, onPress }: Props) 
       const ws = wordsRef.current
       const tl = e.tl
       const t = e.clock - e.t0
-      if (tl && t < tl.done + 0.6) raf = requestAnimationFrame(tick)
+      const active = tl && t < tl.done + 0.6
+      const pulse = clamp01(1 - (now - typing.current) / 650)
+      if (active || (pulse && !e.reduced)) raf = requestAnimationFrame(tick)
+      else if (!e.reduced) timer = window.setTimeout(schedule, 85)
 
       const ph: Phase = tl ? phaseAt(tl, t) : 'idle'
       if (ph !== e.phase) {
@@ -208,17 +235,7 @@ export function GlyphVoice({ listening, transcript, disabled, onPress }: Props) 
 
       const reduced = e.reduced
 
-      // ---- DOM: placeholders, words, button press ----------------------
-      const idleOp = !tl ? 1 : t < tl.tap ? 1 - smooth((t - tl.tap + 0.12) / 0.12) : 0
-      const firstSpawn = tl ? (tl.spawns[0] ?? tl.think) : 0
-      const listenOp =
-        tl && t >= tl.tap && t < tl.think + 0.3
-          ? smooth((t - tl.tap - 0.12) / 0.15) * (1 - smooth((t - firstSpawn - 0.05) / 0.3))
-          : 0
-      if (idlePhRef.current) idlePhRef.current.style.opacity = String(idleOp)
-      if (listenPhRef.current) listenPhRef.current.style.opacity = String(listenOp)
-
-      for (let i = 0; i < ws.length; i++) {
+      for (let i = 0; active && i < ws.length; i++) {
         const el = wordRefs.current[i]
         if (!el) continue
         let op = 0
@@ -235,28 +252,29 @@ export function GlyphVoice({ listening, transcript, disabled, onPress }: Props) 
         el.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : 'none'
       }
 
-      if (buttonRef.current && tl && !reduced) {
-        const k = Math.exp(-(((t - tl.tap) / 0.07) ** 2))
+      if (buttonRef.current && !reduced) {
+        const tap = tl?.tap ?? -1
+        const k = Math.exp(-(((t - tap) / 0.07) ** 2))
         buttonRef.current.style.transform = k > 0.01 ? `scale(${(1 - 0.08 * k).toFixed(3)})` : ''
       }
 
       // ---- Canvas -----------------------------------------------------
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, w, h)
-      if (!tl || w === 0) return
+      if (w < 10) return
 
-      let env = 0
-      // Rise over 1 s after the tap, sink to a low shimmer (24%) from `fall`,
-      // then fade out when the mic comes back.
-      if (t >= tl.tap && t < tl.done)
-        env = smooth((t - tl.tap - 0.05) / 1.0) * (1 - 0.76 * smooth((t - tl.fall) / 1.1))
-      else if (t >= tl.done) env = 0.24 * (1 - smooth((t - tl.done) / 0.6))
-
-      const col = '244,244,244'
+      // Keep the mound visible between questions, rising with typing and speech.
+      const resting = 0.6 + (reduced ? 0 : pulse * 0.28)
+      let env = resting
+      if (tl && t >= tl.tap && t < tl.done) {
+        env = resting + (1 - resting) * smooth((t - tl.tap) / 0.65) * (1 - smooth((t - tl.fall) / 1.1))
+      }
+      const col = active ? '244,255,241' : '171,241,195'
       const still = reduced
-      const base = h - 6
+      const base = h - 11
 
       if (env > 0.005) {
+        const width = spread()
         const cw = 5.0
         const rh = 7.6
         const cols = Math.floor((w - 8) / cw)
@@ -266,11 +284,11 @@ export function GlyphVoice({ listening, transcript, disabled, onPress }: Props) 
         ctx.font = `500 7.8px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
-        const c = still ? w * 0.52 : moundCentre(t)
+        const c = moundCentre(t)
         for (let ci = 0; ci < cols; ci++) {
           const x = x0 + (ci + 0.5) * cw
           const hp = env * 62 * shape(x, t, still)
-          const floor = env * Math.exp(-(((x - c) / (w * 0.33)) ** 8))
+          const floor = env * Math.exp(-(((x - c) / (width * 0.33)) ** 8))
           for (let r = 0; r < rows; r++) {
             const yc = r * rh + rh / 2
             const d = hp - yc
@@ -281,7 +299,7 @@ export function GlyphVoice({ listening, transcript, disabled, onPress }: Props) 
             let alpha: number
             if (lv < 0) {
               // A few loose characters float just above the surface.
-              if (d < -14 || still || Math.abs(x - c) > w * 0.34) continue
+              if (d < -14 || still || Math.abs(x - c) > width * 0.34) continue
               const idx = ci * rows + r
               const seed = Math.sin(idx * 12.9898 + Math.floor(t * 9) * 78.233) * 43758.5453
               if (seed - Math.floor(seed) > 0.1 * env) continue
@@ -304,7 +322,7 @@ export function GlyphVoice({ listening, transcript, disabled, onPress }: Props) 
       }
 
       // ---- Particles: peel off the mound and stream to the word ---------
-      if (!reduced) {
+      if (tl && active && !reduced) {
         while (e.spawned < ws.length && t >= tl.spawns[e.spawned]) {
           const i = e.spawned++
           const el = wordRefs.current[i]
@@ -378,7 +396,7 @@ export function GlyphVoice({ listening, transcript, disabled, onPress }: Props) 
       }
 
       // ---- Glow: one blurred copy of the frame on top --------------------
-      if ('filter' in ctx) {
+      if (active && 'filter' in ctx) {
         ctx.save()
         ctx.setTransform(1, 0, 0, 1, 0, 0)
         ctx.globalCompositeOperation = 'lighter'
@@ -389,12 +407,13 @@ export function GlyphVoice({ listening, transcript, disabled, onPress }: Props) 
       }
     }
     wake.current = schedule
+    resize()
     document.addEventListener('visibilitychange', schedule)
-    schedule()
 
     return () => {
       wake.current = () => {}
       document.removeEventListener('visibilitychange', schedule)
+      clearTimeout(timer)
       cancelAnimationFrame(raf)
       ro.disconnect()
       io.disconnect()
@@ -402,18 +421,45 @@ export function GlyphVoice({ listening, transcript, disabled, onPress }: Props) 
     }
   }, [])
 
-  const live = phase === 'listening' || phase === 'thinking'
-  const status =
-    phase === 'thinking' || phase === 'done'
-      ? 'thinking'
-      : '0:' + String(Math.min(59, seconds)).padStart(2, '0')
+  const revealing = !!transcript && phase !== 'done'
+  const disabled = !online || busy || listening
   return (
-    <div ref={cardRef} className="glyph-voice">
-      <div className="glyph-copy" aria-hidden="true">
-        <span ref={idlePhRef}>Tap the mic and speak</span>
-        <span ref={listenPhRef} style={{ opacity: 0 }}>
-          Listening…
-        </span>
+    <form
+      ref={cardRef}
+      className="glyph-voice composer"
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !listening)
+          event.currentTarget.querySelector('textarea')?.focus()
+      }}
+      onSubmit={(event) => {
+        event.preventDefault()
+        onSubmit()
+      }}
+    >
+      <textarea
+        aria-label="Question"
+        placeholder={listening ? 'Listening…' : 'Ask about this match'}
+        maxLength={300}
+        rows={2}
+        value={listening && !transcript ? '' : value}
+        readOnly={busy || listening}
+        data-revealing={revealing}
+        onPointerDown={dismiss}
+        onFocus={dismiss}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+            event.preventDefault()
+            if (!disabled) onSubmit()
+          }
+        }}
+        onChange={(event) => {
+          dismiss()
+          typing.current = performance.now()
+          wake.current()
+          onChange(event.target.value)
+        }}
+      />
+      <div className="glyph-copy" aria-hidden="true" hidden={!revealing}>
         <p>
           {words.map((word, i) => (
             <Fragment key={i + ':' + word}>
@@ -431,48 +477,46 @@ export function GlyphVoice({ listening, transcript, disabled, onPress }: Props) 
         </p>
       </div>
       <canvas ref={canvasRef} aria-hidden="true" />
-      <div className="glyph-status" data-visible={live} aria-hidden="true">
-        <span className={phase === 'thinking' ? 'glyph-pulse' : undefined} />
-        {status}
+      <div className="glyph-status" data-visible={listening} aria-hidden="true">
+        <span className="glyph-pulse" />
+        0:{String(Math.min(59, seconds)).padStart(2, '0')}
       </div>
       <span className="sr" role="status">
         {listening ? 'Listening' : transcript ? 'Transcript ready to edit' : ''}
       </span>
-      <button
-        ref={buttonRef}
-        type="button"
-        className="glyph-mic"
-        onClick={onPress}
-        aria-label={listening ? 'Cancel dictation' : 'Voice Ask'}
-        disabled={disabled || (live && !listening)}
-      >
-        <span className="glyph-icon" data-visible={!live}>
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden
-          >
-            <rect x="9" y="2.5" width="6" height="12" rx="3" />
-            <path d="M5 11a7 7 0 0 0 14 0M12 18v3.5" />
-          </svg>
-        </span>
-        <span className="glyph-icon" data-visible={phase === 'listening'} aria-hidden="true">
-          <span className="glyph-stop" />
-        </span>
-        <span className="glyph-icon" data-visible={phase === 'thinking'} aria-hidden="true">
-          <span className="glyph-dots">
-            <i />
-            <i />
-            <i />
+      {onPress && (
+        <button
+          ref={buttonRef}
+          type="button"
+          className="glyph-mic"
+          onClick={onPress}
+          aria-label={listening ? 'Cancel dictation' : 'Voice Ask'}
+          disabled={!listening && (busy || !online)}
+        >
+          <span className="glyph-icon" data-visible={!listening}>
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
+              <rect x="9" y="2.5" width="6" height="12" rx="3" />
+              <path d="M5 11a7 7 0 0 0 14 0M12 18v3.5" />
+            </svg>
           </span>
-        </span>
+          <span className="glyph-icon" data-visible={listening} aria-hidden="true">
+            <span className="glyph-stop" />
+          </span>
+        </button>
+      )}
+      <button type="submit" className="action" disabled={disabled || !value.trim()}>
+        Ask <Icon name="next" />
       </button>
-    </div>
+    </form>
   )
 }

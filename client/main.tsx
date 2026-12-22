@@ -21,7 +21,6 @@ import {
   type Session,
 } from './live.ts'
 import {
-  overLimit,
   overs,
   score,
   teamsFor,
@@ -488,8 +487,6 @@ function App() {
         </div>
       </main>
       <Footer
-        squad={squad}
-        colophon={`Simulated BPL match ${s.bpl ?? s.cycle} · ${overLimit(s)} overs per side`}
         columns={[
           {
             title: 'Match',

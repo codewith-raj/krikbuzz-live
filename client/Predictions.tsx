@@ -76,7 +76,7 @@ function History({
         <div className="pick-intro">
           <Icon name="predict" />
           <strong>Track your picks</strong>
-          <p>Sign in to save your predictions and earn points in this simulated BPL season.</p>
+          <p>Sign in to save your predictions and earn points this BPL season.</p>
           <button onClick={login}>
             Sign in to predict <Icon name="next" />
           </button>

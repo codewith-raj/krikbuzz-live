@@ -164,7 +164,7 @@ function useVoice(write: (text: string) => void, warn: (message: string) => void
       warn('Voice input unavailable. Please type.')
     }
   }
-  return { listening, transcript, record, stop }
+  return { listening, transcript, record, stop, dismiss: () => setTranscript('') }
 }
 
 type Props = { s: Snapshot; online: boolean; session?: Session; show: (v: Evidence) => void }
@@ -177,11 +177,7 @@ export function Ask({ s, online, session, show }: Props) {
   const [past, browse] = useState(false)
   const [confirm, confirmClear] = useState(false)
   const latest = useRef<Evidence | undefined>(undefined)
-  const input = useRef<HTMLInputElement>(null)
-  const { listening, transcript, record, stop } = useVoice((q) => {
-    write(q)
-    input.current?.focus({ preventScroll: true })
-  }, warn)
+  const { listening, transcript, record, stop, dismiss } = useVoice(write, warn)
   const disabled = !!busy || !online || listening
   const prompts = s.result
     ? ['Match top scorer?', 'Who won the match?', 'How many boundaries?', 'Last over runs?']
@@ -200,6 +196,7 @@ export function Ask({ s, online, session, show }: Props) {
   async function ask(question: string) {
     const q = question.trim()
     if (disabled || !q) return
+    dismiss()
     wait('ask')
     warn('')
     try {
@@ -231,6 +228,7 @@ export function Ask({ s, online, session, show }: Props) {
     }
   }
   async function toggleHistory() {
+    dismiss()
     warn('')
     confirmClear(false)
     if (past) {
@@ -414,34 +412,17 @@ export function Ask({ s, online, session, show }: Props) {
                 </button>
               ))}
             </div>
-            <form
-              className="row composer"
-              onSubmit={(e) => {
-                e.preventDefault()
-                void ask(text)
-              }}
-            >
-              <input
-                ref={input}
-                aria-label="Question"
-                placeholder="Ask about this match"
-                maxLength={300}
-                value={text}
-                readOnly={!!busy || listening}
-                onChange={(e) => write(e.target.value)}
-              />
-              <button className="action" disabled={disabled || !text.trim()}>
-                Ask <Icon name="next" />
-              </button>
-            </form>
-            {Recognition && (
-              <GlyphVoice
-                listening={listening}
-                transcript={transcript}
-                disabled={!listening && (!online || !!busy)}
-                onPress={listening ? stop : record}
-              />
-            )}
+            <GlyphVoice
+              value={text}
+              onChange={write}
+              onSubmit={() => void ask(text)}
+              listening={listening}
+              transcript={transcript}
+              dismiss={dismiss}
+              busy={!!busy}
+              online={online}
+              onPress={Recognition ? (listening ? stop : record) : undefined}
+            />
             <div className="between ai-voice">
               <span>{Recognition ? '' : 'Voice unavailable in this browser'}</span>
               <span>
