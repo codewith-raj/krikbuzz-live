@@ -4,6 +4,7 @@ import { db, loop } from './db.ts'
 import { pulse } from './scheduler.ts'
 import { infer, serveInference } from './inference.ts'
 import { worker } from './jobs.ts'
+import { withProviders } from './providers.ts'
 import { setTimeout as wait } from 'node:timers/promises'
 let stopping = false
 function launch() {
@@ -42,6 +43,7 @@ function launch() {
 let llama = launch()
 const stopDemo = runDemo()
 const stops = [
+  worker(withProviders(infer)),
   loop(async () => {
     await pulse()
     await wait(500)
@@ -72,7 +74,7 @@ while (!stopping) {
   if (stopping) break
   if (ready) {
     console.log('Inference online')
-    stops.push(serveInference('ask'), serveInference('moderation'), worker(infer))
+    stops.push(serveInference('ask'), serveInference('moderation'))
     break
   }
   await wait(500)

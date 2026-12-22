@@ -29,11 +29,17 @@ All 100 clients followed the same match through 14 fixtures and 25 innings chang
 <details>
 <summary><strong>How the live match works</strong></summary>
 
-The demo targets a delivery every 2.25 seconds plus scheduling overhead. It runs independently of the tournament clock and connected viewers. Neon PostgreSQL stores every delivery. Raw WebSockets carry live events and replay. A server-side Qwen model handles language tasks while the application computes statistics from stored deliveries.
+The demo targets a delivery every 2.25 seconds plus scheduling overhead. It runs independently of the tournament clock and connected viewers. Neon PostgreSQL stores every delivery. Raw WebSockets carry live events and replay. Gemini handles AI requests first, with Groq as backup and local Qwen for outages. Scores and statistics come from stored deliveries.
 
 [Architecture](docs/architecture.md) · [Reproduce the test](docs/measurement.md) · [Deployment runbook](docs/deployment.md)
 
 </details>
+
+## Ask the Match
+
+[Ask a question](https://krikbuzz-live-eight.vercel.app/#ask) or select **More stats** to check the leading wicket taker, dot balls, sixes or extras. Open **Show balls** to inspect the underlying deliveries. The last-over answer includes a ball-by-ball breakdown. Batter answers include strike rate, fours and sixes.
+
+Gemini and Groq select approved commentary templates, summary leads, question intents and moderation verdicts. The server fills in fresh match details for each ball. Providers can receive the submitted question or chat text. Avoid sending personal details. [Provider routing and limits](docs/deployment.md#ai-providers)
 
 ## Live tournaments
 

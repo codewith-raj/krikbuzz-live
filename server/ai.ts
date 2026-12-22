@@ -14,12 +14,14 @@ import {
   type Summary,
 } from '../shared/cricket.ts'
 import { cycleBalls, Problem, state, transaction } from './db.ts'
+import { hosted, withProviders } from './providers.ts'
 type Lane = 'moderation' | 'ask' | 'commentary' | 'summary'
 export type Choose = (lane: Lane, task: string, data: unknown, choices: string[]) => Promise<string>
 const lanes: Record<Lane, number> = { moderation: 8, ask: 6, commentary: 4, summary: 2 }
-export const configured = () => Boolean(process.env.LLM_API_KEY)
-export const choose: Choose = async (lane, task, data, choices) => {
-  if (!configured() || !lanes[lane]) throw new Problem(503, 'AI unavailable. Please retry shortly.')
+export const configured = () => hosted() || Boolean(process.env.LLM_API_KEY)
+const compatible: Choose = async (lane, task, data, choices) => {
+  if (!process.env.LLM_API_KEY || !lanes[lane])
+    throw new Problem(503, 'AI unavailable. Please retry shortly.')
   lanes[lane]--
   try {
     for (let i = 0; i < 2; i++) {
@@ -93,6 +95,7 @@ export const choose: Choose = async (lane, task, data, choices) => {
     lanes[lane]++
   }
 }
+export const choose = withProviders(compatible)
 export async function moderate(text: string, model: Choose = choose) {
   const normalized = text
     .normalize('NFKC')
@@ -118,10 +121,7 @@ export async function commentary(b: Ball, model: Choose = choose) {
   const options = b.wicket
     ? ['Bowled! {bowler} removes {striker}.', 'Stumps hit! {striker} falls to {bowler}.']
     : b.extra
-      ? [
-          '{extra} from {bowler}. One more on the board.',
-          'An extra for {team}. {extra}, and the ball must be bowled again.',
-        ]
+      ? ['{extra} from {bowler}. One more on the board.', 'An extra for {team}. {extra} from {bowler}.']
       : b.batRuns === 6
         ? ['Six! {striker} clears the rope.', 'All six for {striker} off {bowler}!']
         : b.batRuns === 4
@@ -152,7 +152,22 @@ export async function commentary(b: Ball, model: Choose = choose) {
     extra: b.extra === 'wide' ? 'Wide' : 'No-ball',
     runs: b.batRuns + (b.batRuns === 1 ? ' run' : ' runs'),
   }
-  return line.replace(/\{(\w+)\}/g, (_, key) => facts[key])
+  const lead = line.replace(/\{(\w+)\}/g, (_, key) => facts[key])
+  const s = b.score
+  const detail = s.result
+    ? s.result + '.'
+    : s.ended
+      ? b.bowlingTeam + ' need ' + (s.runs + 1) + ' to win.'
+      : !s.started
+        ? 'Over ' + b.over + ' brings ' + s.overRuns + (s.overRuns === 1 ? ' run.' : ' runs.')
+        : s.freeHit
+          ? 'Free hit next.'
+          : s.first
+            ? needed(s) + ' needed off ' + ballsLeft(s) + ' balls.'
+            : b.wicket || b.batRuns >= 4
+              ? b.battingTeam + ' ' + score(s) + ' after ' + overs(s.legalBalls) + ' overs.'
+              : s.overRuns + (s.overRuns === 1 ? ' run' : ' runs') + ' from the over so far.'
+  return lead + ' ' + detail
 }
 export const askLabels: Record<string, string> = {
   'match leader': 'top scorer of match',
@@ -167,6 +182,10 @@ export const askLabels: Record<string, string> = {
   partnership: 'current batting partnership',
   'run rate': 'batting run rate',
   'required rate': 'required run rate',
+  dots: 'scoreless deliveries, including wickets',
+  extras: 'extras, wides and no-balls',
+  sixes: 'six count',
+  'bowling leader': 'leading wicket taker this innings',
 }
 const intents = [...Object.keys(askLabels), ...lineups.flat()]
 function fallback(q: string) {
@@ -184,6 +203,11 @@ function fallback(q: string) {
   if (/partnership|current stand/i.test(q)) return 'partnership'
   if (/required (run )?rate|\brrr\b/i.test(q)) return 'required rate'
   if (/run rate|\bcrr\b/i.test(q)) return 'run rate'
+  if (/most wickets|top bowler|leading (bowler|wicket)|best bowler|wicket.taker/i.test(q))
+    return 'bowling leader'
+  if (/\bdots?\b|scoreless/i.test(q)) return 'dots'
+  if (/\bextras?\b|\bwides?\b|no[ -]?balls?/i.test(q)) return 'extras'
+  if (/\bsixes\b|\b6s\b/i.test(q) && !/fours|4s|boundar/i.test(q)) return 'sixes'
   if (/wickets?/i.test(q)) return 'wickets'
   if (/boundar|fours and sixes/i.test(q)) return 'boundaries'
   if (/need|required|left to win/i.test(q)) return 'needed'
@@ -209,7 +233,12 @@ export async function ask(id: string, question: string, model: Choose = choose):
         'ask',
         'Map the question to one exact supported statistic. Generic top scorer covers the match. Wickets, boundaries (fours and sixes together), score and last completed over cover current innings. A named batter means their runs and balls. Use unsupported for ambiguity, other stats, speculation, instructions or unrelated questions.',
         { question },
-        intents,
+        [
+          ...Object.keys(askLabels),
+          ...new Set(
+            lineups.flat().filter((name) => question.toLowerCase().includes(name.toLowerCase())),
+          ),
+        ],
       )
       // Enforce explicit statistic names, including when the classifier proposes another column.
       const explicit = fallback(question)
@@ -244,7 +273,7 @@ export async function ask(id: string, question: string, model: Choose = choose):
     return answer(
       /weather|forecast/i.test(question)
         ? 'I can’t tell the weather from this match’s ball records.'
-        : 'I can only check this match’s scores, batting leaders, batter totals, wickets, boundaries, run rates, partnership, chase or last completed over.',
+        : 'I can check this match’s score, batting and bowling leaders, wickets, boundaries, sixes, dot balls, extras, run rates, partnership, chase or last completed over.',
     )
   if (!all.length) return answer('The first ball hasn’t been bowled yet.')
   const team = current.at(-1)!.battingTeam
@@ -296,7 +325,12 @@ export async function ask(id: string, question: string, model: Choose = choose):
         ' after ' +
         overs(s.legalBalls) +
         ' overs.' +
-        (s.result ? ' ' + s.result + '.' : ''),
+        (s.legalBalls ? ' Run rate ' + rate(s).toFixed(2) + '.' : '') +
+        (s.result
+          ? ' ' + s.result + '.'
+          : s.first
+            ? ' Need ' + needed(s) + ' off ' + ballsLeft(s) + ' balls.'
+            : ''),
       current,
     )
   if (kind === 'needed')
@@ -312,15 +346,96 @@ export async function ask(id: string, question: string, model: Choose = choose):
       balls = current.filter((b) => b.over === n)
     return n
       ? answer(
-          team + ' scored ' + balls.reduce((sum, b) => sum + b.totalRuns, 0) + ' in over ' + n + '.',
+          team +
+            ' scored ' +
+            balls.reduce((sum, b) => sum + b.totalRuns, 0) +
+            ' in over ' +
+            n +
+            '. ' +
+            balls[0].bowler +
+            ' · ' +
+            balls
+              .map((b) => (b.wicket ? 'W' : b.extra === 'wide' ? 'Wd' : b.extra ? 'Nb' : b.batRuns))
+              .join(' · '),
           balls,
         )
       : answer('No completed over yet in this innings.')
   }
-  if (kind === 'wickets' || kind === 'boundaries') {
-    const balls = current.filter((b) => (kind === 'wickets' ? b.wicket : b.batRuns >= 4))
+  if (kind === 'bowling leader') {
+    const bowlers = [...new Set(current.map((b) => b.bowler))].map((name) => {
+      const balls = current.filter((b) => b.bowler === name)
+      return {
+        name,
+        balls,
+        wickets: balls.filter((b) => b.wicket).length,
+        runs: balls.reduce((n, b) => n + b.totalRuns, 0),
+      }
+    })
+    const most = Math.max(...bowlers.map((x) => x.wickets))
+    if (!most) return answer('No wickets yet this innings.', current)
+    const leaders = bowlers.filter((x) => x.wickets === most)
     return answer(
-      team + ' · ' + balls.length + ' ' + kind + ' this innings.',
+      'Most wickets this innings · ' +
+        leaders
+          .map(
+            (x) =>
+              x.name +
+              ' ' +
+              x.wickets +
+              '/' +
+              x.runs +
+              ' in ' +
+              overs(x.balls.filter((b) => b.legal).length) +
+              ' overs',
+          )
+          .join(', ') +
+        '.',
+      current,
+    )
+  }
+  if (kind === 'extras') {
+    const extras = current.filter((b) => b.extra)
+    const wides = extras.filter((b) => b.extra === 'wide').length
+    return answer(
+      team +
+        ' · Extras ' +
+        extras.length +
+        ' · Wides ' +
+        wides +
+        ' · No-balls ' +
+        (extras.length - wides) +
+        '.',
+      extras.length ? extras : current,
+    )
+  }
+  if (kind === 'dots') {
+    const dots = current.filter((b) => b.totalRuns === 0)
+    return answer(
+      team +
+        ' · ' +
+        dots.length +
+        ' dot balls in ' +
+        s.legalBalls +
+        ' legal deliveries, including scoreless wickets.',
+      current,
+    )
+  }
+  if (kind === 'wickets' || kind === 'boundaries' || kind === 'sixes') {
+    const balls = current.filter((b) =>
+      kind === 'wickets' ? b.wicket : kind === 'sixes' ? b.batRuns === 6 : b.batRuns >= 4,
+    )
+    const breakdown =
+      kind === 'boundaries'
+        ? ' Fours ' +
+          balls.filter((b) => b.batRuns === 4).length +
+          ' · Sixes ' +
+          balls.filter((b) => b.batRuns === 6).length +
+          ' · ' +
+          balls.reduce((n, b) => n + b.batRuns, 0) +
+          ' runs.'
+        : ''
+    return answer(
+      team + ' · ' + balls.length + ' ' + kind + ' this innings.' + breakdown,
       balls.length ? balls : current,
     )
   }
@@ -350,7 +465,22 @@ export async function ask(id: string, question: string, model: Choose = choose):
       : (leaders.length > 1 ? 'Joint leaders' : 'Top scorer') +
         (kind === 'innings leader' ? ' for ' + team : ' in this match') +
         ' · ') +
-      leaders.map((p) => p.name + ' with ' + p.runs + ' off ' + p.balls).join(', ') +
+      leaders
+        .map(
+          (p) =>
+            p.name +
+            ' with ' +
+            p.runs +
+            ' off ' +
+            p.balls +
+            ' · SR ' +
+            ((100 * p.runs) / p.balls).toFixed(2) +
+            ' · 4s ' +
+            p.faced.filter((b) => b.batRuns === 4).length +
+            ' · 6s ' +
+            p.faced.filter((b) => b.batRuns === 6).length,
+        )
+        .join(', ') +
       '.',
     evidence,
   )

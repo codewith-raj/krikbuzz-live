@@ -15,6 +15,8 @@ export async function isolated() {
   process.env.JWT_SECRET = randomUUID()
   process.env.WORKER = 'external'
   delete process.env.LLM_API_KEY
+  delete process.env.GEMINI_API_KEY
+  delete process.env.GROQ_API_KEY
   delete process.env.REDIS_URL
   const url = new URL(process.env.TEST_DATABASE_URL!)
   if (!url.pathname.endsWith('_test') || url.href === process.env.DATABASE_URL)

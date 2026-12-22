@@ -156,6 +156,18 @@ try {
   await assert.rejects(commentary(b!, async () => 'Imaginary six!'))
   for (const r of [1, 0, 0] as const) await advance('demo', true, r)
   const last = (await api(root + '/balls?since=6')).balls[0]
+  for (const [question, expected] of [
+    ['How many dot balls?', /3 dot balls in 6 legal/],
+    ['How many extras?', /Extras 1 · Wides 1 · No-balls 0/],
+    ['Who took the most wickets?', /No wickets yet/],
+    ['How many boundaries?', /Fours 1 · Sixes 0 · 4 runs/],
+    ['How many sixes?', /0 sixes/],
+    ['Last over runs?', /Wd · 4 · 2 · 0 · 1 · 0 · 0/],
+  ] as const) {
+    const report = await api(root + '/ask', 200, { question })
+    assert.match(report.answer, expected)
+    assert.ok(report.ballIds.length && report.ballIds.every((n: number) => n <= last.seq))
+  }
   assert.equal(last.seq, 7)
   assert.deepEqual(
     (await api(root + '/balls?since=0&through=3')).balls.map((b: Ball) => b.seq),
@@ -510,6 +522,49 @@ try {
     })
     console.log('Six concurrent questions, legacy history, wide lock and idempotent rewards passed')
   }
+  const { withProviders } = await import('../server/providers.ts')
+  process.env.GEMINI_API_KEY = 'test-gemini'
+  process.env.GROQ_API_KEY = 'test-groq'
+  const attempts: string[] = []
+  const classify = withProviders(
+    async () => 'uncertain',
+    async (url, opts) => {
+      const host = new URL(String(url)).hostname
+      attempts.push(host)
+      const headers = new Headers(opts?.headers)
+      if (host === 'generativelanguage.googleapis.com') {
+        assert.equal(headers.get('authorization'), null)
+        return Response.json({ candidates: [{ content: { parts: [{ text: '{"choice":"65"}' }] } }] })
+      }
+      assert.equal(headers.get('x-goog-api-key'), null)
+      return Response.json({ choices: [{ message: { content: '{"choice":"1"}' } }] })
+    },
+  )
+  await assert.rejects(moderate('Test message', classify), /respectful/)
+  assert.deepEqual(attempts, ['generativelanguage.googleapis.com', 'api.groq.com'])
+  const outage = withProviders(
+    async () => 'uncertain',
+    async () => new Response(null, { status: 503 }),
+  )
+  await assert.rejects(moderate('Test message', outage), /Unable to check/)
+  const noBudget = withProviders(
+    async () => 'unsupported',
+    async () => {
+      throw Error('no budget')
+    },
+    async () => false,
+  )
+  assert.equal(await noBudget('ask', '', {}, ['unsupported']), 'unsupported')
+  let requests = 0
+  const cached = withProviders(mock, async () => {
+    requests++
+    return Response.json({ candidates: [{ content: { parts: [{ text: '{"choice":"0"}' }] } }] })
+  })
+  const initialLine = await commentary(b!, cached)
+  const updatedLine = await commentary({ ...b!, striker: 'Another batter' }, cached)
+  assert.equal(requests, 1)
+  assert.ok(updatedLine.includes('Another batter') && updatedLine !== initialLine)
+  console.log('Provider validation, fallback, moderation outage and fresh commentary facts passed')
   first.ws.close()
   side.ws.close()
 } finally {

@@ -14,7 +14,7 @@ admin POST /simulate ─► same demo write path ─┘   ├─ balls, score, d
                                                         │
               ┌── score history and replay ◄────────────┤
 browser ◄──► HTTP and WSS gateway ◄── tail / Redis ─────┘
-              └── private work queue ──► Qwen on loopback
+              └── Gemini → Groq → private Qwen queue
 ```
 
 ## Two independent clocks
@@ -35,7 +35,7 @@ browser ◄──► HTTP and WSS gateway ◄── tail / Redis ─────
 
 ## AI, safety and failure behavior
 
-The writer enqueues a unique commentary job per delivery. [Workers](../server/jobs.ts) lease jobs and perform inference outside the match transaction. Summaries use stored innings data and link three highlights to ball IDs. The [model adapter](../server/inference.ts) selects constrained labels. [Typed reducers](../server/ai.ts) compute scores and substitute names and values. Ask pins the cycle and sequence before inference. Basic descriptions and local lookup remain available in degraded mode. Background and interactive work share finite CPU and model slots on the free deployment.
+The writer enqueues a unique commentary job per delivery. [Workers](../server/jobs.ts) lease jobs and perform inference outside the match transaction. Summaries use stored innings data and link three highlights to ball IDs. The [provider router](../server/providers.ts) validates structured choices from Gemini and Groq. The [local adapter](../server/inference.ts) handles fallback. [Typed reducers](../server/ai.ts) compute scores and substitute names and values. Ask pins the cycle and sequence before inference. Basic descriptions and local lookup remain available in degraded mode. Hosted task types have separate daily budgets. Local fallback shares finite CPU and model slots.
 
 [Chat](../server/routes.ts) verifies the JWT and reloads the account. Invalid input fails before a quota reservation. A transaction advisory lock protects each account/room window across replicas. Valid rejected attempts consume quota. Only approved messages enter the message table and outbox together. Obvious abuse returns 422 even without the model. Ambiguous or unavailable classification fails closed. The browser renders text through React and keeps the bearer token in session storage. This leaves residual exposure to malicious scripts running in the origin. Protected API responses are excluded from the service-worker cache.
 

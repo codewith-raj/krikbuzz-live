@@ -11,7 +11,20 @@
 5. Run the [production checks](production.md). Keep the deployment URL and earlier release ID for recovery. For an optional permanent admin, run the seed as described in step 5 of the Node instructions using the intended production connection in a clean private shell. Never leave admin credentials in the app environment. The live write probe creates synthetic accounts, records predictions and demotes the operator. It retains test records. Use the read-only probes for routine checks.
 6. For rollback, promote a previously verified compatible production deployment from the project dashboard. Confirm both function and daemon revisions, verify score continuity using `tests/public-storage.ts`, check AI and reconnect, and retain the same keys. See the database recovery notes below before any schema rollback.
 
-The [cloud entry](../server/cloud.ts) tails the PostgreSQL outbox per active function instance. The [daemon](../server/daemon.ts) expires the transient outbox window after 90 seconds. Stored deliveries remain available for replay. Use a separate database for the Redis deployment below because its consumer deletes published outbox entries. The cloud model is pinned in the image. The external provider variables and daily request caps below apply to the self-hosted configuration.
+The [cloud entry](../server/cloud.ts) tails the PostgreSQL outbox per active function instance. The [daemon](../server/daemon.ts) expires the transient outbox window after 90 seconds. Stored deliveries remain available for replay. Use a separate database for the Redis deployment below because its consumer deletes published outbox entries. The fallback model is pinned in the image.
+
+## AI providers
+
+Set GEMINI_API_KEY and GROQ_API_KEY as hidden server secrets in Vercel Production, then redeploy both the function and daemon. Never prefix keys with VITE_. The [adapter](../server/providers.ts) contacts Gemini 3.1 Flash-Lite first, then Groq GPT-OSS 20B on timeout, quota exhaustion or invalid output. Local Qwen handles remaining requests on the hosted deployment. The standalone Node setup uses the optional OpenAI-compatible adapter as its last step. Explicit block or uncertain verdicts are final. Chat fails closed when no verdict is available.
+
+| Daily attempt budget | Commentary | Summary | Ask | Moderation |
+| --- | ---: | ---: | ---: | ---: |
+| Gemini | 100 | 40 | 100 | 60 |
+| Groq | 12 | 8 | 45 | 25 |
+
+These are application defaults. Override each lane with MAX_<PROVIDER>_<LANE>, for example MAX_GROQ_ASK. Zero disables that lane for that provider. PostgreSQL counts attempts by database date. Check actual rate limits and billing in each provider console. The daemon reuses approved commentary templates for matching delivery types and innings for up to three hours. It computes the score, player names and context for each delivery independently. No Ask responses or moderation decisions are reused.
+
+Use a dedicated TEST_DATABASE_URL and run npm run test:provider -- gemini or npm run test:provider -- groq for live probes. The failover argument simulates Gemini HTTP 429 and calls Groq. These checks use provider quota. Production logs contain routing events with lane, provider and failure category. Never print keys or request bodies. Rotate a key by replacing its production secret, redeploying, verifying the new secret works, and revoking the old key.
 
 ## Self-hosted Node or Compose
 

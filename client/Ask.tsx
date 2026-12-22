@@ -178,6 +178,7 @@ export function Ask({ s, online, session, show }: Props) {
   const [selected, select] = useState<AskEntry>()
   const [history, update] = useState<AskEntry[]>(() => (session ? [] : tabHistory(tabKey)))
   const [past, browse] = useState(false)
+  const [more, showMore] = useState(false)
   const [confirm, confirmClear] = useState(false)
   const latest = useRef<Evidence | undefined>(undefined)
   const { listening, transcript, record, stop, dismiss } = useVoice(write, warn)
@@ -401,9 +402,22 @@ export function Ask({ s, online, session, show }: Props) {
                 )
               )}
             </div>
-            <h3>Suggested questions</h3>
+            <div className="between ai-question-header">
+              <h3>Suggested questions</h3>
+              <button className="textbtn" onClick={() => showMore(!more)}>
+                {more ? 'Match basics' : 'More stats'} <Icon name="next" />
+              </button>
+            </div>
             <div className="ai-prompts">
-              {prompts.map((q, i) => (
+              {(more
+                ? [
+                    'Who took the most wickets?',
+                    'How many dot balls?',
+                    'How many sixes?',
+                    'How many extras?',
+                  ]
+                : prompts
+              ).map((q, i) => (
                 <button
                   key={i}
                   className={i === 0 ? 'question' : undefined}
@@ -415,6 +429,9 @@ export function Ask({ s, online, session, show }: Props) {
                 </button>
               ))}
             </div>
+            <small className="ai-disclosure">
+              Gemini or Groq may process your question. Leave out personal details.
+            </small>
             <GlyphVoice
               value={text}
               onChange={write}

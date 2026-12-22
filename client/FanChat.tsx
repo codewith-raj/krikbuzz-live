@@ -425,7 +425,7 @@ export function FanChat({
                 : draft.length
                   ? draft.length + ' / 320'
                   : userId
-                    ? '320 characters per message'
+                    ? 'AI moderation · Gemini or Groq'
                     : 'Sign in to post or react'}
             </small>
           </div>
