@@ -54,14 +54,12 @@
   padding: 3px 6px;
   border-radius: 6px;
 }
-.ai-head button,
-.ai-voice button {
+.ai-head button {
   font-size: 13px;
   gap: 6px;
   color: #105947;
 }
-.ai-head button .i,
-.ai-voice .i {
+.ai-head button .i {
   width: 17px;
 }
 .ai-insights {
@@ -201,9 +199,6 @@
   color: var(--muted);
   min-height: 44px;
   gap: 10px;
-}
-.ai-voice button[aria-pressed='true'] {
-  color: var(--red);
 }
 .ai-voice span:last-child {
   text-align: right;

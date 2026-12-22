@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { GlyphVoice } from './GlyphVoice.tsx'
 import { Icon } from './score.tsx'
 import { explain, path, request, type Session } from './live.ts'
 import { Crest } from './League.tsx'
@@ -110,6 +111,7 @@ function MatchInsights({ s, online }: { s: Snapshot; online: boolean }) {
 function useVoice(write: (text: string) => void, warn: (message: string) => void) {
   const ref = useRef<Voice | null>(null)
   const [listening, listen] = useState(false)
+  const [transcript, setTranscript] = useState('')
   function stop() {
     const v = ref.current
     ref.current = null
@@ -127,14 +129,18 @@ function useVoice(write: (text: string) => void, warn: (message: string) => void
   function record() {
     if (!Recognition || ref.current) return
     warn('')
+    setTranscript('')
     try {
       const v = (ref.current = new Recognition())
       v.lang = 'en-IN'
       v.onresult = (e) => {
         if (v !== ref.current) return
         const spoken = e.results[0]?.[0]?.transcript?.trim()
-        if (spoken) write(spoken.slice(0, 300))
-        else warn('No speech detected. Try again or type a question.')
+        if (spoken) {
+          const question = spoken.slice(0, 300)
+          setTranscript(question)
+          write(question)
+        } else warn('No speech detected. Try again or type a question.')
       }
       v.onend = () => {
         if (v === ref.current) {
@@ -158,7 +164,7 @@ function useVoice(write: (text: string) => void, warn: (message: string) => void
       warn('Voice input unavailable. Please type.')
     }
   }
-  return { listening, record, stop }
+  return { listening, transcript, record, stop }
 }
 
 type Props = { s: Snapshot; online: boolean; session?: Session; show: (v: Evidence) => void }
@@ -172,9 +178,9 @@ export function Ask({ s, online, session, show }: Props) {
   const [confirm, confirmClear] = useState(false)
   const latest = useRef<Evidence | undefined>(undefined)
   const input = useRef<HTMLInputElement>(null)
-  const { listening, record, stop } = useVoice((q) => {
+  const { listening, transcript, record, stop } = useVoice((q) => {
     write(q)
-    input.current?.focus()
+    input.current?.focus({ preventScroll: true })
   }, warn)
   const disabled = !!busy || !online || listening
   const prompts = s.result
@@ -428,22 +434,16 @@ export function Ask({ s, online, session, show }: Props) {
                 Ask <Icon name="next" />
               </button>
             </form>
+            {Recognition && (
+              <GlyphVoice
+                listening={listening}
+                transcript={transcript}
+                disabled={!listening && (!online || !!busy)}
+                onPress={listening ? stop : record}
+              />
+            )}
             <div className="between ai-voice">
-              {Recognition ? (
-                <button
-                  disabled={!listening && (!online || !!busy)}
-                  aria-pressed={listening}
-                  onClick={listening ? stop : record}
-                >
-                  <svg className="i" viewBox="0 0 24 24" aria-hidden>
-                    <rect x="9" y="2" width="6" height="13" rx="3" />
-                    <path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8" />
-                  </svg>
-                  {listening ? 'Listening · Cancel' : 'Voice Ask'}
-                </button>
-              ) : (
-                <span>Voice unavailable in this browser</span>
-              )}
+              <span>{Recognition ? '' : 'Voice unavailable in this browser'}</span>
               <span>
                 {!online
                   ? 'Offline'

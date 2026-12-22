@@ -34,14 +34,14 @@ try {
   await page.goto(origin)
   await expect(page.locator('.skeleton')).toBeVisible()
   await expect(page.locator('.preview')).toHaveText('Live', { timeout: 12000 })
-  await page.getByText('Voice Ask').click()
+  await page.getByRole('button', { name: 'Voice Ask' }).click()
   await expect(page.getByLabel('Question')).toHaveValue('Who leads')
   await page.getByLabel('Question').fill('Who leads this innings?')
   await page.locator('.ask .action').click()
   await expect(page.locator('.answer')).toContainText(/Top scorer|Joint leaders|No batter/, {
     timeout: 12000,
   })
-  await page.getByText('Voice Ask').click()
+  await page.getByRole('button', { name: 'Voice Ask' }).click()
   await expect(page.getByRole('alert')).toContainText('Microphone denied')
   console.log('Slow snapshot, editable voice double, live Ask and denied-permission fallback passed')
   await page.reload()

@@ -234,21 +234,35 @@ test('Voice transcript stays editable and permission denial supports text', asyn
         onend!: () => void
         onerror!: (e: unknown) => void
         start() {
-          if (++calls === 1) this.onresult({ results: [[{ transcript: 'Who leads' }]] })
-          else this.onerror({ error: 'not-allowed' })
-          this.onend()
+          if (++calls === 1) {
+            setTimeout(() => {
+              this.onresult({ results: [[{ transcript: 'Who leads' }]] })
+              this.onend()
+            }, 900)
+          } else this.onerror({ error: 'not-allowed' })
         }
         abort() {}
       },
     })
   })
   await page.goto('/')
-  await page.getByText('Voice Ask').click()
+  await page.getByRole('button', { name: 'Voice Ask' }).click()
+  const glyph = page.locator('.glyph-voice')
+  await expect(glyph.locator('.glyph-status')).toHaveAttribute('data-visible', 'true')
+  await expect
+    .poll(() =>
+      glyph.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+        const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+        return pixels.some((value, index) => index % 4 === 3 && value > 0)
+      }),
+    )
+    .toBe(true)
   await expect(page.getByLabel('Question')).toHaveValue('Who leads')
+  await expect(glyph.getByText('Who', { exact: true })).toHaveCSS('opacity', '1')
   await page.getByLabel('Question').fill('Who leads this innings?')
   await page.locator('.ask .action').click()
   await expect(page.locator('.answer')).toContainText('Top scorer')
-  await page.getByText('Voice Ask').click()
+  await page.getByRole('button', { name: 'Voice Ask' }).click()
   await expect(page.getByRole('alert')).toContainText('Microphone denied')
 })
 test('Automatic ten second reconnect, no gap and a missed innings transition', async ({ page }) => {

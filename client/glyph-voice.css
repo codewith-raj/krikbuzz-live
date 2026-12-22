@@ -1,0 +1,156 @@
+.glyph-voice {
+  --glyph-text: #f4f4f4;
+  --glyph-background: #0b0b0b;
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  height: 136px;
+  margin: 12px auto 0;
+  overflow: hidden;
+  border-radius: 22px;
+  background: color-mix(in oklab, var(--glyph-text) 7%, var(--glyph-background));
+  color: var(--glyph-text);
+  color-scheme: dark;
+  box-shadow:
+    inset 0 1px 0 #f4f4f40f,
+    0 0 0 1px #f4f4f40d,
+    0 24px 48px -16px #0007;
+}
+
+.glyph-voice canvas,
+.glyph-copy > span {
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+}
+
+.glyph-copy {
+  position: absolute;
+  inset: 15px 92px auto 18px;
+  max-height: 78px;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 19.5px;
+  user-select: none;
+}
+
+.glyph-copy > span {
+  color: #8a8a8a;
+  white-space: nowrap;
+}
+
+.glyph-copy p {
+  position: relative;
+  color: color-mix(in oklab, var(--glyph-text) 92%, transparent);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.glyph-copy p span {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.glyph-status {
+  position: absolute;
+  top: 15px;
+  right: 19px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 19.5px;
+  color: #8a8a8a;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transition: opacity 300ms;
+}
+
+.glyph-status[data-visible='true'] {
+  opacity: 1;
+}
+
+.glyph-status > span,
+.glyph-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--glyph-text);
+}
+
+.glyph-voice .glyph-mic {
+  position: absolute;
+  right: 14px;
+  bottom: 21px;
+  width: 41px;
+  min-height: 41px;
+  height: 41px;
+  padding: 0;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--glyph-text) 14%, var(--glyph-background));
+  color: var(--glyph-text);
+}
+
+.glyph-voice .glyph-mic:focus-visible {
+  outline: 2px solid #f4f4f466;
+  outline-offset: 3px;
+}
+
+.glyph-icon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.75);
+  transition:
+    opacity 140ms,
+    transform 140ms;
+}
+
+.glyph-icon[data-visible='true'] {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 200ms 120ms,
+    transform 200ms 120ms;
+}
+
+.glyph-stop {
+  width: 11px;
+  height: 11px;
+  border-radius: 2.5px;
+  background: var(--glyph-text);
+}
+
+.glyph-dots {
+  display: flex;
+  gap: 3px;
+}
+
+.glyph-dots i {
+  width: 3.5px;
+  height: 3.5px;
+}
+
+.glyph-pulse {
+  animation: glyph-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes glyph-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glyph-status,
+  .glyph-icon[data-visible] {
+    transition: none;
+  }
+
+  .glyph-pulse {
+    animation: none;
+  }
+}
