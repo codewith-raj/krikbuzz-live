@@ -88,6 +88,7 @@ export function useLive(session: Session | undefined, room: string, initial?: Sn
   const [leaders, setLeaders] = useState<Rank[]>([])
   const [summaries, setSummaries] = useState<Summary[]>([])
   const [syncError, setSyncError] = useState('')
+  const [settlement, wallet] = useState(0)
   const [revision, refresh] = useState(0)
   const annotations = useRef<(bs: Ball[]) => void>(() => {})
   const retry = useRef<(test?: boolean) => void>(() => {})
@@ -231,7 +232,10 @@ export function useLive(session: Session | undefined, room: string, initial?: Sn
               } else if (item.type === 'chat') setMessages((ms) => mergeChat(ms, item.message))
               else if (item.type === 'reaction')
                 setReactions((old) => mergeReactions(old, [item.reaction]))
-              else refresh((n) => n + 1)
+              else {
+                if (item.type === 'leaderboard') wallet((n) => n + 1)
+                refresh((n) => n + 1)
+              }
             })
             .catch(() => socket.close())
         }
@@ -314,6 +318,7 @@ export function useLive(session: Session | undefined, room: string, initial?: Sn
   }, [status, revision, session])
   return {
     snapshot,
+    settlement,
     status,
     missed,
     messages,

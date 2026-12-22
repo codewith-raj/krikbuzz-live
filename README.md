@@ -16,6 +16,8 @@ Select **Tournaments** to switch between BPL and the 36-team Rising Star Cup, br
 
 The [RSC gallery](docs/rsc-art.md) pairs all 36 team crests with the official roster names, mascots and colours. The tournament logo uses the supplied Rising Star Cup artwork.
 
+[Predict an over](https://krikbuzz-live-eight.vercel.app/#pick) shows a server-synced lock countdown. The first delivery locks picks, even a wide or no-ball. If BPL interrupts the window, the clock shows when RSC pauses and recalculates on resume. At settlement a winning pick displays the points earned, any new token and the updated wallet without a reload. Fans who prefer reduced motion get a static notice.
+
 Open your account to edit your name and one fan badge per league, filter prediction statistics by competition, and review the last 12 settled picks. Each exact pick earns 10 points and one non-redeemable Krik token. Adjacent picks earn three points only. Voided picks earn nothing. PostgreSQL calculates one reward per winning prediction, including past wins. Tokens carry across seasons and unlock Rookie, Opener, All-rounder, Match winner and Legend at 0, 1, 5, 15 and 50 tokens.
 
 ## BPL · Bharat Premier League
@@ -26,7 +28,7 @@ Open **Full scorecard** for the batting and bowling tables, dismissal details, p
 
 Open **Match AI** on desktop or **Ask** on mobile to see both teams, the live score, run rate and recent scoring. Suggested questions change for the chase and result. **Voice Ask** uses browser speech recognition where supported. Review or edit the transcript before submitting. Every answer is pinned to a match and sequence. Select **Show balls** to inspect the supporting deliveries, or **Ask again** to refresh the answer. **History** keeps the last 30 questions and answers per room, in the current tab for guests and in PostgreSQL for signed-in fans. Clear them from History.
 
-Open **Fan chat** to follow the score and latest deliveries while reading the conversation. Choose one of eight team badges or use the neutral BPL badge. Your account saves the choice for new posts. Each message keeps its original badge. Signed-in fans can select one emoji per match and per message. Pick another emoji to switch or select the same one again to remove it. Match reactions start fresh each fixture. Guests can read approved messages and see totals.
+Open **Fan chat** to follow the score and latest deliveries while reading the conversation. Choose one of eight team badges or use the neutral BPL badge. Your account saves the choice for new posts. Each message keeps its original badge. Signed-in fans can select one emoji per match and per message. Pick another emoji to switch or select the same one again to remove it. Match reactions start fresh each fixture. Guests can read messages and see totals. Signed-in fans can post plain text without a keyword or AI filter. Messages are limited to 320 characters and five posts per fan per room in ten seconds. Enabling `CHAT_MODERATION=1` restores the original hackathon moderation policy and requires a working classifier.
 
 Select **Predict an over** for live runs, team crests, run rate and legal deliveries. Confirm a range before the first ball. The history filters by match or season and shows your pick, actual runs, status and points. Only settled picks count towards season points. All-time fan rankings remain separate.
 
@@ -77,7 +79,7 @@ React + IndexedDB  <--- HTTP / raw WS --->  Express + ws room
                                annotations + summaries -> outbox
 ```
 
-The public deployment runs the simulator, Web Push and llama.cpp in a Singapore daemon. The HTTP and WebSocket function reads the PostgreSQL outbox. The self-hosted Node configuration below supports Redis fan-out and an OpenAI-compatible provider. Without a model, score, replay, predictions and local lookup work while chat stays closed. Push needs VAPID keys.
+The public deployment runs the simulator, Web Push and llama.cpp in a Singapore daemon. The HTTP and WebSocket function reads the PostgreSQL outbox. The self-hosted Node configuration below supports Redis fan-out and an OpenAI-compatible provider. Score, replay, predictions, fan chat and local lookup work without a model in the default configuration. Push needs VAPID keys.
 
 The simulation runs without viewers while the worker is active. All scheduler processes check a shared PostgreSQL clock under a row lock. Each successful tick allocates a sequence and commits everything before publishing. An instance serializes a live frame once for its room. The outbox retries on failure, and an independent per-room cursor scan repairs missing sequences. Socket replay buffers new writes before reading the cutoff. IndexedDB stores only the latest public scorecard and its contiguous cursor. [How replay, Ask and scaling work](docs/walkthrough.md)
 
@@ -98,9 +100,10 @@ JSON over one origin. Use `Content-Type: application/json` and `Authorization: B
 | GET /api/matches | `{matches:[{id,seq,cycle,innings,over,runs,wickets,legalBalls,first,nextPrediction,balls,...}]}`. The active room is first. Use the additional schedule field and optional ?active=1 filter. Both demo and rsc support the room routes below. |
 | GET /api/matches/demo/balls?since=100 | `{balls:[...]}` with every seq above 100 through the read cutoff. Default cursor 0. Optional through sets an inclusive upper sequence for historical evidence. |
 | WS /ws?matchId=demo&since=100 | One JSON frame per delivery, `{type:"ball",seq,matchId,timestamp,cycle,innings,over,label,striker,nonStriker,bowler,batRuns,extra,extras,totalRuns,legal,wicket,dismissal,score,...}`. `replay-complete` carries cutoff. Other types are `commentary`, `chat`, `reaction` (target, revision and counts only), `leaderboard`, `summary`. |
+| GET /api/matches/demo/prediction-window | Returns `{target,now,closesAt,pausing}` in the active scheduled room with times in Unix milliseconds. Returns null outside an active prediction window. |
 | POST /api/matches/demo/predictions | Fan or admin. Use the current target, e.g. `{"innings":1,"over":3,"bucket":"6-10"}`. Returns `{prediction}`. GET with bearer returns `{predictions}` for your latest 20. Append `?season=current` to GET for all picks this season including settled over runs. |
 | GET /api/matches/demo/leaderboard | `{leaderboard:[{rank,id,name,points}]}` |
-| POST /api/matches/demo/chat | Fan or admin. `{"text":"What an over!"}` returns `{message}`. GET returns `{messages}` with up to 60 approved entries. New messages can include `team`, `cycle` and BPL match number `game`. |
+| POST /api/matches/demo/chat | Fan or admin. `{"text":"What an over!"}` returns `{message}`. GET returns `{messages}` with up to 60 entries. New messages can include `team`, `cycle` and BPL match number `game`. |
 | GET /api/matches/demo/chat/activity | Returns `{team,reactions}` for the current fixture and recent messages. Authentication includes your saved badge and your own selections in `mine`. |
 | POST /api/matches/demo/chat/badge | Fan or admin. Send `{"team":"PTP"}` or use `null` for neutral. Returns `{team}`. |
 | POST /api/matches/demo/chat/reactions | Fan or admin. Send `{"target":"match-1","emoji":"🔥"}` using the current storage cycle after `match-` or a message UUID. Use `null` for the emoji to clear it. Returns `{reaction}`. |
@@ -111,14 +114,14 @@ JSON over one origin. Use `Content-Type: application/json` and `Authorization: B
 | GET /api/matches/demo/summaries | Latest eight innings reports with evidence IDs. Older reports remain persisted. |
 | GET /api/matches/demo/push | Public VAPID key or null. Authenticated POST accepts a browser subscription and DELETE accepts `{endpoint}`. |
 
-Bad inputs return 400, expired or absent auth 401, wrong role 403, missing match 404, conflict 409, oversized payload 413, abuse 422, rate limits 429 with Retry-After, uncertain moderation 503. Errors have a top-level `error`. See [shared types and scoring](shared/cricket.ts).
+Bad inputs return 400, expired or absent auth 401, wrong role 403, missing match 404, conflict 409, oversized payload 413, rate limits 429 with Retry-After. Optional moderation can return 422 for rejected messages or 503 for uncertain decisions. Errors have a top-level `error`. See [shared types and scoring](shared/cricket.ts).
 
 ## Match conventions
 
 - The first live BPL fixture pairs Patna Pirates with Punjabi Patakhas. New BPL fixtures are T20. Each side gets up to 120 legal deliveries or ten wickets, with the chase closing as soon as the target is reached. Five bowlers rotate in order for up to four overs each. Existing five-over fixtures keep their original limits through both innings and replay. Outcomes are seeded. Wides and no-balls add one extra, retain the legal slot and may repeat a display label. No-ball bat runs are zero in this simulator. Free hits suppress bowled dismissals. No other dismissal type is simulated. Overs use integer division and remainder. Rates use legal deliveries and return zero where undefined.
 - The score after an innings end stays visible until the next delivery. IDs remain `demo` for BPL and `rsc` for the Rising Star Cup. One-based over 4 contains 3.1–3.6. A completed over's strip stays visible until the next delivery. The server offers one target. An over locks on its first delivery, including extras. The last over offers the next innings or next league fixture opener. Across playoff boundaries picks pause until the next fixture begins. Picks close after the final. The UI includes optional cycle to guard stale submissions. Three-field clients always address the currently offered target. A three-field body alone cannot distinguish identical numbers a full cycle apart.
 - Buckets are `0-5`, `6-10`, `11+`. A started partial over settles on its actual total including extras. A never-started pick is void. Exact earns 10, adjacent 3, far 0. Scores accumulate across cycles for each public match ID. Equal totals sort by ascending user UUID.
-- AI chooses only approved event templates, grounded summary variants or validated lookup intents. The renderer computes every statistic from a pinned cycle. Generic leader means match leader. Wickets, boundaries and last completed over refer to the current innings. With unavailable AI, the interface labels basic commentary, score reports and local lookups. Unchecked messages stay unpublished. Jobs retry independently of the simulation.
+- AI chooses only approved event templates, grounded summary variants or validated lookup intents. The renderer computes every statistic from a pinned cycle. Generic leader means match leader. Wickets, boundaries and last completed over refer to the current innings. With unavailable AI, the interface labels basic commentary, score reports and local lookups. Jobs retry independently of the simulation.
 
 ## Checks
 

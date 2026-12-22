@@ -1,6 +1,7 @@
 import { sidesFor } from '../shared/cricket.ts'
 import { rscStage, rscFinal } from '../shared/rsc.ts'
-import { useState, type ReactNode } from 'react'
+import { request } from './live.ts'
+import { useEffect, useState, type ReactNode } from 'react'
 import { finalGame, stage } from '../shared/bpl.ts'
 import {
   buckets,
@@ -20,6 +21,7 @@ type Props = {
   picks: PickRow[]
   loggedIn: boolean
   online: boolean
+  scheduled: boolean
   busy: boolean
   selection?: RunPick
   select: (p: RunPick) => void
@@ -30,6 +32,83 @@ type Props = {
 }
 function same(p: Target, t: Target | null) {
   return t && t.cycle === p.cycle && t.innings === p.innings && t.over === p.over
+}
+type LockWindow = { target: Target; closesAt: number; now: number; pausing: boolean }
+function useLockClock(room: string, active: boolean, target: Target | null) {
+  const key = active && target ? [room, target.cycle, target.innings, target.over].join('/') : ''
+  const [clock, set] = useState<{ key: string; left: number; pausing: boolean }>()
+  useEffect(() => {
+    if (!key) {
+      set(undefined)
+      return
+    }
+    let disposed = false
+    let timer: number, retry: number
+    let version = 0
+    async function sync() {
+      const run = ++version
+      clearTimeout(retry)
+      const started = performance.now()
+      try {
+        const windowData = await request<LockWindow | null>('/matches/' + room + '/prediction-window')
+        if (disposed || version !== run) return
+        if (!windowData || !same(windowData.target, target)) {
+          clearTimeout(timer)
+          set({ key, left: 0, pausing: false })
+          return
+        }
+        clearTimeout(timer)
+        const { closesAt, now, pausing } = windowData
+        // Estimate response transit time and use a monotonic clock between syncs.
+        const end = (started + performance.now()) / 2 + closesAt - now
+        function tick() {
+          const delta = end - performance.now()
+          const left = Math.max(0, Math.ceil(delta / 1000))
+          set({ key, left, pausing })
+          if (left) timer = window.setTimeout(tick, delta - (left - 1) * 1000 + 5)
+        }
+        tick()
+      } catch {
+        if (!disposed && version === run) retry = window.setTimeout(sync, 2000)
+      }
+    }
+    const wake = () => {
+      if (!document.hidden) void sync()
+    }
+    void sync()
+    document.addEventListener('visibilitychange', wake)
+    return () => {
+      disposed = true
+      clearTimeout(retry)
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', wake)
+    }
+  }, [room, key])
+  return clock?.key === key ? clock : undefined
+}
+function LockClock({ left, pausing }: { left: number; pausing: boolean }) {
+  const time = [Math.floor(left / 60), left % 60].map((n) => String(n).padStart(2, '0')).join(':')
+  return (
+    <div className="pick-clock" data-urgent={left <= 10}>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      >
+        <circle cx="12" cy="14" r="8" />
+        <path d="M12 14V9M9 2h6M12 2v4M18 8l2-2" />
+      </svg>
+      <div>
+        {left ? (pausing ? 'Pauses in' : 'Locks in') : pausing ? 'Paused' : 'Locked'}
+        <time role="timer" aria-label="Prediction countdown">
+          {time}
+        </time>
+      </div>
+    </div>
+  )
 }
 const range = (b: Bucket) => b.replace('-', '–')
 const perPage = 4
@@ -164,6 +243,7 @@ export function Predictions({
   s,
   picks,
   online,
+  scheduled,
   busy,
   selection,
   select,
@@ -176,7 +256,9 @@ export function Predictions({
   const target = s.nextPrediction
   const saved = picks.find((p) => same(p, target))
   const chosen = selection && same(selection, target) ? selection : undefined
-  const selectable = !!target && !saved && online && !busy
+  const clock = useLockClock(s.id, scheduled && online, target)
+  const locked = clock?.left === 0
+  const selectable = !!target && !saved && online && !busy && !locked
   const game = s.rsc ?? s.bpl ?? s.cycle
   const sides = sidesFor(s, game)
   const current = sides[s.innings - 1]
@@ -199,10 +281,14 @@ export function Predictions({
         <header className="pick-live">
           <div className="between">
             <h2>{s.rsc ? 'RSC' : 'BPL'} predictions</h2>
-            <small>
-              {online ? (s.result ? 'Final' : 'Live') : 'Paused'} ·{' '}
-              {s.rsc ? rscStage(game) : stage(game)} · M{game}
-            </small>
+            {clock && online ? (
+              <LockClock {...clock} />
+            ) : (
+              <small>
+                {online ? (s.result ? 'Final' : 'Live') : 'Paused'} ·{' '}
+                {s.rsc ? rscStage(game) : stage(game)} · M{game}
+              </small>
+            )}
           </div>
           <div className="between pick-pace">
             <span>
@@ -232,7 +318,7 @@ export function Predictions({
                   : 'Predictions closed'}
             </h3>
             <span className="tag" aria-live="polite">
-              {!online ? 'PAUSED' : saved ? 'PICKED' : target ? 'OPEN' : 'LOCKED'}
+              {!online ? 'PAUSED' : saved ? 'PICKED' : target && !locked ? 'OPEN' : 'LOCKED'}
             </span>
           </div>
           {target && batting ? (

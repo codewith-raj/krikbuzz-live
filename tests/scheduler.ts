@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { isolated } from './fixture.ts'
 import { groupFixtures, regions, cup, rscFixture } from '../shared/rsc.ts'
-import { allLineups, regionalSquads, rebuild } from '../shared/cricket.ts'
+import { allLineups, regionalSquads, rebuild, target, type Outcome } from '../shared/cricket.ts'
 const cleanup = await isolated()
 try {
   const { db, state, cycleBalls } = await import('../server/db.ts')
-  const { syncClock, calendar, defaults } = await import('../server/scheduler.ts')
+  const { syncClock, calendar, defaults, predictionWindow, currentWindow } =
+    await import('../server/scheduler.ts')
   const { tournaments } = await import('../server/tournaments.ts')
   const start = Date.parse('2026-12-22T00:00:00+05:30')
   const minute = 60000,
@@ -33,19 +34,44 @@ try {
   assert.equal(washed.tables[0][0].nrr, null)
   assert.equal(washed.tables[0][1].points, 2)
   assert.equal((await syncClock(start)).active, 'demo')
-  assert.equal((await state('demo')).seq, 1)
+  const opener = await state('demo')
+  assert.equal(opener.seq, 1)
+  const openingWindow = await currentWindow('demo')
+  assert.ok(openingWindow && openingWindow.closesAt > start)
+  assert.equal(await currentWindow('rsc'), null)
+  const deliveries: Outcome[] = [0, 'wide', 'no-ball', 0, 0, 0, 0, 0, 'wide', 1]
+  const clock = {
+    active: 'demo' as const,
+    nextBpl: start + 4 * hour,
+    config: defaults,
+    demo: { origin: start, duration: 9000, deliveries, index: 1 },
+  }
+  // Two extras in the current over. The predicted over starts on a wide.
+  assert.equal(predictionWindow(clock, opener, start)?.closesAt, start + 8000)
+  await syncClock(openingWindow.closesAt - 1)
+  assert.deepEqual(target((await state('demo')).state), openingWindow.target)
+  assert.equal((await currentWindow('demo'))?.closesAt, openingWindow.closesAt)
+  await syncClock(openingWindow.closesAt)
+  assert.notDeepEqual(target((await state('demo')).state), openingWindow.target)
+  console.log('Prediction clock, extras and precise first-delivery lock passed')
   assert.equal((await syncClock(start + 30 * minute)).active, 'rsc')
   assert.equal((await state('rsc')).seq, 1)
   const slot = start + 4 * hour
   await syncClock(slot - 1)
   const paused = await state('rsc')
   assert.equal(paused.state.rsc, 5)
+  const cutoff = await currentWindow('rsc')
+  assert.ok(cutoff?.pausing && cutoff.closesAt === slot)
   await Promise.all(Array.from({ length: 6 }, () => syncClock(slot)))
   assert.equal((await syncClock(slot + minute)).active, 'demo')
   assert.equal((await state('demo')).state.bpl, 2)
+  assert.equal(await currentWindow('rsc'), null)
   assert.deepEqual(await state('rsc'), paused)
   assert.equal((await syncClock(slot + 30 * minute)).active, 'rsc')
   assert.deepEqual(await state('rsc'), paused)
+  const resumedWindow = await currentWindow('rsc')
+  assert.ok(resumedWindow && !resumedWindow.pausing && resumedWindow.closesAt > slot + 30 * minute)
+  assert.deepEqual(resumedWindow.target, cutoff.target)
   await syncClock(slot + 31 * minute)
   const resumed = await state('rsc')
   assert.ok(resumed.seq > paused.seq)

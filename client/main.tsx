@@ -1,3 +1,4 @@
+import { Rewards } from './Rewards.tsx'
 import { News } from './News.tsx'
 import { Profile, Coin, initials, useProfile } from './Profile.tsx'
 import { Broadcast, OnAir, TournamentBoard, RegionalHome, type Channel } from './Tournaments.tsx'
@@ -35,6 +36,7 @@ import './ask.css'
 import './predictions.css'
 import './tournaments.css'
 import './fan-zone.css'
+import './rewards.css'
 import { Card } from './Scorecard.tsx'
 
 if ('serviceWorker' in navigator && import.meta.env.PROD)
@@ -81,9 +83,16 @@ function App({ room, initial, schedule, offset }: Channel) {
     [selection, pick] = useState<Pick>()
   const account = useProfile(
     session,
-    [room, s?.cycle, picks.length, picks[0]?.status, picks[1]?.status, sheet === 'auth', online].join(
-      '-',
-    ),
+    [
+      room,
+      s?.cycle,
+      live.settlement,
+      picks.length,
+      picks[0]?.status,
+      picks[1]?.status,
+      sheet === 'auth',
+      online,
+    ].join('-'),
   )
   const [preferences, setPreferences] = useState<{ userId?: string; data: FanActivity }>()
   const [chatError, chatFailed] = useState('')
@@ -162,7 +171,10 @@ function App({ room, initial, schedule, offset }: Channel) {
   function store(v?: Session) {
     login(v)
     if (v) sessionStorage.setItem('fan', JSON.stringify(v))
-    else sessionStorage.removeItem('fan')
+    else {
+      sessionStorage.removeItem('fan')
+      sessionStorage.removeItem('reward-progress')
+    }
   }
   function needs(i: Intent) {
     intent.current = i
@@ -381,6 +393,7 @@ function App({ room, initial, schedule, offset }: Channel) {
   const matchCentre = (
     <>
       <Predictions
+        scheduled={!!schedule}
         s={s}
         online={online}
         busy={busy}
@@ -459,7 +472,7 @@ function App({ room, initial, schedule, offset }: Channel) {
                     {initials(account.data?.name ?? session.user.name)}
                   </span>
                   {account.data && (
-                    <span className="token-count" title="Krik tokens">
+                    <span className="token-count" key={account.data.totals.tokens} title="Krik tokens">
                       <Coin />
                       {account.data.totals.tokens}
                     </span>
@@ -600,6 +613,9 @@ function App({ room, initial, schedule, offset }: Channel) {
           </button>
         ))}
       </nav>
+      {session && (
+        <Rewards key={session.user.id} user={session.user.id} profile={account.data} paused={!!sheet} />
+      )}
       <dialog
         className={
           sheet === 'chat'

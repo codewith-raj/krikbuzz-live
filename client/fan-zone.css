@@ -479,9 +479,6 @@
   .top .profile {
     gap: 7px;
   }
-  .top .account .token-count {
-    display: none;
-  }
 }
 @media (max-width: 900px) {
   .press-grid {

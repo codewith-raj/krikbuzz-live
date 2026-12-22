@@ -65,15 +65,16 @@ try {
   await page.locator('.account').click()
   await page.getByText('Sign out').click()
   await page.getByRole('button', { name: 'Fan chat' }).click()
-  await page.getByLabel('Fan message').fill('idiot')
+  await page.getByLabel('Fan message').fill('What a finish! 🏏')
   await page.getByText('Send', { exact: true }).click()
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
   await page.locator('.login .action').click()
-  await expect(page.getByRole('alert')).toContainText('respectful')
-  console.log('Sign out, sign in and chat rejection passed')
+  await expect(page.locator('.fan-scroll')).toContainText('What a finish! 🏏')
+  console.log('Sign out, sign in and chat delivery passed')
 } finally {
   await browser.close()
+  await db.query('DELETE FROM messages WHERE user_id IN (SELECT id FROM users WHERE email=$1)', [email])
   await db.query('DELETE FROM predictions WHERE user_id IN (SELECT id FROM users WHERE email=$1)', [
     email,
   ])

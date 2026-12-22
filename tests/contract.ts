@@ -199,6 +199,7 @@ try {
   console.log(
     'Prediction race, illegal first ball, repeated settlement, admin simulation, replay handoff and pinned Ask passed',
   )
+  process.env.CHAT_MODERATION = '1'
   await api(root + '/chat', 422, { text: 'idiot' }, token)
   await api(root + '/chat', 422, { text: 'loser' }, token)
   await assert.rejects(moderate('nice shot'), /unavailable/)
@@ -206,7 +207,12 @@ try {
   await sleep(180)
   assert.equal(first.events.filter((e) => e.type === 'chat').length, 0)
   assert.equal((await api(root + '/chat')).messages.length, 0)
-  for (let i = 0; i < 5; i++) await api(root + '/chat', 200, { text: 'Hello ' + i }, admin)
+  delete process.env.CHAT_MODERATION
+  for (const text of ['idiot', 'loser', 'चूतिया', '👨‍👩‍👧‍👦', '<b>What a finish!</b>']) {
+    assert.equal((await api(root + '/chat', 200, { text }, admin)).message.text, text)
+  }
+  await api(root + '/chat', 400, { text: '  ' }, admin)
+  await api(root + '/chat', 400, { text: 'x'.repeat(321) }, admin)
   await api(root + '/chat', 429, { text: 'one more' }, admin)
   await until(() => first.events.filter((e) => e.type === 'chat').length === 5)
   assert.equal((await api(root + '/chat')).messages.length, 5)

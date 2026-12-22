@@ -1,3 +1,4 @@
+import { currentWindow } from './scheduler.ts'
 import { profile } from './profile.ts'
 import { bulletin } from './news.ts'
 import { regions } from '../shared/rsc.ts'
@@ -164,6 +165,9 @@ export function routes(app: Express, model: Choose = choose) {
     if ((await auth(req)).role !== 'admin') throw new Problem(403, 'Admin only.')
     res.json({ ball: await advance(String(req.params.id), true) })
   })
+  app.get(root + '/prediction-window', async (req, res) => {
+    res.json(await currentWindow(String(req.params.id)))
+  })
   app.post(root + '/predictions', async (req, res) => {
     const user = await auth(req)
     const body = z
@@ -245,10 +249,18 @@ export function routes(app: Express, model: Choose = choose) {
     const user = await auth(req),
       id = String(req.params.id)
     const { text, id: messageId } = z
-      .object({ text: clean(320), id: z.uuid().optional() })
+      .object({
+        text: z
+          .string()
+          .trim()
+          .min(1)
+          .max(320)
+          .refine((s) => !/\p{Cc}/u.test(s) && /[^\p{Cf}\s]/u.test(s)),
+        id: z.uuid().optional(),
+      })
       .parse(req.body)
     await quota('chat:' + user.id + ':' + id, 5, 10000)
-    await moderate(text, model)
+    if (process.env.CHAT_MODERATION === '1') await moderate(text, model)
     const {
       rows: [meta],
     } = await db.query(

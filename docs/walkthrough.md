@@ -7,7 +7,7 @@ Open [Krikbuzz Live](https://krikbuzz-live-eight.vercel.app) in two windows and 
 | 0–15 s | Show the same delivery arriving on both screens. Choose a bucket for the displayed target and confirm. |
 | 15–35 s | On one screen tap the signal indicator and Test reconnect. Let the second screen tick. Inspect the score delta, play the missed balls, pause on one and point to the live score below. Return to live. |
 | 35–55 s | Use the current-innings question. Open Show balls and tap a supporting delivery. Ask about the weather to see the evidence limit. |
-| 55–75 s | Open the leaderboard. Show the pick's actual bucket, points and rank. Switch the visited tab offline with browser network controls and reload the scorecard. Restore connectivity. You can also show rejected abuse and approved chat. |
+| 55–75 s | Open the leaderboard. Show the pick's actual bucket, points and rank. Switch the visited tab offline with browser network controls and reload the scorecard. Restore connectivity. Show fan messages and reactions across two tabs. |
 | 75–90 s | Show the public WSS repeat, 50 × 30 frames, zero misses, 415.5 ms worst latency plus 64.5 ms uncertainty, then explain why a six-figure audience needs multiple gateways. |
 
 ## How does replay avoid missing a concurrent write?

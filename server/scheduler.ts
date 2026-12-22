@@ -3,6 +3,7 @@ import {
   fresh,
   next,
   simulate,
+  target,
   type State,
   type Ball,
   type Outcome,
@@ -77,12 +78,47 @@ function plan(row: Row, origin: number, duration: number): Plan {
   }
   return { origin, duration, deliveries, index: 0 }
 }
-function deadline(p: Plan) {
+function deadline(p: Plan, index = p.index) {
   return (
     p.origin +
-    (p.deliveries.length === 1 ? 0 : Math.floor((p.index * p.duration) / (p.deliveries.length - 1)))
+    (p.deliveries.length === 1 ? 0 : Math.floor((index * p.duration) / (p.deliveries.length - 1)))
   )
 }
+// Publish only the cutoff. Wides and no-balls extend an over, but the first
+// delivery of the predicted over always locks it, even when that ball is illegal.
+export function predictionWindow(k: Clock, row: Row, now: number) {
+  const p = k[k.active]
+  let s = row.state
+  const pick = target(s)
+  if (!p || !pick) return null
+  for (let i = p.index; i < p.deliveries.length; i++) {
+    const at = deadline(p, i)
+    if (at >= k.nextBpl) return { target: pick, now, closesAt: k.nextBpl, pausing: true }
+    s = deliver(s, p.deliveries[i], row.seq + i - p.index + 1, at, k.active).score
+    const after = target(s)
+    if (
+      s.result ||
+      !after ||
+      after.over !== pick.over ||
+      after.innings !== pick.innings ||
+      after.cycle !== pick.cycle
+    )
+      return { target: pick, now, closesAt: at, pausing: false }
+  }
+  return null
+}
+
+export async function currentWindow(room: string) {
+  // One snapshot keeps the cursor and scoreboard consistent during a handoff.
+  const {
+    rows: [row],
+  } = await db.query<Row & { body: Clock }>(
+    "SELECT body, state, seq FROM broadcast JOIN matches ON matches.id=body->>'active' WHERE broadcast.id AND matches.id=$1",
+    [room],
+  )
+  return row ? predictionWindow(row.body, row, Date.now()) : null
+}
+
 function due(k: Clock) {
   const p = k[k.active]
   return p ? Math.min(deadline(p), k.nextBpl) : k.nextBpl

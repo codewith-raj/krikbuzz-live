@@ -234,7 +234,7 @@ export function FanChat({
       <section className="fan-thread" aria-label={s.rsc ? 'RSC conversation' : 'BPL conversation'}>
         <div className="fan-thread-heading between">
           <h3>Conversation</h3>
-          <small>Moderated chat</small>
+          <small>Fan chat</small>
         </div>
         <div
           className="fan-scroll"
@@ -296,7 +296,7 @@ export function FanChat({
                     </span>
                     <small>
                       {pending === m.id ? (
-                        'Checking…'
+                        'Sending…'
                       ) : (
                         <>
                           {m.game && m.cycle !== s.cycle ? 'Match ' + m.game + ' · ' : ''}
@@ -425,7 +425,7 @@ export function FanChat({
                 : draft.length
                   ? draft.length + ' / 320'
                   : userId
-                    ? 'Messages are checked'
+                    ? '320 characters per message'
                     : 'Sign in to post or react'}
             </small>
           </div>

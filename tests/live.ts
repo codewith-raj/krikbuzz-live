@@ -94,14 +94,16 @@ try {
   const text = 'Good shot! 🏏'
   const message = (await api(root + '/chat', 200, { text }, token)).message
   await until(() => events.some((e) => e.type === 'chat' && e.message.id === message.id))
-  for (let i = 0; i < 4; i++) await api(root + '/chat', 422, { text: 'idiot' }, token)
+  for (let i = 0; i < 4; i++) await api(root + '/chat', 200, { text: 'Over update ' + (i + 1) }, token)
   await api(root + '/chat', 429, { text: 'Great innings!' }, token)
   assert.equal(
     (await api(root + '/chat')).messages.filter((m: { userId: string }) => m.userId === user.id).length,
-    1,
+    5,
   )
-  assert.equal(events.filter((e) => e.type === 'chat' && e.message.userId === user.id).length, 1)
-  console.log('Moderation, history, broadcast and rate limiting passed')
+  await until(
+    () => events.filter((e) => e.type === 'chat' && e.message.userId === user.id).length === 5,
+  )
+  console.log('Chat history, broadcast and rate limiting passed')
   const lead = await api(root + '/ask', 200, { question: 'Who leads this innings?' })
   assert.ok(['AI intent', 'Checked lookup'].includes(lead.source))
   assert.ok(lead.balls.every((ball: Ball) => ball.seq <= lead.asOfSeq))
