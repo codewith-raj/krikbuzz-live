@@ -1,0 +1,10 @@
+{"checked_utc":"2026-12-22T17:55:01.625Z","database_bytes":"40681472","pending_jobs":"0","retried":"0","settlement_mismatches":"0","approved_qa_messages":"3","audit_admins":"0"}
+{"id":"bpl","seq":0,"cycle":188,"first":null,"last":null,"deliveries":0,"annotated":0,"reconstructed":false}
+{"id":"demo","seq":24543,"cycle":229,"first":1,"last":24543,"deliveries":24543,"annotated":24543,"reconstructed":true}
+{"id":"rsc","seq":1514,"cycle":8,"first":1,"last":1514,"deliveries":1514,"annotated":1514,"reconstructed":true}
+{"first":22360,"last":22375,"total":"16","annotated":"16","start_time":"2026-12-22T16:29:56.690Z","end_time":"2026-12-22T16:30:37.481Z","max_gap_ms":"8265","over_3s":"1"}
+{"first":22450,"last":22465,"total":"16","annotated":"16","start_time":"2026-12-22T16:33:32.384Z","end_time":"2026-12-22T16:34:13.318Z","max_gap_ms":"8248","over_3s":"1"}
+{"first":22485,"last":22515,"total":"31","annotated":"31","start_time":"2026-12-22T16:34:59.901Z","end_time":"2026-12-22T16:36:09.653Z","max_gap_ms":"2382","over_3s":"0"}
+{"first":22512,"last":23284,"total":"773","annotated":"773","start_time":"2026-12-22T16:36:02.748Z","end_time":"2026-12-22T17:06:03.458Z","max_gap_ms":"2387","over_3s":"0"}
+{"first":23285,"last":23733,"total":"449","annotated":"449","start_time":"2026-12-22T17:06:05.789Z","end_time":"2026-12-22T17:23:30.959Z","max_gap_ms":"2386","over_3s":"0"}
+{"first":23752,"last":24543,"total":"792","annotated":"792","start_time":"2026-12-22T17:24:15.229Z","end_time":"2026-12-22T17:54:59.732Z","max_gap_ms":"2388","over_3s":"0"}

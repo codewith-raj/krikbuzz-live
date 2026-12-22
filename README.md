@@ -1,10 +1,10 @@
 # Krikbuzz Live
 
-**[Open Krikbuzz Live](https://krikbuzz-live-eight.vercel.app)** · [Health](https://krikbuzz-live-eight.vercel.app/api/health) · [Public test results](docs/production.md) · [Rubric checklist](docs/acceptance.md)
+**[Open the five-over demo](https://krikbuzz-live-eight.vercel.app/?matchId=demo)** · [BPL and Rising Star Cup](https://krikbuzz-live-eight.vercel.app) · [Health](https://krikbuzz-live-eight.vercel.app/api/health) · [Public tests](docs/production.md) · [Rubric](docs/acceptance.md)
 
-Open two tabs. Tap the connection indicator in one, choose **Test reconnect**, and watch the other tab keep scoring. Rejoin, play the missed deliveries, ask who leads the innings and open the evidence. Sign up to predict the next over and join the chat. [90-second demo](docs/walkthrough.md) · [Mobile recap](docs/proof/public/recap.png) · [Desktop](docs/proof/public/1440.png)
+Open the demo in two tabs. Tap the connection indicator in one, choose **Test reconnect**, and watch the other tab keep scoring. Rejoin, play the missed deliveries, ask who leads the innings and open the evidence. Sign up to predict the next over and join the chat. [90-second demo](docs/walkthrough.md) · [Mobile recap](docs/audit/recap.png) · [Desktop](docs/audit/1440.png)
 
-The public build runs on Vercel Hobby with persistent Neon Free PostgreSQL, WSS and a private Qwen model. Two 50-client runs delivered 3,000 ordered live frames. Worst latency was 415.5 ms across those runs. A previous release missed the target. [Usage limits, timings and commands](docs/production.md) include that failure. Free quotas can pause the demo.
+The independent demo writes to Neon PostgreSQL every 2.25 seconds plus scheduling overhead. The tournament broadcast keeps its own clock. Both use the same raw WebSocket protocol and server-side Qwen model. **50 clients, 30 minutes** on the public demo yielded 38,650 ordered observations including replay, zero missing or duplicate balls, 707 ms maximum live latency and a 2.388 s maximum persisted gap. A separate run with concurrent load groups exceeded one second. [Results and limits](docs/production.md) · [Raw data](docs/audit/isolated-soak.json)
 
 ## Live tournaments
 
@@ -28,7 +28,7 @@ Open **Full scorecard** for the batting and bowling tables, dismissal details, p
 
 Open **Match AI** on desktop or **Ask** on mobile to see both teams, the live score, run rate and recent scoring. Suggested questions change for the chase and result. **Voice Ask** uses browser speech recognition where supported. Review or edit the transcript before submitting. Every answer is pinned to a match and sequence. Select **Show balls** to inspect the supporting deliveries, or **Ask again** to refresh the answer. **History** keeps the last 30 questions and answers per room, in the current tab for guests and in PostgreSQL for signed-in fans. Clear them from History.
 
-Open **Fan chat** to follow the score and latest deliveries while reading the conversation. Choose one of eight team badges or use the neutral BPL badge. Your account saves the choice for new posts. Each message keeps its original badge. Signed-in fans can select one emoji per match and per message. Pick another emoji to switch or select the same one again to remove it. Match reactions start fresh each fixture. Guests can read messages and see totals. Signed-in fans can post plain text without a keyword or AI filter. Messages are limited to 320 characters and five posts per fan per room in ten seconds. Enabling `CHAT_MODERATION=1` restores the original hackathon moderation policy and requires a working classifier.
+Open **Fan chat** to follow the score and latest deliveries while reading the conversation. Choose one of eight team badges or use the neutral BPL badge. Your account saves the choice for new posts. Each message keeps its original badge. Signed-in fans can select one emoji per match and per message. Pick another emoji to switch or select the same one again to remove it. Match reactions start fresh each fixture. Guests can read messages and see totals. Chat is plain text. Each account gets five valid attempts per match in ten seconds. High-confidence rules reject abuse before inference. Other messages require AI approval. Blocked or uncertain messages never enter visible history or the outbox.
 
 Select **Predict an over** for live runs, team crests, run rate and legal deliveries. Confirm a range before the first ball. The history filters by match or season and shows your pick, actual runs, status and points. Only settled picks count towards season points. All-time fan rankings remain separate.
 
@@ -41,9 +41,9 @@ All eight teams start on zero points. Each plays the other seven twice, reversin
 | 59 | Qualifier | Semifinal loser vs quarterfinal winner |
 | 60 | Final | Semifinal winner vs qualifier winner |
 
-A tied playoff goes to the higher league seed. The final result moves into Seasons and the next opening fixture waits for its scheduled slot. The public BPL feed is a curated simulation. Reproducible delivery seeds give Patna Pirates an unbeaten league run and Ritik Raj the scoring lead. Rankings, NRR, prediction points and the bracket use recorded play. Run `npm run test:season` against the isolated test database to replay all 60 matches and check every result.
+A tied playoff goes to the higher league seed. The final result moves into Seasons and the next opening fixture waits for its scheduled slot. One deterministic seed formula drives every new BPL game. No team or batter receives a preferred stream. Existing historical results remain unchanged. Rankings, NRR, prediction points and the bracket use recorded play. Run `npm run test:season` against the isolated test database to replay all 60 matches and check every result.
 
-The automated schedule owns both rooms. A scheduled room rejects forced deliveries and manual resets.
+The automated schedule owns the two T20 rooms. Admin simulation advances the independent five-over demo by one real persisted delivery. A scheduled room rejects forced deliveries and manual resets.
 
 ## Local quick start
 
@@ -66,6 +66,8 @@ Google Identity Services offers its account button and One Tap where supported. 
 
 ## Architecture
 
+[Clock, transactions and failure recovery](docs/architecture.md) · [Production runbook](docs/deployment.md)
+
 ```text
 React + IndexedDB  <--- HTTP / raw WS --->  Express + ws room
                                                 |      ^
@@ -79,7 +81,7 @@ React + IndexedDB  <--- HTTP / raw WS --->  Express + ws room
                                annotations + summaries -> outbox
 ```
 
-The public deployment runs the simulator, Web Push and llama.cpp in a Singapore daemon. The HTTP and WebSocket function reads the PostgreSQL outbox. The self-hosted Node configuration below supports Redis fan-out and an OpenAI-compatible provider. Score, replay, predictions, fan chat and local lookup work without a model in the default configuration. Push needs VAPID keys.
+The public deployment runs the simulator, Web Push and llama.cpp in a Singapore daemon. The HTTP and WebSocket function reads the PostgreSQL outbox. The self-hosted Node configuration below supports Redis fan-out and an OpenAI-compatible provider. Without a model, scoring, replay, predictions and local lookup continue. New chat fails closed. The old CHAT_MODERATION flag has no effect. Push needs VAPID keys.
 
 The simulation runs without viewers while the worker is active. All scheduler processes check a shared PostgreSQL clock under a row lock. Each successful tick allocates a sequence and commits everything before publishing. An instance serializes a live frame once for its room. The outbox retries on failure, and an independent per-room cursor scan repairs missing sequences. Socket replay buffers new writes before reading the cutoff. IndexedDB stores only the latest public scorecard and its contiguous cursor. [How replay, Ask and scaling work](docs/walkthrough.md)
 
@@ -97,10 +99,10 @@ JSON over one origin. Use `Content-Type: application/json` and `Authorization: B
 | PATCH /api/profile | Bearer required. Send name (1–40 characters), bplTeam and rscTeam (team code or null). Returns the updated profile. |
 | GET /api/schedule | Server time, active room, next BPL slot and handoff time |
 | GET /api/tournaments | Tables, results, bracket, players and recent completed seasons for both competitions |
-| GET /api/matches | `{matches:[{id,seq,cycle,innings,over,runs,wickets,legalBalls,first,nextPrediction,balls,...}]}`. The active room is first. Use the additional schedule field and optional ?active=1 filter. Both demo and rsc support the room routes below. |
+| GET /api/matches | `{matches:[{id,seq,cycle,innings,over,runs,wickets,legalBalls,first,nextPrediction,balls,...}]}`. The demo is first. Use ?active=1 for only the live tournament. Use schedule.matchId or the returned snapshot id for room routes. The legacy schedule.active value demo means BPL. |
 | GET /api/matches/demo/balls?since=100 | `{balls:[...]}` with every seq above 100 through the read cutoff. Default cursor 0. Optional through sets an inclusive upper sequence for historical evidence. |
 | WS /ws?matchId=demo&since=100 | One JSON frame per delivery, `{type:"ball",seq,matchId,timestamp,cycle,innings,over,label,striker,nonStriker,bowler,batRuns,extra,extras,totalRuns,legal,wicket,dismissal,score,...}`. `replay-complete` carries cutoff. Other types are `commentary`, `chat`, `reaction` (target, revision and counts only), `leaderboard`, `summary`. |
-| GET /api/matches/demo/prediction-window | Returns `{target,now,closesAt,pausing}` in the active scheduled room with times in Unix milliseconds. Returns null outside an active prediction window. |
+| GET /api/matches/:id/prediction-window | Returns `{target,now,closesAt,pausing}` in the active scheduled room with times in Unix milliseconds. Returns null for the independent demo and outside an active tournament prediction window. |
 | POST /api/matches/demo/predictions | Fan or admin. Use the current target, e.g. `{"innings":1,"over":3,"bucket":"6-10"}`. Returns `{prediction}`. GET with bearer returns `{predictions}` for your latest 20. Append `?season=current` to GET for all picks this season including settled over runs. |
 | GET /api/matches/demo/leaderboard | `{leaderboard:[{rank,id,name,points}]}` |
 | POST /api/matches/demo/chat | Fan or admin. `{"text":"What an over!"}` returns `{message}`. GET returns `{messages}` with up to 60 entries. New messages can include `team`, `cycle` and BPL match number `game`. |
@@ -114,12 +116,12 @@ JSON over one origin. Use `Content-Type: application/json` and `Authorization: B
 | GET /api/matches/demo/summaries | Latest eight innings reports with evidence IDs. Older reports remain persisted. |
 | GET /api/matches/demo/push | Public VAPID key or null. Authenticated POST accepts a browser subscription and DELETE accepts `{endpoint}`. |
 
-Bad inputs return 400, expired or absent auth 401, wrong role 403, missing match 404, conflict 409, oversized payload 413, rate limits 429 with Retry-After. Optional moderation can return 422 for rejected messages or 503 for uncertain decisions. Errors have a top-level `error`. See [shared types and scoring](shared/cricket.ts).
+Bad inputs return 400, expired or absent auth 401, wrong role 403, missing match 404, conflict 409, oversized payload 413, rate limits 429 with Retry-After. Moderation returns 422 for rejected messages or 503 for uncertain decisions. Errors have a top-level `error`. See [shared types and scoring](shared/cricket.ts).
 
 ## Match conventions
 
 - The first live BPL fixture pairs Patna Pirates with Punjabi Patakhas. New BPL fixtures are T20. Each side gets up to 120 legal deliveries or ten wickets, with the chase closing as soon as the target is reached. Five bowlers rotate in order for up to four overs each. Existing five-over fixtures keep their original limits through both innings and replay. Outcomes are seeded. Wides and no-balls add one extra, retain the legal slot and may repeat a display label. No-ball bat runs are zero in this simulator. Free hits suppress bowled dismissals. No other dismissal type is simulated. Overs use integer division and remainder. Rates use legal deliveries and return zero where undefined.
-- The score after an innings end stays visible until the next delivery. IDs remain `demo` for BPL and `rsc` for the Rising Star Cup. One-based over 4 contains 3.1–3.6. A completed over's strip stays visible until the next delivery. The server offers one target. An over locks on its first delivery, including extras. The last over offers the next innings or next league fixture opener. Across playoff boundaries picks pause until the next fixture begins. Picks close after the final. The UI includes optional cycle to guard stale submissions. Three-field clients always address the currently offered target. A three-field body alone cannot distinguish identical numbers a full cycle apart.
+- The score after an innings end stays visible until the next delivery. Replay cursors are independent for `demo`, `bpl` and `rsc`. Each exhibition uses BPL squads and five overs per side. Exhibition statistics do not enter T20 standings. One-based over 4 contains 3.1–3.6. A completed over's strip stays visible until the next delivery. The server offers one target. An over locks on its first delivery, including extras. The last over offers the next innings or next league fixture opener. Across playoff boundaries picks pause until the next fixture begins. Picks close after the final. The UI includes optional cycle to guard stale submissions. Three-field clients always address the currently offered target. A three-field body alone cannot distinguish identical numbers a full cycle apart.
 - Buckets are `0-5`, `6-10`, `11+`. A started partial over settles on its actual total including extras. A never-started pick is void. Exact earns 10, adjacent 3, far 0. Scores accumulate across cycles for each public match ID. Equal totals sort by ascending user UUID.
 - AI chooses only approved event templates, grounded summary variants or validated lookup intents. The renderer computes every statistic from a pinned cycle. Generic leader means match leader. Wickets, boundaries and last completed over refer to the current innings. With unavailable AI, the interface labels basic commentary, score reports and local lookups. Jobs retry independently of the simulation.
 
@@ -130,6 +132,7 @@ npm run lint
 npm run typecheck
 npm test
 npm run test:contract
+npm run test:cloud
 npm run test:scheduler
 npm run test:season
 npm run build
@@ -141,6 +144,6 @@ npm run rebuild
 npm run test:realtime -- --base-url http://localhost:3000 --clients 50 --balls 30
 ```
 
-Integration tests create and drop only their own random schema in the dedicated test database. Ports 3191–3197 must be free. On Windows the browser suite uses installed Chrome when available. Set `CHROME_CHANNEL` to override. Dual tests need `TEST_REDIS_URL`. To run both web replicas manually use `docker compose --profile dual up --build` on ports 3000 and 3001. Rebuild verifies the stored projection by replaying the current cycle in memory. The load test targets a running service. Use `npm run test:provider` only with authorized live model access. `npm run test:push` uses port 3196, temporary VAPID keys, isolated Chrome and a real browser push subscription. It checks that the background worker completes `showNotification` once for the live wicket. [Recorded run](docs/proof/push.txt). A visible OS banner was not confirmed.
+Integration tests create and drop only their own random schema in the dedicated test database. Ports 3191–3198 must be free. On Windows the browser suite uses installed Chrome when available. Set `CHROME_CHANNEL` to override. Dual tests need `TEST_REDIS_URL`. To run both web replicas manually use `docker compose --profile dual up --build` on ports 3000 and 3001. Rebuild verifies the stored projection by replaying the current cycle in memory. The load test targets a running service. Use `npm run test:provider` only with authorized live model access. `npm run test:push` uses port 3196, temporary VAPID keys, isolated Chrome and a real browser push subscription. It checks that the background worker completes `showNotification` once for the live wicket. [Recorded run](docs/proof/push.txt). A visible OS banner was not confirmed.
 
-**Observed on local Windows, Node 22.13.1** · Four unit tests, HTTP/WS contracts, eight Chrome tests and two-process Redis checks passed. The [50-client run](docs/proof/load.txt) delivered 1,500/1,500 frames. Latency in milliseconds was p50 36, p95 66, p99 67, max 68. [Measurement method](docs/measurement.md). See the separate [public measurements](docs/production.md) for the hosted configuration.
+[Verification evidence](docs/acceptance.md) covers local unit, contract, browser and two-process Redis tests, the live model, deployment handover and sustained WSS checks. The [runbook](docs/deployment.md) includes the public test commands and fallback procedures.

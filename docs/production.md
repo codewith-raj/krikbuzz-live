@@ -1,56 +1,49 @@
-# Public verification
+# Production verification · 22 December 2026
 
-[Play Krikbuzz Live](https://krikbuzz-live-eight.vercel.app) · [Health](https://krikbuzz-live-eight.vercel.app/api/health) · [Match snapshot](https://krikbuzz-live-eight.vercel.app/api/matches) · [Deployment details for the team](https://vercel.com/ritik-rajs-projects-379ff15d/krikbuzz-live/99swdSsxPtG4xN3B2YYq2R1gLgFL)
+[Five-over demo](https://krikbuzz-live-eight.vercel.app/?matchId=demo) · [Tournament broadcast](https://krikbuzz-live-eight.vercel.app/) · [Tested source](https://github.com/codewith-raj/krikbuzz-live/commit/5ee74869f45f53a9a37c2810672ffda1c4678aac) · [Vercel release](https://vercel.com/ritik-rajs-projects-379ff15d/krikbuzz-live/1gkwFDP5zQrvu96Gw1CjLUATraYw)
 
-Tested on 21 December 2026 from Windows with Node 22.13.1 and Chrome. The Vercel Hobby function and simulator run in Singapore with persistent Neon Free PostgreSQL. Public reads use the ordinary HTTPS alias without a deployment token. Application source is recorded in local commit `03dc359`. The evidence and test harness have separate commits.
+**The required production contracts and isolated 50-client soak passed.** The same release exceeded the maximum latency threshold when multiple load groups overlapped. Measurements came from Windows, Node 22.13.1 and Chrome against the Singapore deployment. [Rubric](acceptance.md) · [Reproduction commands](deployment.md#release-acceptance-and-incident-response).
 
-## Public WSS results
+## Changes verified
 
-Each row covers 50 concurrent clients receiving the same 30 new deliveries, cross-checked against REST. Each row had zero misses, duplicates or out-of-order deliveries. Times are milliseconds. The last column adds the clock uncertainty to the worst sample.
+| Check | Before | After |
+| --- | --- | --- |
+| Availability | [11bb308 snapshots](audit/baseline.json) 16.339 seconds apart showed demo stuck at 22061 without a target during RSC | Five-over demo continued independently of the T20 clock. |
+| Deployment gap | Two worker changes took 8,265 and 8,248 ms between deliveries | With a 25-second outgoing timer grace period the next [rollout sample](audit/storage.txt) covered 22485–22515 with a maximum gap of 2,382 ms. |
+| Sequence | Previous broadcast ended at 22061 | [PostgreSQL](audit/release-storage.txt) contained every sequence 1–23741, 23,741 annotations, 426 reports and a matching rebuilt score. |
+| Fairness | Fixture-specific seeds favored a team and player | A single deterministic formula. [Full local season](audit/local.txt) ended with Rajputana Rebels and Aman Roy. Historical results remain intact. |
+| Chat | Moderation disabled | Mandatory classification, abuse 422 and sixth attempt 429 with Retry-After. Only approved messages persisted and broadcast. |
 
-| Release and raw evidence | Sequences | Samples | p50 | p95 | p99 | Max | Uncertainty | Max + uncertainty |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| [Earlier build, failed](proof/public/prior-failed-load.json) | 75–104 | 1,500 | 163.5 | 667.5 | 2,196.5 | 7,565.5 | 69.5 | 7,635 |
-| [Deployed build, passed](proof/public/load.txt) | 381–410 | 1,500 | 117 | 161 | 175 | 203 | 64 | 267 |
-| [Same build, passed again](proof/public/repeat.txt) | 511–540 | 1,500 | 109.5 | 150.5 | 197.5 | 415.5 | 64.5 | 480 |
+## Timing
 
-The earlier maximum exceeded one second. Concurrent downloads and an earlier 145 ms polling interval differed from the final runs. Their individual impact was not isolated. The final cloud outbox poll runs every 85 ms plus query time while rooms are active. Inter-ball gaps were 2,265–2,278 ms and 2,265–2,271 ms. In each passing run five disconnected clients recovered three deliveries apiece and continued live. The logs include individual misses and maxima. [Clock and replay methodology](measurement.md) explains uncertainty and excludes historical frames. These are finite observations from one network.
+Server timestamps precede insert. Timings include commit, gateway delay, network and client scheduling, corrected using HTTPS time samples. Historical replay is checked separately. Gap means elapsed time between stored timestamps. [Method](measurement.md) · [Probe](../tests/soak.mjs).
 
-## Functional evidence
+| Evidence | Scope | Live / replay | p50 / p95 / p99 ms | Max + uncertainty ms | Max gap ms | Result |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| [cec1349](audit/load.txt) | 50 × 30 | 1500 / 15 | 127.5 / 195.5 / 398.5 | 452.5 + 70.5 | 2375 | Pass |
+| [1b6e600](audit/final-load.txt) | 50 × 30 | 1500 / 15 | 119.5 / 178.5 / 207.5 | 359.5 + 66 | 2385 | Pass |
+| [Rollout A](audit/soak.json) | 30m 2s, 50 clients | 37706 / 694 | 124 / 270 / 530 | 2291 + 111.5 | 8265 | Failed latency and cadence |
+| [Rollout B](audit/final-soak.json) | 30m 2s, 50 clients | 37835 / 665 | 130.5 / 315.5 / 506.5 | 2319.5 + 127 | 8248 | Failed latency and cadence |
+| [5ee7486 with concurrent probes](audit/release-soak.json) | 30m 2s, 50 clients | 37875 / 725 | 144 / 328.5 / 653 | 2333 + 142 | 2387 | Failed latency |
+| [5ee7486 isolated](audit/isolated-soak.json) | 30m 1.9s, 50 clients | 37970 / 680 | 117.5 / 165 / 180 | 707 + 105.5 | 2388 | Pass |
+| [5ee7486 independent repeat](audit/candidate-load.txt) | 50 × 30 | 1500 / 15 | 116.5 / 161.5 / 174.5 | 378.5 + 66 | 2379 | Pass |
 
-- [Public API and raw sockets](proof/public/contract.txt) passed authentication, role checks, an authorized advance, exclusive replay, errors, pick settlement and rank, accepted chat with history and broadcast, abuse rejection, throttling, grounded Ask and summaries. Temporary verification accounts were removed.
-- [Read-only Neon check](proof/public/storage.txt) found 532 unique consecutive sequences from 1, 532 annotated deliveries and 17 reports at one snapshot. Replaying cycle 9 from stored deliveries reproduced the full score projection. The database retained earlier sequences across releases.
-- [Public AI results](proof/public/ask.txt) covered eight intents against freshly fetched ball records at each answer cutoff, unsupported scope and an instruction to fabricate a total. A separate window had 147/147 annotations after excluding the three newest deliveries. All eight recent AI summaries had three highlights. The [isolated provider check](proof/provider.txt) also used real Qwen weights.
-- [Chrome](proof/public/browser.txt) passed keyboard checks, ten seconds disconnected with the other tab active, catch-up, evidence, offline refresh, disabled writes and online recovery. Review [360 px](proof/public/360.png), [390 px](proof/public/390.png), [768 px](proof/public/768.png), [1440 px](proof/public/1440.png), [recap](proof/public/recap.png) and [evidence](proof/public/evidence.png).
-- [Fan actions](proof/public/fan.txt) passed a delayed snapshot, signup with a pending pick, lock, settlement, sign-out, login and rejected chat. The first voice harness failed to insert a transcript. An explicit browser script fixed the harness and exercised editing, real Ask and permission denial. Physical microphone capture remains unverified.
-- [Background push](proof/public/push.txt) registered in Chrome, closed the match tab, observed one fulfilled service worker notification call for live wicket 401 and unsubscribed. Physical OS banner appearance and prolonged silence after unsubscribe were not observed.
-- [Local contracts](proof/contract.txt) exercise races, missing publishes, role injection, retries, quotas and deterministic scoring. [Redis failover](proof/dual.txt) exercised two local Node processes, restart and switching instances. The public deployment uses the PostgreSQL outbox. No production fault injection, test schema resets or public Redis failover were performed.
+Each long test forced 20 client disconnects across four batches and recovered other socket closures automatically. The rollout tests crossed releases. Short tests checked five reconnects after the live interval.
 
-## AI behavior and limits
+The overlapping release run covered 772 balls, 14 fixtures and 26 innings changes. All 50 clients received the entire ordered range with zero misses or duplicates. Six balls took at least one second to reach one or more clients. Sequences 22709, 22827, 22832 and 22833 also showed elevated latency in other groups. This does not isolate the network, client or gateway. All 772 balls had commentary. The longest uninterrupted receive gap was 4,017 ms and the longest including disconnections was 9,121 ms.
 
-The [daemon](../server/daemon.ts) runs [Qwen2.5-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) through llama.cpp on loopback. The [build](../Dockerfile.simulator) verifies the pinned [Q4_K_M weights](https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF) by SHA-256. There is no metered LLM endpoint. Separate Ask and moderation consumers and background jobs share two inference slots and the daemon CPU. The model selects constrained choices and can misclassify intent or chat. Explicit stat requests can override a conflicting prediction and display **Checked lookup**. Statistics, names and evidence always come from the scorebook. Unavailable inference gives local lookup and basic text, and chat runs without filtering by default. Set `CHAT_MODERATION=1` to block rejected or uncertain chat.
+The isolated run began at 17:24:13 UTC on the same alias, after the other load groups ended. All 50 peers received 23753–24525 exactly once, 38,650 observations across 14 fixtures and 25 innings transitions. The harness observed 270 closes including 20 forced disconnections, no handshake errors and no cutoff or sequence issues. All 773 deliveries had commentary. The maximum live latency including uncertainty was 812.5 ms. The maximum receive gap was 2,893 ms within an uninterrupted live socket interval and 9,752 ms including intentional disconnections. The overnight reliability of the free tier and a sub-second maximum at higher concurrency remain unproven.
 
-[Vercel Hobby daemon quotas](https://vercel.com/docs/daemons/limits) are shared across the team. Either 5 active CPU-hours or 420 GB-hours of provisioned memory per month can stop the daemon. At 1 GiB, memory alone prevents a full month of continuous operation. Inference may exhaust CPU earlier. [Neon Free](https://neon.com/docs/introduction/plans) also limits compute, storage and transfer. Check both dashboards before judging. If the daemon stops while the database and function are available, connected sockets can still advance overdue deliveries. Unattended scoring, inference and push require the daemon. [WebSocket connections](https://vercel.com/docs/functions/websockets) close at the function duration limit, configured here as 300 seconds. The client reconnects using its saved cursor.
+## Public behavior
 
-## Repeat the checks
+- [REST and raw WSS](audit/release-contract.txt) covered 300 historical balls plus live frames, a persisted admin delivery, reauthorization after demotion, a 10-point and one-token win, approved and rejected chat, evidence and AI summaries. Synthetic QA identities, picks and three authorized messages remain. No user or tournament history was reset.
+- [Chrome](audit/release-browser.txt) covered two tabs, replay, keyboard, Ask, offline reload and catch-up. [UI checks](audit/release-ui.txt) covered both views. [Push](audit/release-push.txt) resolved one notification for wicket 23736 with the tab closed. Visible OS presentation remains unverified.
+- Public captures at [360](audit/360.png), [390](audit/390.png), [768](audit/768.png) and [1440](audit/1440.png) pixels show the score and picks. [Reconnect recap](audit/recap.png) and [evidence](audit/evidence.png) show the replay flow.
 
-Run after `npm ci` on a machine with Chrome. The following PowerShell commands use the public alias and require no operator access. Avoid simultaneous load tests and manual simulation.
+## Hosting
 
-```powershell
-$origin = 'https://krikbuzz-live-eight.vercel.app'
-Invoke-RestMethod "$origin/api/health"
-npm.cmd run test:public -- $origin
-node --import tsx tests/evidence.ts $origin
-npm.cmd run test:realtime -- --base-url $origin --clients 50 --balls 30
-```
+- Vercel CLI reported the Singapore simulator ready 1/1 and an instance start of 16:35:46 UTC. After the release probe and before the push check, PostgreSQL recorded another 449 annotated deliveries with a maximum gap of 2,386 ms. No audit load group was connected in this interval. Other viewer counts were unknown.
+- [Vercel Hobby team snapshot](audit/usage.json) at 17:27 UTC showed 43.69/360 GB-hours of function memory, 0.39/4 hours of active CPU and 18,013/1,000,000 function invocations. The function has a [300-second duration limit](https://vercel.com/docs/functions/limitations). The [daemon lifecycle](https://vercel.com/docs/daemons/managing-daemons) allows worker overlap. The simulator uses one 1 GiB instance.
+- Vercel reported Neon Free as Available. [Published allowances](https://neon.com/docs/introduction/plans) include 100 CU-hours per project monthly and 1 GB of PostgreSQL storage. Remaining project compute and egress, backup coverage and independent uptime monitoring were unverified. Continuous use at 0.25 CU would consume 180 CU-hours over 30 days. This is a capacity scenario. Permanent history also consumes finite storage. Ensure adequate capacity before promising uninterrupted service.
 
-The following checks are for the project operator only. Verify the linked project, HTTPS origin and production POSTGRES_URL refer to this same deployment. The first check uses a read-only transaction. Commands with `--writes` create temporary random identities, exercise real interactions and clean up their own records. The contract run includes a real admin delivery and a visible chat message. The push test waits for a natural wicket. Run sequentially outside a judging session.
-
-```powershell
-vercel.cmd env run -e production -- node --import tsx tests/public-storage.ts
-vercel.cmd env run -e production -- node --import tsx tests/live.ts $origin --writes
-vercel.cmd env run -e production -- node --import tsx tests/public-fan.ts $origin --writes
-vercel.cmd env run -e production -- node --import tsx tests/public-push.ts $origin --writes
-```
-
-See [deployment and recovery](deployment.md) and the [full checklist](acceptance.md).
+[Recovery procedures](deployment.md) cover worker loss, rollout and backups. No paid upgrade, destructive production fault or restore was performed.

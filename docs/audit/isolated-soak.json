@@ -1,0 +1,8597 @@
+{
+  "summary": {
+    "base": "https://krikbuzz-live-eight.vercel.app",
+    "room": "demo",
+    "began": "2026-12-22T17:24:13.636Z",
+    "elapsedMs": 1801904,
+    "clients": 50,
+    "startExclusive": 23752,
+    "end": 24525,
+    "count": 773,
+    "inningsChanges": 25,
+    "fixtures": 14,
+    "annotatedAtEnd": 773,
+    "missing": 0,
+    "duplicates": 0,
+    "issues": 0,
+    "live": 37970,
+    "replay": 680,
+    "p50": 117.5,
+    "p95": 165,
+    "p99": 180,
+    "max": 707,
+    "uncertainty": 105.5,
+    "upper": 812.5,
+    "maxInterBall": 2388,
+    "maxArrivalGap": 9752,
+    "maxContinuousGap": 2893
+  },
+  "clocks": [
+    {
+      "at": 1797960251654,
+      "offset": 2820.5,
+      "error": 61.5
+    },
+    {
+      "at": 1797960554671,
+      "offset": 2811.5,
+      "error": 62.5
+    },
+    {
+      "at": 1797960854911,
+      "offset": 2805.5,
+      "error": 62.5
+    },
+    {
+      "at": 1797961154730,
+      "offset": 2805,
+      "error": 67
+    },
+    {
+      "at": 1797961455362,
+      "offset": 2794,
+      "error": 63
+    },
+    {
+      "at": 1797961754447,
+      "offset": 2787.5,
+      "error": 62.5
+    },
+    {
+      "at": 1797962054802,
+      "offset": 2782,
+      "error": 64
+    }
+  ],
+  "issues": [],
+  "drops": [
+    {
+      "i": 7,
+      "code": 1006,
+      "seq": 23829,
+      "forced": true,
+      "at": 1797960433982
+    },
+    {
+      "i": 6,
+      "code": 1006,
+      "seq": 23829,
+      "forced": true,
+      "at": 1797960433982
+    },
+    {
+      "i": 5,
+      "code": 1006,
+      "seq": 23829,
+      "forced": true,
+      "at": 1797960433982
+    },
+    {
+      "i": 4,
+      "code": 1006,
+      "seq": 23829,
+      "forced": true,
+      "at": 1797960433982
+    },
+    {
+      "i": 3,
+      "code": 1006,
+      "seq": 23829,
+      "forced": true,
+      "at": 1797960433982
+    },
+    {
+      "i": 29,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960552475
+    },
+    {
+      "i": 23,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960552476
+    },
+    {
+      "i": 13,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960552483
+    },
+    {
+      "i": 43,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960552487
+    },
+    {
+      "i": 40,
+      "code": 1006,
+      "seq": 23881,
+      "forced": false,
+      "at": 1797960553445
+    },
+    {
+      "i": 38,
+      "code": 1006,
+      "seq": 23881,
+      "forced": false,
+      "at": 1797960553491
+    },
+    {
+      "i": 35,
+      "code": 1006,
+      "seq": 23881,
+      "forced": false,
+      "at": 1797960553517
+    },
+    {
+      "i": 19,
+      "code": 1006,
+      "seq": 23881,
+      "forced": false,
+      "at": 1797960553583
+    },
+    {
+      "i": 26,
+      "code": 1006,
+      "seq": 23881,
+      "forced": false,
+      "at": 1797960553584
+    },
+    {
+      "i": 49,
+      "code": 1006,
+      "seq": 23881,
+      "forced": false,
+      "at": 1797960553603
+    },
+    {
+      "i": 10,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557250
+    },
+    {
+      "i": 11,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557263
+    },
+    {
+      "i": 2,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557272
+    },
+    {
+      "i": 12,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557304
+    },
+    {
+      "i": 0,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557323
+    },
+    {
+      "i": 34,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557335
+    },
+    {
+      "i": 32,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557339
+    },
+    {
+      "i": 30,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557350
+    },
+    {
+      "i": 9,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557364
+    },
+    {
+      "i": 28,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557367
+    },
+    {
+      "i": 8,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557367
+    },
+    {
+      "i": 44,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557367
+    },
+    {
+      "i": 15,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557372
+    },
+    {
+      "i": 36,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557380
+    },
+    {
+      "i": 31,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557388
+    },
+    {
+      "i": 39,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557392
+    },
+    {
+      "i": 24,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557401
+    },
+    {
+      "i": 20,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557406
+    },
+    {
+      "i": 18,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557406
+    },
+    {
+      "i": 41,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557410
+    },
+    {
+      "i": 21,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557415
+    },
+    {
+      "i": 37,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557424
+    },
+    {
+      "i": 47,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557424
+    },
+    {
+      "i": 25,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557429
+    },
+    {
+      "i": 27,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557430
+    },
+    {
+      "i": 46,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557430
+    },
+    {
+      "i": 16,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557440
+    },
+    {
+      "i": 42,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557450
+    },
+    {
+      "i": 48,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557460
+    },
+    {
+      "i": 1,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557464
+    },
+    {
+      "i": 33,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557469
+    },
+    {
+      "i": 22,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557477
+    },
+    {
+      "i": 45,
+      "code": 1006,
+      "seq": 23880,
+      "forced": false,
+      "at": 1797960557488
+    },
+    {
+      "i": 17,
+      "code": 1006,
+      "seq": 23881,
+      "forced": false,
+      "at": 1797960558370
+    },
+    {
+      "i": 14,
+      "code": 1006,
+      "seq": 23881,
+      "forced": false,
+      "at": 1797960558434
+    },
+    {
+      "i": 7,
+      "code": 1006,
+      "seq": 23961,
+      "forced": false,
+      "at": 1797960746580
+    },
+    {
+      "i": 4,
+      "code": 1006,
+      "seq": 23961,
+      "forced": false,
+      "at": 1797960746612
+    },
+    {
+      "i": 6,
+      "code": 1006,
+      "seq": 23961,
+      "forced": false,
+      "at": 1797960746644
+    },
+    {
+      "i": 3,
+      "code": 1006,
+      "seq": 23961,
+      "forced": false,
+      "at": 1797960746649
+    },
+    {
+      "i": 5,
+      "code": 1006,
+      "seq": 23961,
+      "forced": false,
+      "at": 1797960746661
+    },
+    {
+      "i": 13,
+      "code": 1006,
+      "seq": 24009,
+      "forced": false,
+      "at": 1797960858187
+    },
+    {
+      "i": 43,
+      "code": 1006,
+      "seq": 24009,
+      "forced": false,
+      "at": 1797960858198
+    },
+    {
+      "i": 23,
+      "code": 1006,
+      "seq": 24009,
+      "forced": false,
+      "at": 1797960858232
+    },
+    {
+      "i": 29,
+      "code": 1006,
+      "seq": 24009,
+      "forced": false,
+      "at": 1797960858270
+    },
+    {
+      "i": 40,
+      "code": 1006,
+      "seq": 24010,
+      "forced": false,
+      "at": 1797960859118
+    },
+    {
+      "i": 38,
+      "code": 1006,
+      "seq": 24010,
+      "forced": false,
+      "at": 1797960859172
+    },
+    {
+      "i": 19,
+      "code": 1006,
+      "seq": 24010,
+      "forced": false,
+      "at": 1797960859251
+    },
+    {
+      "i": 35,
+      "code": 1006,
+      "seq": 24010,
+      "forced": false,
+      "at": 1797960859263
+    },
+    {
+      "i": 26,
+      "code": 1006,
+      "seq": 24010,
+      "forced": false,
+      "at": 1797960859285
+    },
+    {
+      "i": 49,
+      "code": 1006,
+      "seq": 24010,
+      "forced": false,
+      "at": 1797960859285
+    },
+    {
+      "i": 11,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960862934
+    },
+    {
+      "i": 2,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960862979
+    },
+    {
+      "i": 10,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960862979
+    },
+    {
+      "i": 0,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960862999
+    },
+    {
+      "i": 15,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863040
+    },
+    {
+      "i": 30,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863045
+    },
+    {
+      "i": 34,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863046
+    },
+    {
+      "i": 44,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863057
+    },
+    {
+      "i": 32,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863058
+    },
+    {
+      "i": 9,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863061
+    },
+    {
+      "i": 8,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863073
+    },
+    {
+      "i": 18,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863074
+    },
+    {
+      "i": 39,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863074
+    },
+    {
+      "i": 24,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863082
+    },
+    {
+      "i": 36,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863090
+    },
+    {
+      "i": 31,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863097
+    },
+    {
+      "i": 21,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863104
+    },
+    {
+      "i": 37,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863109
+    },
+    {
+      "i": 46,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863112
+    },
+    {
+      "i": 28,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863116
+    },
+    {
+      "i": 27,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863117
+    },
+    {
+      "i": 47,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863123
+    },
+    {
+      "i": 12,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863136
+    },
+    {
+      "i": 16,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863136
+    },
+    {
+      "i": 42,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863144
+    },
+    {
+      "i": 48,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863149
+    },
+    {
+      "i": 1,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863158
+    },
+    {
+      "i": 22,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863163
+    },
+    {
+      "i": 41,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863169
+    },
+    {
+      "i": 20,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863169
+    },
+    {
+      "i": 25,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863195
+    },
+    {
+      "i": 45,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863198
+    },
+    {
+      "i": 33,
+      "code": 1006,
+      "seq": 24011,
+      "forced": false,
+      "at": 1797960863198
+    },
+    {
+      "i": 17,
+      "code": 1006,
+      "seq": 24012,
+      "forced": false,
+      "at": 1797960864116
+    },
+    {
+      "i": 14,
+      "code": 1006,
+      "seq": 24012,
+      "forced": false,
+      "at": 1797960864176
+    },
+    {
+      "i": 15,
+      "code": 1006,
+      "seq": 24035,
+      "forced": true,
+      "at": 1797960913872
+    },
+    {
+      "i": 14,
+      "code": 1006,
+      "seq": 24035,
+      "forced": true,
+      "at": 1797960913873
+    },
+    {
+      "i": 13,
+      "code": 1006,
+      "seq": 24035,
+      "forced": true,
+      "at": 1797960913873
+    },
+    {
+      "i": 12,
+      "code": 1006,
+      "seq": 24035,
+      "forced": true,
+      "at": 1797960913873
+    },
+    {
+      "i": 11,
+      "code": 1006,
+      "seq": 24035,
+      "forced": true,
+      "at": 1797960913873
+    },
+    {
+      "i": 7,
+      "code": 1006,
+      "seq": 24093,
+      "forced": false,
+      "at": 1797961052291
+    },
+    {
+      "i": 4,
+      "code": 1006,
+      "seq": 24093,
+      "forced": false,
+      "at": 1797961052294
+    },
+    {
+      "i": 6,
+      "code": 1006,
+      "seq": 24093,
+      "forced": false,
+      "at": 1797961052349
+    },
+    {
+      "i": 3,
+      "code": 1006,
+      "seq": 24093,
+      "forced": false,
+      "at": 1797961052351
+    },
+    {
+      "i": 5,
+      "code": 1006,
+      "seq": 24093,
+      "forced": false,
+      "at": 1797961052406
+    },
+    {
+      "i": 43,
+      "code": 1006,
+      "seq": 24140,
+      "forced": false,
+      "at": 1797961163899
+    },
+    {
+      "i": 23,
+      "code": 1006,
+      "seq": 24140,
+      "forced": false,
+      "at": 1797961163961
+    },
+    {
+      "i": 29,
+      "code": 1006,
+      "seq": 24141,
+      "forced": false,
+      "at": 1797961164014
+    },
+    {
+      "i": 40,
+      "code": 1006,
+      "seq": 24141,
+      "forced": false,
+      "at": 1797961164802
+    },
+    {
+      "i": 38,
+      "code": 1006,
+      "seq": 24141,
+      "forced": false,
+      "at": 1797961164920
+    },
+    {
+      "i": 35,
+      "code": 1006,
+      "seq": 24141,
+      "forced": false,
+      "at": 1797961164946
+    },
+    {
+      "i": 49,
+      "code": 1006,
+      "seq": 24141,
+      "forced": false,
+      "at": 1797961164974
+    },
+    {
+      "i": 26,
+      "code": 1006,
+      "seq": 24141,
+      "forced": false,
+      "at": 1797961164987
+    },
+    {
+      "i": 19,
+      "code": 1006,
+      "seq": 24141,
+      "forced": false,
+      "at": 1797961165014
+    },
+    {
+      "i": 2,
+      "code": 1006,
+      "seq": 24142,
+      "forced": false,
+      "at": 1797961168666
+    },
+    {
+      "i": 0,
+      "code": 1006,
+      "seq": 24142,
+      "forced": false,
+      "at": 1797961168671
+    },
+    {
+      "i": 10,
+      "code": 1006,
+      "seq": 24142,
+      "forced": false,
+      "at": 1797961168672
+    },
+    {
+      "i": 30,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961168718
+    },
+    {
+      "i": 34,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961168735
+    },
+    {
+      "i": 39,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961168744
+    },
+    {
+      "i": 31,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961168766
+    },
+    {
+      "i": 47,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961168817
+    },
+    {
+      "i": 46,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961168818
+    },
+    {
+      "i": 28,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961168825
+    },
+    {
+      "i": 42,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961168826
+    },
+    {
+      "i": 27,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961168828
+    },
+    {
+      "i": 41,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961168840
+    },
+    {
+      "i": 22,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961168856
+    },
+    {
+      "i": 20,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961168861
+    },
+    {
+      "i": 16,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961168867
+    },
+    {
+      "i": 25,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961168869
+    },
+    {
+      "i": 45,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961168871
+    },
+    {
+      "i": 48,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961168886
+    },
+    {
+      "i": 1,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961168898
+    },
+    {
+      "i": 33,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961168900
+    },
+    {
+      "i": 36,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961168925
+    },
+    {
+      "i": 18,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961169154
+    },
+    {
+      "i": 32,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961169168
+    },
+    {
+      "i": 21,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961169171
+    },
+    {
+      "i": 8,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961169175
+    },
+    {
+      "i": 37,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961169175
+    },
+    {
+      "i": 24,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961169183
+    },
+    {
+      "i": 44,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961169193
+    },
+    {
+      "i": 9,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961169194
+    },
+    {
+      "i": 17,
+      "code": 1006,
+      "seq": 24143,
+      "forced": false,
+      "at": 1797961169852
+    },
+    {
+      "i": 11,
+      "code": 1006,
+      "seq": 24167,
+      "forced": false,
+      "at": 1797961226467
+    },
+    {
+      "i": 13,
+      "code": 1006,
+      "seq": 24167,
+      "forced": false,
+      "at": 1797961226496
+    },
+    {
+      "i": 14,
+      "code": 1006,
+      "seq": 24167,
+      "forced": false,
+      "at": 1797961226512
+    },
+    {
+      "i": 15,
+      "code": 1006,
+      "seq": 24167,
+      "forced": false,
+      "at": 1797961226532
+    },
+    {
+      "i": 12,
+      "code": 1006,
+      "seq": 24167,
+      "forced": false,
+      "at": 1797961226552
+    },
+    {
+      "i": 3,
+      "code": 1006,
+      "seq": 24224,
+      "forced": false,
+      "at": 1797961357925
+    },
+    {
+      "i": 4,
+      "code": 1006,
+      "seq": 24224,
+      "forced": false,
+      "at": 1797961357994
+    },
+    {
+      "i": 7,
+      "code": 1006,
+      "seq": 24224,
+      "forced": false,
+      "at": 1797961358027
+    },
+    {
+      "i": 6,
+      "code": 1006,
+      "seq": 24224,
+      "forced": false,
+      "at": 1797961358112
+    },
+    {
+      "i": 5,
+      "code": 1006,
+      "seq": 24224,
+      "forced": false,
+      "at": 1797961358142
+    },
+    {
+      "i": 23,
+      "code": 1006,
+      "seq": 24241,
+      "forced": true,
+      "at": 1797961394116
+    },
+    {
+      "i": 22,
+      "code": 1006,
+      "seq": 24241,
+      "forced": true,
+      "at": 1797961394117
+    },
+    {
+      "i": 21,
+      "code": 1006,
+      "seq": 24241,
+      "forced": true,
+      "at": 1797961394117
+    },
+    {
+      "i": 20,
+      "code": 1006,
+      "seq": 24241,
+      "forced": true,
+      "at": 1797961394117
+    },
+    {
+      "i": 19,
+      "code": 1006,
+      "seq": 24241,
+      "forced": true,
+      "at": 1797961394117
+    },
+    {
+      "i": 43,
+      "code": 1006,
+      "seq": 24272,
+      "forced": false,
+      "at": 1797961469696
+    },
+    {
+      "i": 29,
+      "code": 1006,
+      "seq": 24272,
+      "forced": false,
+      "at": 1797961469780
+    },
+    {
+      "i": 40,
+      "code": 1006,
+      "seq": 24272,
+      "forced": false,
+      "at": 1797961470556
+    },
+    {
+      "i": 38,
+      "code": 1006,
+      "seq": 24272,
+      "forced": false,
+      "at": 1797961470607
+    },
+    {
+      "i": 35,
+      "code": 1006,
+      "seq": 24272,
+      "forced": false,
+      "at": 1797961470630
+    },
+    {
+      "i": 49,
+      "code": 1006,
+      "seq": 24272,
+      "forced": false,
+      "at": 1797961470706
+    },
+    {
+      "i": 26,
+      "code": 1006,
+      "seq": 24272,
+      "forced": false,
+      "at": 1797961470734
+    },
+    {
+      "i": 10,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474386
+    },
+    {
+      "i": 0,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474427
+    },
+    {
+      "i": 30,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474464
+    },
+    {
+      "i": 31,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474479
+    },
+    {
+      "i": 39,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474500
+    },
+    {
+      "i": 34,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474513
+    },
+    {
+      "i": 2,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474520
+    },
+    {
+      "i": 47,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474535
+    },
+    {
+      "i": 28,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474535
+    },
+    {
+      "i": 46,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474544
+    },
+    {
+      "i": 42,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474576
+    },
+    {
+      "i": 16,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474576
+    },
+    {
+      "i": 41,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474581
+    },
+    {
+      "i": 45,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474597
+    },
+    {
+      "i": 33,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474601
+    },
+    {
+      "i": 36,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474620
+    },
+    {
+      "i": 27,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474620
+    },
+    {
+      "i": 1,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474627
+    },
+    {
+      "i": 25,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474655
+    },
+    {
+      "i": 48,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474659
+    },
+    {
+      "i": 24,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474858
+    },
+    {
+      "i": 32,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474858
+    },
+    {
+      "i": 44,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474871
+    },
+    {
+      "i": 37,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474877
+    },
+    {
+      "i": 8,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474885
+    },
+    {
+      "i": 18,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474885
+    },
+    {
+      "i": 9,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961474910
+    },
+    {
+      "i": 17,
+      "code": 1006,
+      "seq": 24274,
+      "forced": false,
+      "at": 1797961475530
+    },
+    {
+      "i": 11,
+      "code": 1006,
+      "seq": 24298,
+      "forced": false,
+      "at": 1797961532171
+    },
+    {
+      "i": 13,
+      "code": 1006,
+      "seq": 24298,
+      "forced": false,
+      "at": 1797961532182
+    },
+    {
+      "i": 14,
+      "code": 1006,
+      "seq": 24298,
+      "forced": false,
+      "at": 1797961532186
+    },
+    {
+      "i": 12,
+      "code": 1006,
+      "seq": 24298,
+      "forced": false,
+      "at": 1797961532247
+    },
+    {
+      "i": 15,
+      "code": 1006,
+      "seq": 24298,
+      "forced": false,
+      "at": 1797961532301
+    },
+    {
+      "i": 3,
+      "code": 1006,
+      "seq": 24354,
+      "forced": false,
+      "at": 1797961663638
+    },
+    {
+      "i": 4,
+      "code": 1006,
+      "seq": 24354,
+      "forced": false,
+      "at": 1797961663700
+    },
+    {
+      "i": 7,
+      "code": 1006,
+      "seq": 24354,
+      "forced": false,
+      "at": 1797961663765
+    },
+    {
+      "i": 6,
+      "code": 1006,
+      "seq": 24355,
+      "forced": false,
+      "at": 1797961663871
+    },
+    {
+      "i": 5,
+      "code": 1006,
+      "seq": 24355,
+      "forced": false,
+      "at": 1797961663886
+    },
+    {
+      "i": 21,
+      "code": 1006,
+      "seq": 24373,
+      "forced": false,
+      "at": 1797961706694
+    },
+    {
+      "i": 22,
+      "code": 1006,
+      "seq": 24373,
+      "forced": false,
+      "at": 1797961706694
+    },
+    {
+      "i": 23,
+      "code": 1006,
+      "seq": 24373,
+      "forced": false,
+      "at": 1797961706712
+    },
+    {
+      "i": 20,
+      "code": 1006,
+      "seq": 24373,
+      "forced": false,
+      "at": 1797961706718
+    },
+    {
+      "i": 19,
+      "code": 1006,
+      "seq": 24373,
+      "forced": false,
+      "at": 1797961706786
+    },
+    {
+      "i": 43,
+      "code": 1006,
+      "seq": 24402,
+      "forced": false,
+      "at": 1797961775418
+    },
+    {
+      "i": 29,
+      "code": 1006,
+      "seq": 24402,
+      "forced": false,
+      "at": 1797961775470
+    },
+    {
+      "i": 40,
+      "code": 1006,
+      "seq": 24403,
+      "forced": false,
+      "at": 1797961776257
+    },
+    {
+      "i": 38,
+      "code": 1006,
+      "seq": 24403,
+      "forced": false,
+      "at": 1797961776277
+    },
+    {
+      "i": 35,
+      "code": 1006,
+      "seq": 24403,
+      "forced": false,
+      "at": 1797961776362
+    },
+    {
+      "i": 26,
+      "code": 1006,
+      "seq": 24403,
+      "forced": false,
+      "at": 1797961776417
+    },
+    {
+      "i": 49,
+      "code": 1006,
+      "seq": 24403,
+      "forced": false,
+      "at": 1797961776446
+    },
+    {
+      "i": 10,
+      "code": 1006,
+      "seq": 24404,
+      "forced": false,
+      "at": 1797961780075
+    },
+    {
+      "i": 0,
+      "code": 1006,
+      "seq": 24404,
+      "forced": false,
+      "at": 1797961780115
+    },
+    {
+      "i": 30,
+      "code": 1006,
+      "seq": 24404,
+      "forced": false,
+      "at": 1797961780146
+    },
+    {
+      "i": 31,
+      "code": 1006,
+      "seq": 24404,
+      "forced": false,
+      "at": 1797961780156
+    },
+    {
+      "i": 34,
+      "code": 1006,
+      "seq": 24404,
+      "forced": false,
+      "at": 1797961780184
+    },
+    {
+      "i": 39,
+      "code": 1006,
+      "seq": 24404,
+      "forced": false,
+      "at": 1797961780189
+    },
+    {
+      "i": 46,
+      "code": 1006,
+      "seq": 24404,
+      "forced": false,
+      "at": 1797961780221
+    },
+    {
+      "i": 28,
+      "code": 1006,
+      "seq": 24404,
+      "forced": false,
+      "at": 1797961780233
+    },
+    {
+      "i": 47,
+      "code": 1006,
+      "seq": 24404,
+      "forced": false,
+      "at": 1797961780236
+    },
+    {
+      "i": 2,
+      "code": 1006,
+      "seq": 24404,
+      "forced": false,
+      "at": 1797961780242
+    },
+    {
+      "i": 42,
+      "code": 1006,
+      "seq": 24404,
+      "forced": false,
+      "at": 1797961780262
+    },
+    {
+      "i": 41,
+      "code": 1006,
+      "seq": 24404,
+      "forced": false,
+      "at": 1797961780266
+    },
+    {
+      "i": 36,
+      "code": 1006,
+      "seq": 24404,
+      "forced": false,
+      "at": 1797961780291
+    },
+    {
+      "i": 45,
+      "code": 1006,
+      "seq": 24404,
+      "forced": false,
+      "at": 1797961780291
+    },
+    {
+      "i": 16,
+      "code": 1006,
+      "seq": 24404,
+      "forced": false,
+      "at": 1797961780291
+    },
+    {
+      "i": 25,
+      "code": 1006,
+      "seq": 24404,
+      "forced": false,
+      "at": 1797961780327
+    },
+    {
+      "i": 48,
+      "code": 1006,
+      "seq": 24404,
+      "forced": false,
+      "at": 1797961780327
+    },
+    {
+      "i": 27,
+      "code": 1006,
+      "seq": 24404,
+      "forced": false,
+      "at": 1797961780340
+    },
+    {
+      "i": 1,
+      "code": 1006,
+      "seq": 24404,
+      "forced": false,
+      "at": 1797961780346
+    },
+    {
+      "i": 33,
+      "code": 1006,
+      "seq": 24404,
+      "forced": false,
+      "at": 1797961780358
+    },
+    {
+      "i": 24,
+      "code": 1006,
+      "seq": 24405,
+      "forced": false,
+      "at": 1797961780555
+    },
+    {
+      "i": 44,
+      "code": 1006,
+      "seq": 24404,
+      "forced": false,
+      "at": 1797961780561
+    },
+    {
+      "i": 32,
+      "code": 1006,
+      "seq": 24405,
+      "forced": false,
+      "at": 1797961780575
+    },
+    {
+      "i": 8,
+      "code": 1006,
+      "seq": 24405,
+      "forced": false,
+      "at": 1797961780578
+    },
+    {
+      "i": 37,
+      "code": 1006,
+      "seq": 24405,
+      "forced": false,
+      "at": 1797961780591
+    },
+    {
+      "i": 9,
+      "code": 1006,
+      "seq": 24405,
+      "forced": false,
+      "at": 1797961780606
+    },
+    {
+      "i": 18,
+      "code": 1006,
+      "seq": 24405,
+      "forced": false,
+      "at": 1797961780636
+    },
+    {
+      "i": 17,
+      "code": 1006,
+      "seq": 24405,
+      "forced": false,
+      "at": 1797961781316
+    },
+    {
+      "i": 11,
+      "code": 1006,
+      "seq": 24429,
+      "forced": false,
+      "at": 1797961837860
+    },
+    {
+      "i": 13,
+      "code": 1006,
+      "seq": 24429,
+      "forced": false,
+      "at": 1797961837884
+    },
+    {
+      "i": 14,
+      "code": 1006,
+      "seq": 24429,
+      "forced": false,
+      "at": 1797961837888
+    },
+    {
+      "i": 12,
+      "code": 1006,
+      "seq": 24429,
+      "forced": false,
+      "at": 1797961837941
+    },
+    {
+      "i": 15,
+      "code": 1006,
+      "seq": 24429,
+      "forced": false,
+      "at": 1797961838000
+    },
+    {
+      "i": 31,
+      "code": 1006,
+      "seq": 24447,
+      "forced": true,
+      "at": 1797961873834
+    },
+    {
+      "i": 30,
+      "code": 1006,
+      "seq": 24447,
+      "forced": true,
+      "at": 1797961873834
+    },
+    {
+      "i": 29,
+      "code": 1006,
+      "seq": 24447,
+      "forced": true,
+      "at": 1797961873834
+    },
+    {
+      "i": 28,
+      "code": 1006,
+      "seq": 24447,
+      "forced": true,
+      "at": 1797961873834
+    },
+    {
+      "i": 27,
+      "code": 1006,
+      "seq": 24447,
+      "forced": true,
+      "at": 1797961873834
+    },
+    {
+      "i": 3,
+      "code": 1006,
+      "seq": 24486,
+      "forced": false,
+      "at": 1797961969337
+    },
+    {
+      "i": 4,
+      "code": 1006,
+      "seq": 24486,
+      "forced": false,
+      "at": 1797961969385
+    },
+    {
+      "i": 7,
+      "code": 1006,
+      "seq": 24486,
+      "forced": false,
+      "at": 1797961969450
+    },
+    {
+      "i": 6,
+      "code": 1006,
+      "seq": 24486,
+      "forced": false,
+      "at": 1797961969582
+    },
+    {
+      "i": 5,
+      "code": 1006,
+      "seq": 24486,
+      "forced": false,
+      "at": 1797961969633
+    },
+    {
+      "i": 21,
+      "code": 1006,
+      "seq": 24504,
+      "forced": false,
+      "at": 1797962012398
+    },
+    {
+      "i": 22,
+      "code": 1006,
+      "seq": 24504,
+      "forced": false,
+      "at": 1797962012411
+    },
+    {
+      "i": 23,
+      "code": 1006,
+      "seq": 24504,
+      "forced": false,
+      "at": 1797962012428
+    },
+    {
+      "i": 20,
+      "code": 1006,
+      "seq": 24504,
+      "forced": false,
+      "at": 1797962012457
+    },
+    {
+      "i": 19,
+      "code": 1006,
+      "seq": 24504,
+      "forced": false,
+      "at": 1797962012457
+    }
+  ],
+  "stats": [
+    {
+      "client": 0,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 14,
+      "live": 759,
+      "max": 345.5,
+      "restarts": 5
+    },
+    {
+      "client": 1,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 13,
+      "live": 760,
+      "max": 238.5,
+      "restarts": 5
+    },
+    {
+      "client": 2,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 14,
+      "live": 759,
+      "max": 234.5,
+      "restarts": 5
+    },
+    {
+      "client": 3,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 16,
+      "live": 757,
+      "max": 225,
+      "restarts": 6
+    },
+    {
+      "client": 4,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 16,
+      "live": 757,
+      "max": 196,
+      "restarts": 6
+    },
+    {
+      "client": 5,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 15,
+      "live": 758,
+      "max": 237.5,
+      "restarts": 6
+    },
+    {
+      "client": 6,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 15,
+      "live": 758,
+      "max": 238.5,
+      "restarts": 6
+    },
+    {
+      "client": 7,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 16,
+      "live": 757,
+      "max": 665,
+      "restarts": 6
+    },
+    {
+      "client": 8,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 12,
+      "live": 761,
+      "max": 238.5,
+      "restarts": 5
+    },
+    {
+      "client": 9,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 12,
+      "live": 761,
+      "max": 234.5,
+      "restarts": 5
+    },
+    {
+      "client": 10,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 14,
+      "live": 759,
+      "max": 416.5,
+      "restarts": 5
+    },
+    {
+      "client": 11,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 19,
+      "live": 754,
+      "max": 457,
+      "restarts": 6
+    },
+    {
+      "client": 12,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 19,
+      "live": 754,
+      "max": 240,
+      "restarts": 6
+    },
+    {
+      "client": 13,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 16,
+      "live": 757,
+      "max": 416.5,
+      "restarts": 6
+    },
+    {
+      "client": 14,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 17,
+      "live": 756,
+      "max": 239.5,
+      "restarts": 6
+    },
+    {
+      "client": 15,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 19,
+      "live": 754,
+      "max": 426.5,
+      "restarts": 6
+    },
+    {
+      "client": 16,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 13,
+      "live": 760,
+      "max": 402.5,
+      "restarts": 5
+    },
+    {
+      "client": 17,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 11,
+      "live": 762,
+      "max": 234.5,
+      "restarts": 5
+    },
+    {
+      "client": 18,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 12,
+      "live": 761,
+      "max": 224,
+      "restarts": 5
+    },
+    {
+      "client": 19,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 12,
+      "live": 761,
+      "max": 390,
+      "restarts": 6
+    },
+    {
+      "client": 20,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 16,
+      "live": 757,
+      "max": 417.5,
+      "restarts": 6
+    },
+    {
+      "client": 21,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 16,
+      "live": 757,
+      "max": 238.5,
+      "restarts": 6
+    },
+    {
+      "client": 22,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 16,
+      "live": 757,
+      "max": 238.5,
+      "restarts": 6
+    },
+    {
+      "client": 23,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 15,
+      "live": 758,
+      "max": 471,
+      "restarts": 6
+    },
+    {
+      "client": 24,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 12,
+      "live": 761,
+      "max": 416.5,
+      "restarts": 5
+    },
+    {
+      "client": 25,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 13,
+      "live": 760,
+      "max": 195.5,
+      "restarts": 5
+    },
+    {
+      "client": 26,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 8,
+      "live": 765,
+      "max": 390,
+      "restarts": 5
+    },
+    {
+      "client": 27,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 16,
+      "live": 757,
+      "max": 234.5,
+      "restarts": 6
+    },
+    {
+      "client": 28,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 16,
+      "live": 757,
+      "max": 409.5,
+      "restarts": 6
+    },
+    {
+      "client": 29,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 14,
+      "live": 759,
+      "max": 695,
+      "restarts": 6
+    },
+    {
+      "client": 30,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 16,
+      "live": 757,
+      "max": 224,
+      "restarts": 6
+    },
+    {
+      "client": 31,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 16,
+      "live": 757,
+      "max": 268.5,
+      "restarts": 6
+    },
+    {
+      "client": 32,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 12,
+      "live": 761,
+      "max": 374,
+      "restarts": 5
+    },
+    {
+      "client": 33,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 13,
+      "live": 760,
+      "max": 262.5,
+      "restarts": 5
+    },
+    {
+      "client": 34,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 13,
+      "live": 760,
+      "max": 485,
+      "restarts": 5
+    },
+    {
+      "client": 35,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 8,
+      "live": 765,
+      "max": 308,
+      "restarts": 5
+    },
+    {
+      "client": 36,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 13,
+      "live": 760,
+      "max": 193.5,
+      "restarts": 5
+    },
+    {
+      "client": 37,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 12,
+      "live": 761,
+      "max": 382,
+      "restarts": 5
+    },
+    {
+      "client": 38,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 8,
+      "live": 765,
+      "max": 335,
+      "restarts": 5
+    },
+    {
+      "client": 39,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 13,
+      "live": 760,
+      "max": 410.5,
+      "restarts": 5
+    },
+    {
+      "client": 40,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 8,
+      "live": 765,
+      "max": 382,
+      "restarts": 5
+    },
+    {
+      "client": 41,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 13,
+      "live": 760,
+      "max": 457,
+      "restarts": 5
+    },
+    {
+      "client": 42,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 13,
+      "live": 760,
+      "max": 268,
+      "restarts": 5
+    },
+    {
+      "client": 43,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 12,
+      "live": 761,
+      "max": 707,
+      "restarts": 5
+    },
+    {
+      "client": 44,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 13,
+      "live": 760,
+      "max": 457,
+      "restarts": 5
+    },
+    {
+      "client": 45,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 13,
+      "live": 760,
+      "max": 382,
+      "restarts": 5
+    },
+    {
+      "client": 46,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 13,
+      "live": 760,
+      "max": 471,
+      "restarts": 5
+    },
+    {
+      "client": 47,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 13,
+      "live": 760,
+      "max": 471,
+      "restarts": 5
+    },
+    {
+      "client": 48,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 13,
+      "live": 760,
+      "max": 291.5,
+      "restarts": 5
+    },
+    {
+      "client": 49,
+      "missing": 0,
+      "duplicates": 0,
+      "replay": 8,
+      "live": 765,
+      "max": 192.5,
+      "restarts": 5
+    }
+  ],
+  "deliveries": [
+    {
+      "seq": 23753,
+      "timestamp": 1797960257549,
+      "cycle": 216,
+      "innings": 2,
+      "maxMs": 176.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23754,
+      "timestamp": 1797960259872,
+      "cycle": 216,
+      "innings": 2,
+      "maxMs": 160.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23755,
+      "timestamp": 1797960262191,
+      "cycle": 216,
+      "innings": 2,
+      "maxMs": 233.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23756,
+      "timestamp": 1797960264515,
+      "cycle": 216,
+      "innings": 2,
+      "maxMs": 127.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23757,
+      "timestamp": 1797960266888,
+      "cycle": 216,
+      "innings": 2,
+      "maxMs": 146.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23758,
+      "timestamp": 1797960269214,
+      "cycle": 216,
+      "innings": 2,
+      "maxMs": 175.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23759,
+      "timestamp": 1797960271537,
+      "cycle": 216,
+      "innings": 2,
+      "maxMs": 170.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23760,
+      "timestamp": 1797960273908,
+      "cycle": 216,
+      "innings": 2,
+      "maxMs": 158.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23761,
+      "timestamp": 1797960276232,
+      "cycle": 216,
+      "innings": 2,
+      "maxMs": 159.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23762,
+      "timestamp": 1797960278557,
+      "cycle": 216,
+      "innings": 2,
+      "maxMs": 189.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23763,
+      "timestamp": 1797960280945,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 171.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23764,
+      "timestamp": 1797960283271,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 153.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23765,
+      "timestamp": 1797960285595,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 180.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23766,
+      "timestamp": 1797960287918,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 174.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23767,
+      "timestamp": 1797960290244,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 164.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23768,
+      "timestamp": 1797960292565,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 239.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23769,
+      "timestamp": 1797960294886,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 174.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23770,
+      "timestamp": 1797960297215,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 166.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23771,
+      "timestamp": 1797960299590,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 178.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23772,
+      "timestamp": 1797960301911,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 172.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23773,
+      "timestamp": 1797960304239,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 182.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23774,
+      "timestamp": 1797960306563,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 172.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23775,
+      "timestamp": 1797960308883,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 172.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23776,
+      "timestamp": 1797960311209,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 158.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23777,
+      "timestamp": 1797960313534,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 244.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23778,
+      "timestamp": 1797960315909,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 174.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23779,
+      "timestamp": 1797960318230,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 180.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23780,
+      "timestamp": 1797960320553,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 169.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23781,
+      "timestamp": 1797960322871,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 176.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23782,
+      "timestamp": 1797960325192,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 159.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23783,
+      "timestamp": 1797960327513,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 262.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23784,
+      "timestamp": 1797960329835,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 178.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23785,
+      "timestamp": 1797960332159,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 167.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23786,
+      "timestamp": 1797960334485,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 164.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23787,
+      "timestamp": 1797960336806,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 175.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23788,
+      "timestamp": 1797960339130,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 203.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23789,
+      "timestamp": 1797960341451,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 178.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23790,
+      "timestamp": 1797960343772,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 177.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23791,
+      "timestamp": 1797960346096,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 181.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23792,
+      "timestamp": 1797960348420,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 173.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23793,
+      "timestamp": 1797960350740,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 172.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23794,
+      "timestamp": 1797960353061,
+      "cycle": 217,
+      "innings": 1,
+      "maxMs": 154.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23795,
+      "timestamp": 1797960355436,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 182.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23796,
+      "timestamp": 1797960357762,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 176.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23797,
+      "timestamp": 1797960360084,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 148.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23798,
+      "timestamp": 1797960362412,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 184.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23799,
+      "timestamp": 1797960364734,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 170.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23800,
+      "timestamp": 1797960367056,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 185.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23801,
+      "timestamp": 1797960369378,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 169.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23802,
+      "timestamp": 1797960371696,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 151.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23803,
+      "timestamp": 1797960374019,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 194.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23804,
+      "timestamp": 1797960376344,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 165.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23805,
+      "timestamp": 1797960378674,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 186.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23806,
+      "timestamp": 1797960381001,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 188.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23807,
+      "timestamp": 1797960383331,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 163.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23808,
+      "timestamp": 1797960385652,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 192.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23809,
+      "timestamp": 1797960387974,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 170.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23810,
+      "timestamp": 1797960390298,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 159.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23811,
+      "timestamp": 1797960392624,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 193.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23812,
+      "timestamp": 1797960394952,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 189.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23813,
+      "timestamp": 1797960397279,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 189.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23814,
+      "timestamp": 1797960399619,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 160.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23815,
+      "timestamp": 1797960401949,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 178.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23816,
+      "timestamp": 1797960404278,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 199.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23817,
+      "timestamp": 1797960406608,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 152.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23818,
+      "timestamp": 1797960408979,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 163.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23819,
+      "timestamp": 1797960411307,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 157.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23820,
+      "timestamp": 1797960413636,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 157.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23821,
+      "timestamp": 1797960416018,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 179.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23822,
+      "timestamp": 1797960418342,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 166.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23823,
+      "timestamp": 1797960420666,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 150.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23824,
+      "timestamp": 1797960422994,
+      "cycle": 217,
+      "innings": 2,
+      "maxMs": 177.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23825,
+      "timestamp": 1797960425323,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 189.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23826,
+      "timestamp": 1797960427646,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 161.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23827,
+      "timestamp": 1797960429970,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 172.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23828,
+      "timestamp": 1797960432296,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 181.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23829,
+      "timestamp": 1797960434615,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 161.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23830,
+      "timestamp": 1797960436941,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 142.5,
+      "replayed": 5
+    },
+    {
+      "seq": 23831,
+      "timestamp": 1797960439270,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 161.5,
+      "replayed": 5
+    },
+    {
+      "seq": 23832,
+      "timestamp": 1797960441591,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 162.5,
+      "replayed": 5
+    },
+    {
+      "seq": 23833,
+      "timestamp": 1797960443914,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 139.5,
+      "replayed": 5
+    },
+    {
+      "seq": 23834,
+      "timestamp": 1797960446236,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 162.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23835,
+      "timestamp": 1797960448559,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 173.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23836,
+      "timestamp": 1797960450889,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 165.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23837,
+      "timestamp": 1797960453211,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 157.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23838,
+      "timestamp": 1797960455534,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 163.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23839,
+      "timestamp": 1797960457870,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 190.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23840,
+      "timestamp": 1797960460193,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 193.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23841,
+      "timestamp": 1797960462518,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 176.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23842,
+      "timestamp": 1797960464842,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 154.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23843,
+      "timestamp": 1797960467166,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 167.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23844,
+      "timestamp": 1797960469488,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 238.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23845,
+      "timestamp": 1797960471859,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 165.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23846,
+      "timestamp": 1797960474180,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 167.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23847,
+      "timestamp": 1797960476503,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 160.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23848,
+      "timestamp": 1797960478836,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 165.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23849,
+      "timestamp": 1797960481165,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 174.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23850,
+      "timestamp": 1797960483499,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 165.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23851,
+      "timestamp": 1797960485839,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 157.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23852,
+      "timestamp": 1797960488214,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 166.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23853,
+      "timestamp": 1797960490571,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 165.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23854,
+      "timestamp": 1797960492897,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 155.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23855,
+      "timestamp": 1797960495222,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 170.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23856,
+      "timestamp": 1797960497543,
+      "cycle": 218,
+      "innings": 1,
+      "maxMs": 174.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23857,
+      "timestamp": 1797960499869,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 175.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23858,
+      "timestamp": 1797960502245,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 162.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23859,
+      "timestamp": 1797960504564,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 155.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23860,
+      "timestamp": 1797960506884,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 208.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23861,
+      "timestamp": 1797960509203,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 151.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23862,
+      "timestamp": 1797960511580,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 156.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23863,
+      "timestamp": 1797960513907,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 158.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23864,
+      "timestamp": 1797960516233,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 180.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23865,
+      "timestamp": 1797960518562,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 150.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23866,
+      "timestamp": 1797960520887,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 156.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23867,
+      "timestamp": 1797960523212,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 148.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23868,
+      "timestamp": 1797960525538,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 170.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23869,
+      "timestamp": 1797960527861,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 173.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23870,
+      "timestamp": 1797960530186,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 187.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23871,
+      "timestamp": 1797960532553,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 154.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23872,
+      "timestamp": 1797960534878,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 173.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23873,
+      "timestamp": 1797960537196,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 160.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23874,
+      "timestamp": 1797960539572,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 152.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23875,
+      "timestamp": 1797960541892,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 168.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23876,
+      "timestamp": 1797960544220,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 208.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23877,
+      "timestamp": 1797960546544,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 155.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23878,
+      "timestamp": 1797960548871,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 175.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23879,
+      "timestamp": 1797960551193,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 168.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23880,
+      "timestamp": 1797960553524,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 158.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23881,
+      "timestamp": 1797960555851,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 153.5,
+      "replayed": 37
+    },
+    {
+      "seq": 23882,
+      "timestamp": 1797960558179,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 155.5,
+      "replayed": 35
+    },
+    {
+      "seq": 23883,
+      "timestamp": 1797960560504,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 154.5,
+      "replayed": 35
+    },
+    {
+      "seq": 23884,
+      "timestamp": 1797960562829,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 197.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23885,
+      "timestamp": 1797960565156,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 175.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23886,
+      "timestamp": 1797960567480,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 166.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23887,
+      "timestamp": 1797960569804,
+      "cycle": 218,
+      "innings": 2,
+      "maxMs": 173.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23888,
+      "timestamp": 1797960572177,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 171.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23889,
+      "timestamp": 1797960574452,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 174.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23890,
+      "timestamp": 1797960576778,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 235.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23891,
+      "timestamp": 1797960579101,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 173.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23892,
+      "timestamp": 1797960581423,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 167.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23893,
+      "timestamp": 1797960583742,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 171.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23894,
+      "timestamp": 1797960586067,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 161.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23895,
+      "timestamp": 1797960588398,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 154.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23896,
+      "timestamp": 1797960590721,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 180.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23897,
+      "timestamp": 1797960593047,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 213.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23898,
+      "timestamp": 1797960595375,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 171.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23899,
+      "timestamp": 1797960597701,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 144.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23900,
+      "timestamp": 1797960600025,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 158.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23901,
+      "timestamp": 1797960602362,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 165.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23902,
+      "timestamp": 1797960604704,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 183.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23903,
+      "timestamp": 1797960607039,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 172.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23904,
+      "timestamp": 1797960609366,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 161.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23905,
+      "timestamp": 1797960611696,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 178.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23906,
+      "timestamp": 1797960614019,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 175.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23907,
+      "timestamp": 1797960616395,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 148.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23908,
+      "timestamp": 1797960618730,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 148.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23909,
+      "timestamp": 1797960621052,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 163.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23910,
+      "timestamp": 1797960623374,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 167.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23911,
+      "timestamp": 1797960625697,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 179.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23912,
+      "timestamp": 1797960628021,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 218.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23913,
+      "timestamp": 1797960630352,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 180.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23914,
+      "timestamp": 1797960632681,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 153.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23915,
+      "timestamp": 1797960635008,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 186.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23916,
+      "timestamp": 1797960637335,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 175.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23917,
+      "timestamp": 1797960639661,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 239.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23918,
+      "timestamp": 1797960641991,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 170.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23919,
+      "timestamp": 1797960644320,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 150.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23920,
+      "timestamp": 1797960646650,
+      "cycle": 219,
+      "innings": 1,
+      "maxMs": 171.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23921,
+      "timestamp": 1797960648985,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 177.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23922,
+      "timestamp": 1797960651310,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 156.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23923,
+      "timestamp": 1797960653632,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 157.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23924,
+      "timestamp": 1797960655952,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 212.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23925,
+      "timestamp": 1797960658276,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 178.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23926,
+      "timestamp": 1797960660656,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 180.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23927,
+      "timestamp": 1797960662986,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 172.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23928,
+      "timestamp": 1797960665312,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 175.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23929,
+      "timestamp": 1797960667639,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 178.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23930,
+      "timestamp": 1797960669964,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 172.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23931,
+      "timestamp": 1797960672284,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 176.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23932,
+      "timestamp": 1797960674608,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 155.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23933,
+      "timestamp": 1797960676935,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 179.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23934,
+      "timestamp": 1797960679260,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 192.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23935,
+      "timestamp": 1797960681585,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 176.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23936,
+      "timestamp": 1797960683953,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 173.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23937,
+      "timestamp": 1797960686281,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 177.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23938,
+      "timestamp": 1797960688606,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 206.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23939,
+      "timestamp": 1797960690932,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 165.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23940,
+      "timestamp": 1797960693274,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 214.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23941,
+      "timestamp": 1797960695602,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 165.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23942,
+      "timestamp": 1797960697926,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 177.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23943,
+      "timestamp": 1797960700247,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 184.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23944,
+      "timestamp": 1797960702570,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 176.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23945,
+      "timestamp": 1797960704897,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 173.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23946,
+      "timestamp": 1797960707215,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 161.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23947,
+      "timestamp": 1797960709539,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 149.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23948,
+      "timestamp": 1797960711858,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 168.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23949,
+      "timestamp": 1797960714184,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 152.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23950,
+      "timestamp": 1797960716504,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 145.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23951,
+      "timestamp": 1797960718831,
+      "cycle": 219,
+      "innings": 2,
+      "maxMs": 195.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23952,
+      "timestamp": 1797960721210,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 160.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23953,
+      "timestamp": 1797960723537,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 167.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23954,
+      "timestamp": 1797960725855,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 155.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23955,
+      "timestamp": 1797960728186,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 170.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23956,
+      "timestamp": 1797960730511,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 147.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23957,
+      "timestamp": 1797960732831,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 184.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23958,
+      "timestamp": 1797960735153,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 145.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23959,
+      "timestamp": 1797960737476,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 180.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23960,
+      "timestamp": 1797960739800,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 160.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23961,
+      "timestamp": 1797960742122,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 165.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23962,
+      "timestamp": 1797960744497,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 161.5,
+      "replayed": 5
+    },
+    {
+      "seq": 23963,
+      "timestamp": 1797960746820,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 148.5,
+      "replayed": 5
+    },
+    {
+      "seq": 23964,
+      "timestamp": 1797960749144,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 149.5,
+      "replayed": 5
+    },
+    {
+      "seq": 23965,
+      "timestamp": 1797960751483,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 171.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23966,
+      "timestamp": 1797960753862,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 163.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23967,
+      "timestamp": 1797960756183,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 161.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23968,
+      "timestamp": 1797960758507,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 173.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23969,
+      "timestamp": 1797960760826,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 179.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23970,
+      "timestamp": 1797960763147,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 170.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23971,
+      "timestamp": 1797960765483,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 160.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23972,
+      "timestamp": 1797960767811,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 153.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23973,
+      "timestamp": 1797960770132,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 166.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23974,
+      "timestamp": 1797960772456,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 180.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23975,
+      "timestamp": 1797960774777,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 177.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23976,
+      "timestamp": 1797960777095,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 143.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23977,
+      "timestamp": 1797960779426,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 248.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23978,
+      "timestamp": 1797960781803,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 155.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23979,
+      "timestamp": 1797960784121,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 173.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23980,
+      "timestamp": 1797960786446,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 138.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23981,
+      "timestamp": 1797960788775,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 157.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23982,
+      "timestamp": 1797960791096,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 171.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23983,
+      "timestamp": 1797960793427,
+      "cycle": 220,
+      "innings": 1,
+      "maxMs": 155.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23984,
+      "timestamp": 1797960795758,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 168.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23985,
+      "timestamp": 1797960798085,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 192.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23986,
+      "timestamp": 1797960800462,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 155.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23987,
+      "timestamp": 1797960802787,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 173.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23988,
+      "timestamp": 1797960805106,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 177.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23989,
+      "timestamp": 1797960807426,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 150.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23990,
+      "timestamp": 1797960809745,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 171.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23991,
+      "timestamp": 1797960812065,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 183.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23992,
+      "timestamp": 1797960814387,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 173.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23993,
+      "timestamp": 1797960816711,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 149.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23994,
+      "timestamp": 1797960819034,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 172.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23995,
+      "timestamp": 1797960821356,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 165.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23996,
+      "timestamp": 1797960823686,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 178.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23997,
+      "timestamp": 1797960826010,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 163.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23998,
+      "timestamp": 1797960828332,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 171.5,
+      "replayed": 0
+    },
+    {
+      "seq": 23999,
+      "timestamp": 1797960830656,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 148.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24000,
+      "timestamp": 1797960832973,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 177.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24001,
+      "timestamp": 1797960835295,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 148.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24002,
+      "timestamp": 1797960837616,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 166.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24003,
+      "timestamp": 1797960839938,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 162.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24004,
+      "timestamp": 1797960842282,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 166.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24005,
+      "timestamp": 1797960844603,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 142.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24006,
+      "timestamp": 1797960846923,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 169.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24007,
+      "timestamp": 1797960849247,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 179.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24008,
+      "timestamp": 1797960851571,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 150.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24009,
+      "timestamp": 1797960853945,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 159.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24010,
+      "timestamp": 1797960856317,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 151.5,
+      "replayed": 4
+    },
+    {
+      "seq": 24011,
+      "timestamp": 1797960858691,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 174.5,
+      "replayed": 10
+    },
+    {
+      "seq": 24012,
+      "timestamp": 1797960861016,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 132.5,
+      "replayed": 43
+    },
+    {
+      "seq": 24013,
+      "timestamp": 1797960863337,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 154.5,
+      "replayed": 35
+    },
+    {
+      "seq": 24014,
+      "timestamp": 1797960865662,
+      "cycle": 220,
+      "innings": 2,
+      "maxMs": 132.5,
+      "replayed": 35
+    },
+    {
+      "seq": 24015,
+      "timestamp": 1797960867992,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 176.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24016,
+      "timestamp": 1797960870316,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 174.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24017,
+      "timestamp": 1797960872638,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 161.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24018,
+      "timestamp": 1797960874967,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 171.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24019,
+      "timestamp": 1797960877287,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 234.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24020,
+      "timestamp": 1797960879608,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 170.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24021,
+      "timestamp": 1797960881930,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 290.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24022,
+      "timestamp": 1797960884254,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 177.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24023,
+      "timestamp": 1797960886572,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 291.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24024,
+      "timestamp": 1797960888946,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 345.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24025,
+      "timestamp": 1797960891268,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 159.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24026,
+      "timestamp": 1797960893589,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 171.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24027,
+      "timestamp": 1797960895925,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 165.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24028,
+      "timestamp": 1797960898246,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 175.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24029,
+      "timestamp": 1797960900569,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 150.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24030,
+      "timestamp": 1797960902894,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 167.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24031,
+      "timestamp": 1797960905221,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 167.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24032,
+      "timestamp": 1797960907549,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 141.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24033,
+      "timestamp": 1797960909871,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 195.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24034,
+      "timestamp": 1797960912245,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 163.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24035,
+      "timestamp": 1797960914616,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 163.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24036,
+      "timestamp": 1797960916936,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 221.5,
+      "replayed": 5
+    },
+    {
+      "seq": 24037,
+      "timestamp": 1797960919259,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 168.5,
+      "replayed": 5
+    },
+    {
+      "seq": 24038,
+      "timestamp": 1797960921583,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 145.5,
+      "replayed": 5
+    },
+    {
+      "seq": 24039,
+      "timestamp": 1797960923903,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 172.5,
+      "replayed": 5
+    },
+    {
+      "seq": 24040,
+      "timestamp": 1797960926225,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 172.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24041,
+      "timestamp": 1797960928545,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 169.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24042,
+      "timestamp": 1797960930870,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 268.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24043,
+      "timestamp": 1797960933192,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 158.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24044,
+      "timestamp": 1797960935521,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 179.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24045,
+      "timestamp": 1797960937843,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 209.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24046,
+      "timestamp": 1797960940168,
+      "cycle": 221,
+      "innings": 1,
+      "maxMs": 180.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24047,
+      "timestamp": 1797960942499,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 191.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24048,
+      "timestamp": 1797960944825,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 168.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24049,
+      "timestamp": 1797960947150,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 167.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24050,
+      "timestamp": 1797960949471,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 167.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24051,
+      "timestamp": 1797960951799,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 257.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24052,
+      "timestamp": 1797960954118,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 155.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24053,
+      "timestamp": 1797960956436,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 175.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24054,
+      "timestamp": 1797960958756,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 181.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24055,
+      "timestamp": 1797960961088,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 164.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24056,
+      "timestamp": 1797960963467,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 173.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24057,
+      "timestamp": 1797960965797,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 143.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24058,
+      "timestamp": 1797960968123,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 156.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24059,
+      "timestamp": 1797960970451,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 156.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24060,
+      "timestamp": 1797960972825,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 157.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24061,
+      "timestamp": 1797960975154,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 187.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24062,
+      "timestamp": 1797960977480,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 167.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24063,
+      "timestamp": 1797960979806,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 169.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24064,
+      "timestamp": 1797960982131,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 143.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24065,
+      "timestamp": 1797960984463,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 130.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24066,
+      "timestamp": 1797960986788,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 179.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24067,
+      "timestamp": 1797960989118,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 163.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24068,
+      "timestamp": 1797960991441,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 426.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24069,
+      "timestamp": 1797960993765,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 170.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24070,
+      "timestamp": 1797960996149,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 165.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24071,
+      "timestamp": 1797960998471,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 168.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24072,
+      "timestamp": 1797961000794,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 138.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24073,
+      "timestamp": 1797961003126,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 156.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24074,
+      "timestamp": 1797961005452,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 173.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24075,
+      "timestamp": 1797961007779,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 176,
+      "replayed": 0
+    },
+    {
+      "seq": 24076,
+      "timestamp": 1797961010111,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 143,
+      "replayed": 0
+    },
+    {
+      "seq": 24077,
+      "timestamp": 1797961012440,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 164,
+      "replayed": 0
+    },
+    {
+      "seq": 24078,
+      "timestamp": 1797961014770,
+      "cycle": 221,
+      "innings": 2,
+      "maxMs": 169,
+      "replayed": 0
+    },
+    {
+      "seq": 24079,
+      "timestamp": 1797961017153,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 153,
+      "replayed": 0
+    },
+    {
+      "seq": 24080,
+      "timestamp": 1797961019479,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 308,
+      "replayed": 0
+    },
+    {
+      "seq": 24081,
+      "timestamp": 1797961021809,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 176,
+      "replayed": 0
+    },
+    {
+      "seq": 24082,
+      "timestamp": 1797961024139,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 159,
+      "replayed": 0
+    },
+    {
+      "seq": 24083,
+      "timestamp": 1797961026465,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 182,
+      "replayed": 0
+    },
+    {
+      "seq": 24084,
+      "timestamp": 1797961028793,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 140,
+      "replayed": 0
+    },
+    {
+      "seq": 24085,
+      "timestamp": 1797961031124,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 203,
+      "replayed": 0
+    },
+    {
+      "seq": 24086,
+      "timestamp": 1797961033453,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 159,
+      "replayed": 0
+    },
+    {
+      "seq": 24087,
+      "timestamp": 1797961035777,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 144,
+      "replayed": 0
+    },
+    {
+      "seq": 24088,
+      "timestamp": 1797961038102,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 181,
+      "replayed": 0
+    },
+    {
+      "seq": 24089,
+      "timestamp": 1797961040432,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 162,
+      "replayed": 0
+    },
+    {
+      "seq": 24090,
+      "timestamp": 1797961042808,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 169,
+      "replayed": 0
+    },
+    {
+      "seq": 24091,
+      "timestamp": 1797961045090,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 190,
+      "replayed": 0
+    },
+    {
+      "seq": 24092,
+      "timestamp": 1797961047415,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 173,
+      "replayed": 0
+    },
+    {
+      "seq": 24093,
+      "timestamp": 1797961049738,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 162,
+      "replayed": 0
+    },
+    {
+      "seq": 24094,
+      "timestamp": 1797961052063,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 211,
+      "replayed": 5
+    },
+    {
+      "seq": 24095,
+      "timestamp": 1797961054389,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 162,
+      "replayed": 5
+    },
+    {
+      "seq": 24096,
+      "timestamp": 1797961056719,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 166,
+      "replayed": 0
+    },
+    {
+      "seq": 24097,
+      "timestamp": 1797961059046,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 171,
+      "replayed": 0
+    },
+    {
+      "seq": 24098,
+      "timestamp": 1797961061370,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 163,
+      "replayed": 0
+    },
+    {
+      "seq": 24099,
+      "timestamp": 1797961063702,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 181,
+      "replayed": 0
+    },
+    {
+      "seq": 24100,
+      "timestamp": 1797961066035,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 235,
+      "replayed": 0
+    },
+    {
+      "seq": 24101,
+      "timestamp": 1797961068386,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 163,
+      "replayed": 0
+    },
+    {
+      "seq": 24102,
+      "timestamp": 1797961070709,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 234,
+      "replayed": 0
+    },
+    {
+      "seq": 24103,
+      "timestamp": 1797961073035,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 236,
+      "replayed": 0
+    },
+    {
+      "seq": 24104,
+      "timestamp": 1797961075359,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 150,
+      "replayed": 0
+    },
+    {
+      "seq": 24105,
+      "timestamp": 1797961077687,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 180,
+      "replayed": 0
+    },
+    {
+      "seq": 24106,
+      "timestamp": 1797961080011,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 166,
+      "replayed": 0
+    },
+    {
+      "seq": 24107,
+      "timestamp": 1797961082336,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 157,
+      "replayed": 0
+    },
+    {
+      "seq": 24108,
+      "timestamp": 1797961084663,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 156,
+      "replayed": 0
+    },
+    {
+      "seq": 24109,
+      "timestamp": 1797961086983,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 179,
+      "replayed": 0
+    },
+    {
+      "seq": 24110,
+      "timestamp": 1797961089310,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 175,
+      "replayed": 0
+    },
+    {
+      "seq": 24111,
+      "timestamp": 1797961091681,
+      "cycle": 222,
+      "innings": 1,
+      "maxMs": 176,
+      "replayed": 0
+    },
+    {
+      "seq": 24112,
+      "timestamp": 1797961094009,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 175,
+      "replayed": 0
+    },
+    {
+      "seq": 24113,
+      "timestamp": 1797961096334,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 172,
+      "replayed": 0
+    },
+    {
+      "seq": 24114,
+      "timestamp": 1797961098660,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 178,
+      "replayed": 0
+    },
+    {
+      "seq": 24115,
+      "timestamp": 1797961100988,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 144,
+      "replayed": 0
+    },
+    {
+      "seq": 24116,
+      "timestamp": 1797961103308,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 176,
+      "replayed": 0
+    },
+    {
+      "seq": 24117,
+      "timestamp": 1797961105634,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 150,
+      "replayed": 0
+    },
+    {
+      "seq": 24118,
+      "timestamp": 1797961107956,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 168,
+      "replayed": 0
+    },
+    {
+      "seq": 24119,
+      "timestamp": 1797961110280,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 147,
+      "replayed": 0
+    },
+    {
+      "seq": 24120,
+      "timestamp": 1797961112600,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 169,
+      "replayed": 0
+    },
+    {
+      "seq": 24121,
+      "timestamp": 1797961114928,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 182,
+      "replayed": 0
+    },
+    {
+      "seq": 24122,
+      "timestamp": 1797961117253,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 181,
+      "replayed": 0
+    },
+    {
+      "seq": 24123,
+      "timestamp": 1797961119578,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 175,
+      "replayed": 0
+    },
+    {
+      "seq": 24124,
+      "timestamp": 1797961121954,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 161,
+      "replayed": 0
+    },
+    {
+      "seq": 24125,
+      "timestamp": 1797961124279,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 170,
+      "replayed": 0
+    },
+    {
+      "seq": 24126,
+      "timestamp": 1797961126602,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 221,
+      "replayed": 0
+    },
+    {
+      "seq": 24127,
+      "timestamp": 1797961128971,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 170,
+      "replayed": 0
+    },
+    {
+      "seq": 24128,
+      "timestamp": 1797961131299,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 161,
+      "replayed": 0
+    },
+    {
+      "seq": 24129,
+      "timestamp": 1797961133672,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 190,
+      "replayed": 0
+    },
+    {
+      "seq": 24130,
+      "timestamp": 1797961136002,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 156,
+      "replayed": 0
+    },
+    {
+      "seq": 24131,
+      "timestamp": 1797961138327,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 170,
+      "replayed": 0
+    },
+    {
+      "seq": 24132,
+      "timestamp": 1797961140708,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 188,
+      "replayed": 0
+    },
+    {
+      "seq": 24133,
+      "timestamp": 1797961143035,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 172,
+      "replayed": 0
+    },
+    {
+      "seq": 24134,
+      "timestamp": 1797961145356,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 178,
+      "replayed": 0
+    },
+    {
+      "seq": 24135,
+      "timestamp": 1797961147682,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 200,
+      "replayed": 0
+    },
+    {
+      "seq": 24136,
+      "timestamp": 1797961150011,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 268,
+      "replayed": 0
+    },
+    {
+      "seq": 24137,
+      "timestamp": 1797961152340,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 157,
+      "replayed": 0
+    },
+    {
+      "seq": 24138,
+      "timestamp": 1797961154658,
+      "cycle": 222,
+      "innings": 2,
+      "maxMs": 184,
+      "replayed": 0
+    },
+    {
+      "seq": 24139,
+      "timestamp": 1797961157035,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 162,
+      "replayed": 0
+    },
+    {
+      "seq": 24140,
+      "timestamp": 1797961159361,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 185,
+      "replayed": 0
+    },
+    {
+      "seq": 24141,
+      "timestamp": 1797961161687,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 177,
+      "replayed": 2
+    },
+    {
+      "seq": 24142,
+      "timestamp": 1797961164014,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 175,
+      "replayed": 9
+    },
+    {
+      "seq": 24143,
+      "timestamp": 1797961166341,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 181,
+      "replayed": 12
+    },
+    {
+      "seq": 24144,
+      "timestamp": 1797961168668,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 187,
+      "replayed": 31
+    },
+    {
+      "seq": 24145,
+      "timestamp": 1797961170995,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 175,
+      "replayed": 31
+    },
+    {
+      "seq": 24146,
+      "timestamp": 1797961173373,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 208,
+      "replayed": 0
+    },
+    {
+      "seq": 24147,
+      "timestamp": 1797961175700,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 177,
+      "replayed": 0
+    },
+    {
+      "seq": 24148,
+      "timestamp": 1797961178026,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 169,
+      "replayed": 0
+    },
+    {
+      "seq": 24149,
+      "timestamp": 1797961180345,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 170,
+      "replayed": 0
+    },
+    {
+      "seq": 24150,
+      "timestamp": 1797961182667,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 186,
+      "replayed": 0
+    },
+    {
+      "seq": 24151,
+      "timestamp": 1797961184990,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 707,
+      "replayed": 0
+    },
+    {
+      "seq": 24152,
+      "timestamp": 1797961187320,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 239,
+      "replayed": 0
+    },
+    {
+      "seq": 24153,
+      "timestamp": 1797961189648,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 150,
+      "replayed": 0
+    },
+    {
+      "seq": 24154,
+      "timestamp": 1797961191972,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 179,
+      "replayed": 0
+    },
+    {
+      "seq": 24155,
+      "timestamp": 1797961194296,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 174,
+      "replayed": 0
+    },
+    {
+      "seq": 24156,
+      "timestamp": 1797961196616,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 168,
+      "replayed": 0
+    },
+    {
+      "seq": 24157,
+      "timestamp": 1797961198993,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 157,
+      "replayed": 0
+    },
+    {
+      "seq": 24158,
+      "timestamp": 1797961201319,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 191,
+      "replayed": 0
+    },
+    {
+      "seq": 24159,
+      "timestamp": 1797961203645,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 167,
+      "replayed": 0
+    },
+    {
+      "seq": 24160,
+      "timestamp": 1797961205966,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 186,
+      "replayed": 0
+    },
+    {
+      "seq": 24161,
+      "timestamp": 1797961208287,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 180,
+      "replayed": 0
+    },
+    {
+      "seq": 24162,
+      "timestamp": 1797961210609,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 150,
+      "replayed": 0
+    },
+    {
+      "seq": 24163,
+      "timestamp": 1797961212936,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 168,
+      "replayed": 0
+    },
+    {
+      "seq": 24164,
+      "timestamp": 1797961215259,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 197,
+      "replayed": 0
+    },
+    {
+      "seq": 24165,
+      "timestamp": 1797961217629,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 186,
+      "replayed": 0
+    },
+    {
+      "seq": 24166,
+      "timestamp": 1797961219959,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 185,
+      "replayed": 0
+    },
+    {
+      "seq": 24167,
+      "timestamp": 1797961222284,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 163,
+      "replayed": 0
+    },
+    {
+      "seq": 24168,
+      "timestamp": 1797961224607,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 190,
+      "replayed": 5
+    },
+    {
+      "seq": 24169,
+      "timestamp": 1797961226925,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 185,
+      "replayed": 5
+    },
+    {
+      "seq": 24170,
+      "timestamp": 1797961229248,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 160,
+      "replayed": 5
+    },
+    {
+      "seq": 24171,
+      "timestamp": 1797961231575,
+      "cycle": 223,
+      "innings": 1,
+      "maxMs": 176,
+      "replayed": 0
+    },
+    {
+      "seq": 24172,
+      "timestamp": 1797961233898,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 144,
+      "replayed": 0
+    },
+    {
+      "seq": 24173,
+      "timestamp": 1797961236227,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 170,
+      "replayed": 0
+    },
+    {
+      "seq": 24174,
+      "timestamp": 1797961238557,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 180,
+      "replayed": 0
+    },
+    {
+      "seq": 24175,
+      "timestamp": 1797961240878,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 158,
+      "replayed": 0
+    },
+    {
+      "seq": 24176,
+      "timestamp": 1797961243201,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 190,
+      "replayed": 0
+    },
+    {
+      "seq": 24177,
+      "timestamp": 1797961245530,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 240,
+      "replayed": 0
+    },
+    {
+      "seq": 24178,
+      "timestamp": 1797961247862,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 168,
+      "replayed": 0
+    },
+    {
+      "seq": 24179,
+      "timestamp": 1797961250234,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 175,
+      "replayed": 0
+    },
+    {
+      "seq": 24180,
+      "timestamp": 1797961252604,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 134,
+      "replayed": 0
+    },
+    {
+      "seq": 24181,
+      "timestamp": 1797961254928,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 153,
+      "replayed": 0
+    },
+    {
+      "seq": 24182,
+      "timestamp": 1797961257247,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 170,
+      "replayed": 0
+    },
+    {
+      "seq": 24183,
+      "timestamp": 1797961259575,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 168,
+      "replayed": 0
+    },
+    {
+      "seq": 24184,
+      "timestamp": 1797961261903,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 187,
+      "replayed": 0
+    },
+    {
+      "seq": 24185,
+      "timestamp": 1797961264231,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 173,
+      "replayed": 0
+    },
+    {
+      "seq": 24186,
+      "timestamp": 1797961266604,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 168,
+      "replayed": 0
+    },
+    {
+      "seq": 24187,
+      "timestamp": 1797961268978,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 144,
+      "replayed": 0
+    },
+    {
+      "seq": 24188,
+      "timestamp": 1797961271350,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 173,
+      "replayed": 0
+    },
+    {
+      "seq": 24189,
+      "timestamp": 1797961273668,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 182,
+      "replayed": 0
+    },
+    {
+      "seq": 24190,
+      "timestamp": 1797961275988,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 155,
+      "replayed": 0
+    },
+    {
+      "seq": 24191,
+      "timestamp": 1797961278311,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 183,
+      "replayed": 0
+    },
+    {
+      "seq": 24192,
+      "timestamp": 1797961280635,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 144,
+      "replayed": 0
+    },
+    {
+      "seq": 24193,
+      "timestamp": 1797961282957,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 207,
+      "replayed": 0
+    },
+    {
+      "seq": 24194,
+      "timestamp": 1797961285329,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 179,
+      "replayed": 0
+    },
+    {
+      "seq": 24195,
+      "timestamp": 1797961287651,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 183,
+      "replayed": 0
+    },
+    {
+      "seq": 24196,
+      "timestamp": 1797961289974,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 179,
+      "replayed": 0
+    },
+    {
+      "seq": 24197,
+      "timestamp": 1797961292304,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 155,
+      "replayed": 0
+    },
+    {
+      "seq": 24198,
+      "timestamp": 1797961294632,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 173,
+      "replayed": 0
+    },
+    {
+      "seq": 24199,
+      "timestamp": 1797961296952,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 170,
+      "replayed": 0
+    },
+    {
+      "seq": 24200,
+      "timestamp": 1797961299278,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 171,
+      "replayed": 0
+    },
+    {
+      "seq": 24201,
+      "timestamp": 1797961301606,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 150,
+      "replayed": 0
+    },
+    {
+      "seq": 24202,
+      "timestamp": 1797961303931,
+      "cycle": 223,
+      "innings": 2,
+      "maxMs": 184,
+      "replayed": 0
+    },
+    {
+      "seq": 24203,
+      "timestamp": 1797961306260,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 178,
+      "replayed": 0
+    },
+    {
+      "seq": 24204,
+      "timestamp": 1797961308583,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 122,
+      "replayed": 0
+    },
+    {
+      "seq": 24205,
+      "timestamp": 1797961310908,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 157,
+      "replayed": 0
+    },
+    {
+      "seq": 24206,
+      "timestamp": 1797961313234,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 162,
+      "replayed": 0
+    },
+    {
+      "seq": 24207,
+      "timestamp": 1797961315559,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 174,
+      "replayed": 0
+    },
+    {
+      "seq": 24208,
+      "timestamp": 1797961317882,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 131,
+      "replayed": 0
+    },
+    {
+      "seq": 24209,
+      "timestamp": 1797961320212,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 169,
+      "replayed": 0
+    },
+    {
+      "seq": 24210,
+      "timestamp": 1797961322542,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 157,
+      "replayed": 0
+    },
+    {
+      "seq": 24211,
+      "timestamp": 1797961324873,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 109,
+      "replayed": 0
+    },
+    {
+      "seq": 24212,
+      "timestamp": 1797961327197,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 151,
+      "replayed": 0
+    },
+    {
+      "seq": 24213,
+      "timestamp": 1797961329521,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 152,
+      "replayed": 0
+    },
+    {
+      "seq": 24214,
+      "timestamp": 1797961331841,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 178,
+      "replayed": 0
+    },
+    {
+      "seq": 24215,
+      "timestamp": 1797961334215,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 138,
+      "replayed": 0
+    },
+    {
+      "seq": 24216,
+      "timestamp": 1797961336538,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 151,
+      "replayed": 0
+    },
+    {
+      "seq": 24217,
+      "timestamp": 1797961338863,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 171,
+      "replayed": 0
+    },
+    {
+      "seq": 24218,
+      "timestamp": 1797961341193,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 136,
+      "replayed": 0
+    },
+    {
+      "seq": 24219,
+      "timestamp": 1797961343517,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 145,
+      "replayed": 0
+    },
+    {
+      "seq": 24220,
+      "timestamp": 1797961345848,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 132,
+      "replayed": 0
+    },
+    {
+      "seq": 24221,
+      "timestamp": 1797961348175,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 172,
+      "replayed": 0
+    },
+    {
+      "seq": 24222,
+      "timestamp": 1797961350498,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 176,
+      "replayed": 0
+    },
+    {
+      "seq": 24223,
+      "timestamp": 1797961352829,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 154,
+      "replayed": 0
+    },
+    {
+      "seq": 24224,
+      "timestamp": 1797961355151,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 169,
+      "replayed": 0
+    },
+    {
+      "seq": 24225,
+      "timestamp": 1797961357475,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 150,
+      "replayed": 5
+    },
+    {
+      "seq": 24226,
+      "timestamp": 1797961359800,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 169,
+      "replayed": 5
+    },
+    {
+      "seq": 24227,
+      "timestamp": 1797961362132,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 179,
+      "replayed": 0
+    },
+    {
+      "seq": 24228,
+      "timestamp": 1797961364455,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 164,
+      "replayed": 0
+    },
+    {
+      "seq": 24229,
+      "timestamp": 1797961366780,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 137,
+      "replayed": 0
+    },
+    {
+      "seq": 24230,
+      "timestamp": 1797961369104,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 178,
+      "replayed": 0
+    },
+    {
+      "seq": 24231,
+      "timestamp": 1797961371433,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 185,
+      "replayed": 0
+    },
+    {
+      "seq": 24232,
+      "timestamp": 1797961373761,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 159,
+      "replayed": 0
+    },
+    {
+      "seq": 24233,
+      "timestamp": 1797961376092,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 144,
+      "replayed": 0
+    },
+    {
+      "seq": 24234,
+      "timestamp": 1797961378417,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 164,
+      "replayed": 0
+    },
+    {
+      "seq": 24235,
+      "timestamp": 1797961380743,
+      "cycle": 224,
+      "innings": 1,
+      "maxMs": 144,
+      "replayed": 0
+    },
+    {
+      "seq": 24236,
+      "timestamp": 1797961383080,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 160,
+      "replayed": 0
+    },
+    {
+      "seq": 24237,
+      "timestamp": 1797961385407,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 166,
+      "replayed": 0
+    },
+    {
+      "seq": 24238,
+      "timestamp": 1797961387736,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 147,
+      "replayed": 0
+    },
+    {
+      "seq": 24239,
+      "timestamp": 1797961390066,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 188,
+      "replayed": 0
+    },
+    {
+      "seq": 24240,
+      "timestamp": 1797961392441,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 143,
+      "replayed": 0
+    },
+    {
+      "seq": 24241,
+      "timestamp": 1797961394725,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 128,
+      "replayed": 0
+    },
+    {
+      "seq": 24242,
+      "timestamp": 1797961397058,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 179,
+      "replayed": 5
+    },
+    {
+      "seq": 24243,
+      "timestamp": 1797961399389,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 155,
+      "replayed": 5
+    },
+    {
+      "seq": 24244,
+      "timestamp": 1797961401718,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 181,
+      "replayed": 5
+    },
+    {
+      "seq": 24245,
+      "timestamp": 1797961404049,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 158,
+      "replayed": 5
+    },
+    {
+      "seq": 24246,
+      "timestamp": 1797961406379,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 149,
+      "replayed": 0
+    },
+    {
+      "seq": 24247,
+      "timestamp": 1797961408704,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 149,
+      "replayed": 0
+    },
+    {
+      "seq": 24248,
+      "timestamp": 1797961411077,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 121,
+      "replayed": 0
+    },
+    {
+      "seq": 24249,
+      "timestamp": 1797961413410,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 151,
+      "replayed": 0
+    },
+    {
+      "seq": 24250,
+      "timestamp": 1797961415739,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 154,
+      "replayed": 0
+    },
+    {
+      "seq": 24251,
+      "timestamp": 1797961418072,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 175,
+      "replayed": 0
+    },
+    {
+      "seq": 24252,
+      "timestamp": 1797961420400,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 134,
+      "replayed": 0
+    },
+    {
+      "seq": 24253,
+      "timestamp": 1797961422784,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 162,
+      "replayed": 0
+    },
+    {
+      "seq": 24254,
+      "timestamp": 1797961425161,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 165,
+      "replayed": 0
+    },
+    {
+      "seq": 24255,
+      "timestamp": 1797961427535,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 158,
+      "replayed": 0
+    },
+    {
+      "seq": 24256,
+      "timestamp": 1797961429864,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 166,
+      "replayed": 0
+    },
+    {
+      "seq": 24257,
+      "timestamp": 1797961432192,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 153,
+      "replayed": 0
+    },
+    {
+      "seq": 24258,
+      "timestamp": 1797961434572,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 137,
+      "replayed": 0
+    },
+    {
+      "seq": 24259,
+      "timestamp": 1797961436898,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 177,
+      "replayed": 0
+    },
+    {
+      "seq": 24260,
+      "timestamp": 1797961439273,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 138,
+      "replayed": 0
+    },
+    {
+      "seq": 24261,
+      "timestamp": 1797961441596,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 165,
+      "replayed": 0
+    },
+    {
+      "seq": 24262,
+      "timestamp": 1797961443920,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 196,
+      "replayed": 0
+    },
+    {
+      "seq": 24263,
+      "timestamp": 1797961446251,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 168,
+      "replayed": 0
+    },
+    {
+      "seq": 24264,
+      "timestamp": 1797961448575,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 150,
+      "replayed": 0
+    },
+    {
+      "seq": 24265,
+      "timestamp": 1797961450901,
+      "cycle": 224,
+      "innings": 2,
+      "maxMs": 156,
+      "replayed": 0
+    },
+    {
+      "seq": 24266,
+      "timestamp": 1797961453244,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 184,
+      "replayed": 0
+    },
+    {
+      "seq": 24267,
+      "timestamp": 1797961455580,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 168,
+      "replayed": 0
+    },
+    {
+      "seq": 24268,
+      "timestamp": 1797961457953,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 174,
+      "replayed": 0
+    },
+    {
+      "seq": 24269,
+      "timestamp": 1797961460279,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 123,
+      "replayed": 0
+    },
+    {
+      "seq": 24270,
+      "timestamp": 1797961462601,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 166,
+      "replayed": 0
+    },
+    {
+      "seq": 24271,
+      "timestamp": 1797961464929,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 163,
+      "replayed": 0
+    },
+    {
+      "seq": 24272,
+      "timestamp": 1797961467250,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 175,
+      "replayed": 0
+    },
+    {
+      "seq": 24273,
+      "timestamp": 1797961469574,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 166,
+      "replayed": 7
+    },
+    {
+      "seq": 24274,
+      "timestamp": 1797961471949,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 190,
+      "replayed": 7
+    },
+    {
+      "seq": 24275,
+      "timestamp": 1797961474271,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 166,
+      "replayed": 28
+    },
+    {
+      "seq": 24276,
+      "timestamp": 1797961476656,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 151,
+      "replayed": 28
+    },
+    {
+      "seq": 24277,
+      "timestamp": 1797961478980,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 163,
+      "replayed": 1
+    },
+    {
+      "seq": 24278,
+      "timestamp": 1797961481309,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 167,
+      "replayed": 0
+    },
+    {
+      "seq": 24279,
+      "timestamp": 1797961483687,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 140,
+      "replayed": 0
+    },
+    {
+      "seq": 24280,
+      "timestamp": 1797961486016,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 152,
+      "replayed": 0
+    },
+    {
+      "seq": 24281,
+      "timestamp": 1797961488345,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 170,
+      "replayed": 0
+    },
+    {
+      "seq": 24282,
+      "timestamp": 1797961490678,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 170,
+      "replayed": 0
+    },
+    {
+      "seq": 24283,
+      "timestamp": 1797961493006,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 147,
+      "replayed": 0
+    },
+    {
+      "seq": 24284,
+      "timestamp": 1797961495381,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 196,
+      "replayed": 0
+    },
+    {
+      "seq": 24285,
+      "timestamp": 1797961497712,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 187,
+      "replayed": 0
+    },
+    {
+      "seq": 24286,
+      "timestamp": 1797961500092,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 152,
+      "replayed": 0
+    },
+    {
+      "seq": 24287,
+      "timestamp": 1797961502412,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 165,
+      "replayed": 0
+    },
+    {
+      "seq": 24288,
+      "timestamp": 1797961504745,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 149,
+      "replayed": 0
+    },
+    {
+      "seq": 24289,
+      "timestamp": 1797961507077,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 163,
+      "replayed": 0
+    },
+    {
+      "seq": 24290,
+      "timestamp": 1797961509406,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 167,
+      "replayed": 0
+    },
+    {
+      "seq": 24291,
+      "timestamp": 1797961511784,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 182,
+      "replayed": 0
+    },
+    {
+      "seq": 24292,
+      "timestamp": 1797961514115,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 168,
+      "replayed": 0
+    },
+    {
+      "seq": 24293,
+      "timestamp": 1797961516448,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 127,
+      "replayed": 0
+    },
+    {
+      "seq": 24294,
+      "timestamp": 1797961518781,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 142,
+      "replayed": 0
+    },
+    {
+      "seq": 24295,
+      "timestamp": 1797961521107,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 175,
+      "replayed": 0
+    },
+    {
+      "seq": 24296,
+      "timestamp": 1797961523438,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 158,
+      "replayed": 0
+    },
+    {
+      "seq": 24297,
+      "timestamp": 1797961525772,
+      "cycle": 225,
+      "innings": 1,
+      "maxMs": 162,
+      "replayed": 0
+    },
+    {
+      "seq": 24298,
+      "timestamp": 1797961528152,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 175,
+      "replayed": 0
+    },
+    {
+      "seq": 24299,
+      "timestamp": 1797961530491,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 171,
+      "replayed": 5
+    },
+    {
+      "seq": 24300,
+      "timestamp": 1797961532815,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 157,
+      "replayed": 5
+    },
+    {
+      "seq": 24301,
+      "timestamp": 1797961535143,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 171,
+      "replayed": 5
+    },
+    {
+      "seq": 24302,
+      "timestamp": 1797961537519,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 141,
+      "replayed": 0
+    },
+    {
+      "seq": 24303,
+      "timestamp": 1797961539849,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 174,
+      "replayed": 0
+    },
+    {
+      "seq": 24304,
+      "timestamp": 1797961542185,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 173,
+      "replayed": 0
+    },
+    {
+      "seq": 24305,
+      "timestamp": 1797961544514,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 178,
+      "replayed": 0
+    },
+    {
+      "seq": 24306,
+      "timestamp": 1797961546894,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 168,
+      "replayed": 0
+    },
+    {
+      "seq": 24307,
+      "timestamp": 1797961549238,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 186,
+      "replayed": 0
+    },
+    {
+      "seq": 24308,
+      "timestamp": 1797961551581,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 113,
+      "replayed": 0
+    },
+    {
+      "seq": 24309,
+      "timestamp": 1797961553910,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 151,
+      "replayed": 0
+    },
+    {
+      "seq": 24310,
+      "timestamp": 1797961556242,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 173,
+      "replayed": 0
+    },
+    {
+      "seq": 24311,
+      "timestamp": 1797961558623,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 150,
+      "replayed": 0
+    },
+    {
+      "seq": 24312,
+      "timestamp": 1797961560949,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 183,
+      "replayed": 0
+    },
+    {
+      "seq": 24313,
+      "timestamp": 1797961563283,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 192,
+      "replayed": 0
+    },
+    {
+      "seq": 24314,
+      "timestamp": 1797961565664,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 179,
+      "replayed": 0
+    },
+    {
+      "seq": 24315,
+      "timestamp": 1797961567999,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 170,
+      "replayed": 0
+    },
+    {
+      "seq": 24316,
+      "timestamp": 1797961570379,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 163,
+      "replayed": 0
+    },
+    {
+      "seq": 24317,
+      "timestamp": 1797961572707,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 177,
+      "replayed": 0
+    },
+    {
+      "seq": 24318,
+      "timestamp": 1797961575048,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 184,
+      "replayed": 0
+    },
+    {
+      "seq": 24319,
+      "timestamp": 1797961577379,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 180,
+      "replayed": 0
+    },
+    {
+      "seq": 24320,
+      "timestamp": 1797961579715,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 171,
+      "replayed": 0
+    },
+    {
+      "seq": 24321,
+      "timestamp": 1797961582048,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 162,
+      "replayed": 0
+    },
+    {
+      "seq": 24322,
+      "timestamp": 1797961584429,
+      "cycle": 225,
+      "innings": 2,
+      "maxMs": 150,
+      "replayed": 0
+    },
+    {
+      "seq": 24323,
+      "timestamp": 1797961586766,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 167,
+      "replayed": 0
+    },
+    {
+      "seq": 24324,
+      "timestamp": 1797961589149,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 141,
+      "replayed": 0
+    },
+    {
+      "seq": 24325,
+      "timestamp": 1797961591483,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 172,
+      "replayed": 0
+    },
+    {
+      "seq": 24326,
+      "timestamp": 1797961593809,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 158,
+      "replayed": 0
+    },
+    {
+      "seq": 24327,
+      "timestamp": 1797961596138,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 180,
+      "replayed": 0
+    },
+    {
+      "seq": 24328,
+      "timestamp": 1797961598515,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 149,
+      "replayed": 0
+    },
+    {
+      "seq": 24329,
+      "timestamp": 1797961600846,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 143,
+      "replayed": 0
+    },
+    {
+      "seq": 24330,
+      "timestamp": 1797961603174,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 335,
+      "replayed": 0
+    },
+    {
+      "seq": 24331,
+      "timestamp": 1797961605504,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 193,
+      "replayed": 0
+    },
+    {
+      "seq": 24332,
+      "timestamp": 1797961607835,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 116.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24333,
+      "timestamp": 1797961610166,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 166.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24334,
+      "timestamp": 1797961612550,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 148.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24335,
+      "timestamp": 1797961614925,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 171.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24336,
+      "timestamp": 1797961617252,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 150.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24337,
+      "timestamp": 1797961619578,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 173.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24338,
+      "timestamp": 1797961621904,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 186.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24339,
+      "timestamp": 1797961624230,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 112.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24340,
+      "timestamp": 1797961626604,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 164.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24341,
+      "timestamp": 1797961628937,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 145.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24342,
+      "timestamp": 1797961631268,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 148.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24343,
+      "timestamp": 1797961633602,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 160.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24344,
+      "timestamp": 1797961635932,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 172.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24345,
+      "timestamp": 1797961638257,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 165.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24346,
+      "timestamp": 1797961640586,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 157.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24347,
+      "timestamp": 1797961642920,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 141.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24348,
+      "timestamp": 1797961645250,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 158.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24349,
+      "timestamp": 1797961647584,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 145.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24350,
+      "timestamp": 1797961649908,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 156.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24351,
+      "timestamp": 1797961652233,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 196.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24352,
+      "timestamp": 1797961654560,
+      "cycle": 226,
+      "innings": 1,
+      "maxMs": 152.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24353,
+      "timestamp": 1797961656902,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 153.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24354,
+      "timestamp": 1797961659231,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 163.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24355,
+      "timestamp": 1797961661560,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 135.5,
+      "replayed": 3
+    },
+    {
+      "seq": 24356,
+      "timestamp": 1797961663890,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 161.5,
+      "replayed": 5
+    },
+    {
+      "seq": 24357,
+      "timestamp": 1797961666220,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 172.5,
+      "replayed": 5
+    },
+    {
+      "seq": 24358,
+      "timestamp": 1797961668598,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 147.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24359,
+      "timestamp": 1797961670930,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 175.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24360,
+      "timestamp": 1797961673257,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 174.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24361,
+      "timestamp": 1797961675587,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 166.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24362,
+      "timestamp": 1797961677913,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 147.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24363,
+      "timestamp": 1797961680245,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 167.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24364,
+      "timestamp": 1797961682575,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 156.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24365,
+      "timestamp": 1797961684906,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 183.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24366,
+      "timestamp": 1797961687231,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 196.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24367,
+      "timestamp": 1797961689562,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 153.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24368,
+      "timestamp": 1797961691890,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 152.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24369,
+      "timestamp": 1797961694216,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 174.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24370,
+      "timestamp": 1797961696546,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 154.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24371,
+      "timestamp": 1797961698923,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 161.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24372,
+      "timestamp": 1797961701247,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 171.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24373,
+      "timestamp": 1797961703580,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 161.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24374,
+      "timestamp": 1797961705906,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 132.5,
+      "replayed": 5
+    },
+    {
+      "seq": 24375,
+      "timestamp": 1797961708236,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 177.5,
+      "replayed": 5
+    },
+    {
+      "seq": 24376,
+      "timestamp": 1797961710568,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 158.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24377,
+      "timestamp": 1797961712895,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 176.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24378,
+      "timestamp": 1797961715224,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 178.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24379,
+      "timestamp": 1797961717557,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 172.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24380,
+      "timestamp": 1797961719886,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 152.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24381,
+      "timestamp": 1797961722218,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 174.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24382,
+      "timestamp": 1797961724548,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 180.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24383,
+      "timestamp": 1797961726875,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 146.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24384,
+      "timestamp": 1797961729199,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 194.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24385,
+      "timestamp": 1797961731534,
+      "cycle": 226,
+      "innings": 2,
+      "maxMs": 174.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24386,
+      "timestamp": 1797961733867,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 130.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24387,
+      "timestamp": 1797961736202,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 155.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24388,
+      "timestamp": 1797961738534,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 155.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24389,
+      "timestamp": 1797961740867,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 165.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24390,
+      "timestamp": 1797961743196,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 153.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24391,
+      "timestamp": 1797961745534,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 175.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24392,
+      "timestamp": 1797961747872,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 159.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24393,
+      "timestamp": 1797961750203,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 151.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24394,
+      "timestamp": 1797961752529,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 145.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24395,
+      "timestamp": 1797961754856,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 173.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24396,
+      "timestamp": 1797961757188,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 236.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24397,
+      "timestamp": 1797961759517,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 171.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24398,
+      "timestamp": 1797961761852,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 179.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24399,
+      "timestamp": 1797961764178,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 161.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24400,
+      "timestamp": 1797961766505,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 171.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24401,
+      "timestamp": 1797961768836,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 167.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24402,
+      "timestamp": 1797961771169,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 186.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24403,
+      "timestamp": 1797961773498,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 199.5,
+      "replayed": 2
+    },
+    {
+      "seq": 24404,
+      "timestamp": 1797961775829,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 144.5,
+      "replayed": 7
+    },
+    {
+      "seq": 24405,
+      "timestamp": 1797961778206,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 148.5,
+      "replayed": 28
+    },
+    {
+      "seq": 24406,
+      "timestamp": 1797961780588,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 189.5,
+      "replayed": 28
+    },
+    {
+      "seq": 24407,
+      "timestamp": 1797961782919,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 154.5,
+      "replayed": 28
+    },
+    {
+      "seq": 24408,
+      "timestamp": 1797961785304,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 130.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24409,
+      "timestamp": 1797961787630,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 172.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24410,
+      "timestamp": 1797961789959,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 176.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24411,
+      "timestamp": 1797961792294,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 165.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24412,
+      "timestamp": 1797961794623,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 168.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24413,
+      "timestamp": 1797961796952,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 122.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24414,
+      "timestamp": 1797961799280,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 231.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24415,
+      "timestamp": 1797961801613,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 168.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24416,
+      "timestamp": 1797961803946,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 143.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24417,
+      "timestamp": 1797961806273,
+      "cycle": 227,
+      "innings": 1,
+      "maxMs": 186.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24418,
+      "timestamp": 1797961808610,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 183.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24419,
+      "timestamp": 1797961810939,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 170.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24420,
+      "timestamp": 1797961813263,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 135.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24421,
+      "timestamp": 1797961815592,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 172.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24422,
+      "timestamp": 1797961817922,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 186.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24423,
+      "timestamp": 1797961820300,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 165.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24424,
+      "timestamp": 1797961822629,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 166.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24425,
+      "timestamp": 1797961824953,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 166.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24426,
+      "timestamp": 1797961827282,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 139.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24427,
+      "timestamp": 1797961829613,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 161.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24428,
+      "timestamp": 1797961831941,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 180.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24429,
+      "timestamp": 1797961834268,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 161.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24430,
+      "timestamp": 1797961836593,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 230.5,
+      "replayed": 5
+    },
+    {
+      "seq": 24431,
+      "timestamp": 1797961838929,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 173.5,
+      "replayed": 5
+    },
+    {
+      "seq": 24432,
+      "timestamp": 1797961841303,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 157.5,
+      "replayed": 4
+    },
+    {
+      "seq": 24433,
+      "timestamp": 1797961843630,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 193.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24434,
+      "timestamp": 1797961845956,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 175.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24435,
+      "timestamp": 1797961848290,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 165.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24436,
+      "timestamp": 1797961850608,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 180.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24437,
+      "timestamp": 1797961852927,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 166.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24438,
+      "timestamp": 1797961855254,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 162.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24439,
+      "timestamp": 1797961857575,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 130.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24440,
+      "timestamp": 1797961859900,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 166.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24441,
+      "timestamp": 1797961862228,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 180.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24442,
+      "timestamp": 1797961864565,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 172.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24443,
+      "timestamp": 1797961866898,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 211.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24444,
+      "timestamp": 1797961869223,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 151.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24445,
+      "timestamp": 1797961871544,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 176.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24446,
+      "timestamp": 1797961873872,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 123.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24447,
+      "timestamp": 1797961876197,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 160.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24448,
+      "timestamp": 1797961878530,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 174.5,
+      "replayed": 5
+    },
+    {
+      "seq": 24449,
+      "timestamp": 1797961880853,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 142.5,
+      "replayed": 5
+    },
+    {
+      "seq": 24450,
+      "timestamp": 1797961883176,
+      "cycle": 227,
+      "innings": 2,
+      "maxMs": 171.5,
+      "replayed": 5
+    },
+    {
+      "seq": 24451,
+      "timestamp": 1797961885509,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 191.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24452,
+      "timestamp": 1797961887830,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 169.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24453,
+      "timestamp": 1797961890157,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 132.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24454,
+      "timestamp": 1797961892480,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 165.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24455,
+      "timestamp": 1797961894801,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 147.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24456,
+      "timestamp": 1797961897130,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 168.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24457,
+      "timestamp": 1797961899508,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 173.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24458,
+      "timestamp": 1797961901833,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 155.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24459,
+      "timestamp": 1797961904154,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 163.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24460,
+      "timestamp": 1797961906474,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 152.5,
+      "replayed": 0
+    },
+    {
+      "seq": 24461,
+      "timestamp": 1797961908803,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 196,
+      "replayed": 0
+    },
+    {
+      "seq": 24462,
+      "timestamp": 1797961911136,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 174,
+      "replayed": 0
+    },
+    {
+      "seq": 24463,
+      "timestamp": 1797961913463,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 145,
+      "replayed": 0
+    },
+    {
+      "seq": 24464,
+      "timestamp": 1797961915781,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 192,
+      "replayed": 0
+    },
+    {
+      "seq": 24465,
+      "timestamp": 1797961918105,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 183,
+      "replayed": 0
+    },
+    {
+      "seq": 24466,
+      "timestamp": 1797961920432,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 150,
+      "replayed": 0
+    },
+    {
+      "seq": 24467,
+      "timestamp": 1797961922761,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 180,
+      "replayed": 0
+    },
+    {
+      "seq": 24468,
+      "timestamp": 1797961925087,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 149,
+      "replayed": 0
+    },
+    {
+      "seq": 24469,
+      "timestamp": 1797961927411,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 158,
+      "replayed": 0
+    },
+    {
+      "seq": 24470,
+      "timestamp": 1797961929737,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 172,
+      "replayed": 0
+    },
+    {
+      "seq": 24471,
+      "timestamp": 1797961932064,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 144,
+      "replayed": 0
+    },
+    {
+      "seq": 24472,
+      "timestamp": 1797961934393,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 168,
+      "replayed": 0
+    },
+    {
+      "seq": 24473,
+      "timestamp": 1797961936718,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 152,
+      "replayed": 0
+    },
+    {
+      "seq": 24474,
+      "timestamp": 1797961939041,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 161,
+      "replayed": 0
+    },
+    {
+      "seq": 24475,
+      "timestamp": 1797961941362,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 161,
+      "replayed": 0
+    },
+    {
+      "seq": 24476,
+      "timestamp": 1797961943683,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 164,
+      "replayed": 0
+    },
+    {
+      "seq": 24477,
+      "timestamp": 1797961946011,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 185,
+      "replayed": 0
+    },
+    {
+      "seq": 24478,
+      "timestamp": 1797961948336,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 228,
+      "replayed": 0
+    },
+    {
+      "seq": 24479,
+      "timestamp": 1797961950667,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 151,
+      "replayed": 0
+    },
+    {
+      "seq": 24480,
+      "timestamp": 1797961952990,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 235,
+      "replayed": 0
+    },
+    {
+      "seq": 24481,
+      "timestamp": 1797961955313,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 155,
+      "replayed": 0
+    },
+    {
+      "seq": 24482,
+      "timestamp": 1797961957637,
+      "cycle": 228,
+      "innings": 1,
+      "maxMs": 485,
+      "replayed": 0
+    },
+    {
+      "seq": 24483,
+      "timestamp": 1797961959960,
+      "cycle": 228,
+      "innings": 2,
+      "maxMs": 155,
+      "replayed": 0
+    },
+    {
+      "seq": 24484,
+      "timestamp": 1797961962288,
+      "cycle": 228,
+      "innings": 2,
+      "maxMs": 138,
+      "replayed": 0
+    },
+    {
+      "seq": 24485,
+      "timestamp": 1797961964613,
+      "cycle": 228,
+      "innings": 2,
+      "maxMs": 173,
+      "replayed": 0
+    },
+    {
+      "seq": 24486,
+      "timestamp": 1797961966935,
+      "cycle": 228,
+      "innings": 2,
+      "maxMs": 150,
+      "replayed": 0
+    },
+    {
+      "seq": 24487,
+      "timestamp": 1797961969259,
+      "cycle": 228,
+      "innings": 2,
+      "maxMs": 165,
+      "replayed": 5
+    },
+    {
+      "seq": 24488,
+      "timestamp": 1797961971584,
+      "cycle": 228,
+      "innings": 2,
+      "maxMs": 128,
+      "replayed": 5
+    },
+    {
+      "seq": 24489,
+      "timestamp": 1797961973917,
+      "cycle": 228,
+      "innings": 2,
+      "maxMs": 233,
+      "replayed": 0
+    },
+    {
+      "seq": 24490,
+      "timestamp": 1797961976245,
+      "cycle": 228,
+      "innings": 2,
+      "maxMs": 156,
+      "replayed": 0
+    },
+    {
+      "seq": 24491,
+      "timestamp": 1797961978568,
+      "cycle": 228,
+      "innings": 2,
+      "maxMs": 191,
+      "replayed": 0
+    },
+    {
+      "seq": 24492,
+      "timestamp": 1797961980890,
+      "cycle": 228,
+      "innings": 2,
+      "maxMs": 176,
+      "replayed": 0
+    },
+    {
+      "seq": 24493,
+      "timestamp": 1797961983214,
+      "cycle": 228,
+      "innings": 2,
+      "maxMs": 153,
+      "replayed": 0
+    },
+    {
+      "seq": 24494,
+      "timestamp": 1797961985532,
+      "cycle": 228,
+      "innings": 2,
+      "maxMs": 166,
+      "replayed": 0
+    },
+    {
+      "seq": 24495,
+      "timestamp": 1797961987860,
+      "cycle": 228,
+      "innings": 2,
+      "maxMs": 134,
+      "replayed": 0
+    },
+    {
+      "seq": 24496,
+      "timestamp": 1797961990180,
+      "cycle": 228,
+      "innings": 2,
+      "maxMs": 177,
+      "replayed": 0
+    },
+    {
+      "seq": 24497,
+      "timestamp": 1797961992503,
+      "cycle": 228,
+      "innings": 2,
+      "maxMs": 119,
+      "replayed": 0
+    },
+    {
+      "seq": 24498,
+      "timestamp": 1797961994826,
+      "cycle": 228,
+      "innings": 2,
+      "maxMs": 155,
+      "replayed": 0
+    },
+    {
+      "seq": 24499,
+      "timestamp": 1797961997204,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 132,
+      "replayed": 0
+    },
+    {
+      "seq": 24500,
+      "timestamp": 1797961999527,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 159,
+      "replayed": 0
+    },
+    {
+      "seq": 24501,
+      "timestamp": 1797962001851,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 183,
+      "replayed": 0
+    },
+    {
+      "seq": 24502,
+      "timestamp": 1797962004176,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 184,
+      "replayed": 0
+    },
+    {
+      "seq": 24503,
+      "timestamp": 1797962006502,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 147,
+      "replayed": 0
+    },
+    {
+      "seq": 24504,
+      "timestamp": 1797962008874,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 144,
+      "replayed": 0
+    },
+    {
+      "seq": 24505,
+      "timestamp": 1797962011196,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 175,
+      "replayed": 5
+    },
+    {
+      "seq": 24506,
+      "timestamp": 1797962013520,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 177,
+      "replayed": 5
+    },
+    {
+      "seq": 24507,
+      "timestamp": 1797962015902,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 156,
+      "replayed": 0
+    },
+    {
+      "seq": 24508,
+      "timestamp": 1797962018228,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 220,
+      "replayed": 0
+    },
+    {
+      "seq": 24509,
+      "timestamp": 1797962020553,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 171,
+      "replayed": 0
+    },
+    {
+      "seq": 24510,
+      "timestamp": 1797962022929,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 181,
+      "replayed": 0
+    },
+    {
+      "seq": 24511,
+      "timestamp": 1797962025262,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 159,
+      "replayed": 0
+    },
+    {
+      "seq": 24512,
+      "timestamp": 1797962027587,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 172,
+      "replayed": 0
+    },
+    {
+      "seq": 24513,
+      "timestamp": 1797962029907,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 178,
+      "replayed": 0
+    },
+    {
+      "seq": 24514,
+      "timestamp": 1797962032229,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 142,
+      "replayed": 0
+    },
+    {
+      "seq": 24515,
+      "timestamp": 1797962034554,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 162,
+      "replayed": 0
+    },
+    {
+      "seq": 24516,
+      "timestamp": 1797962036878,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 158,
+      "replayed": 0
+    },
+    {
+      "seq": 24517,
+      "timestamp": 1797962039209,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 177,
+      "replayed": 0
+    },
+    {
+      "seq": 24518,
+      "timestamp": 1797962041533,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 139,
+      "replayed": 0
+    },
+    {
+      "seq": 24519,
+      "timestamp": 1797962043858,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 159,
+      "replayed": 0
+    },
+    {
+      "seq": 24520,
+      "timestamp": 1797962046183,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 145,
+      "replayed": 0
+    },
+    {
+      "seq": 24521,
+      "timestamp": 1797962048511,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 235,
+      "replayed": 0
+    },
+    {
+      "seq": 24522,
+      "timestamp": 1797962050843,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 152,
+      "replayed": 0
+    },
+    {
+      "seq": 24523,
+      "timestamp": 1797962053173,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 214,
+      "replayed": 0
+    },
+    {
+      "seq": 24524,
+      "timestamp": 1797962055505,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 171,
+      "replayed": 0
+    },
+    {
+      "seq": 24525,
+      "timestamp": 1797962057830,
+      "cycle": 229,
+      "innings": 1,
+      "maxMs": 120,
+      "replayed": 0
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+GET /health 200
+GET /matches 200
+GET /matches/missing/balls 404
+GET /matches/demo/balls?since=-1 400
+POST /auth/signup 400
+GET /matches/demo/balls?since=22220 200
+Health, matches, cursor, error codes and public WSS replay passed at 22520
+POST /auth/signup 200
+POST /auth/signup 409
+POST /auth/login 401
+POST /auth/login 200
+POST /matches/demo/predictions 401
+POST /matches/demo/simulate 401
+POST /matches/demo/chat 401
+POST /matches/demo/push 401
+POST /matches/demo/simulate 403
+POST /auth/login 200
+POST /matches/demo/simulate 200
+Roles, signup, login and privileged simulation passed
+POST /matches/demo/simulate 403
+GET /matches 200
+POST /matches/demo/predictions 200
+POST /matches/demo/predictions 409
+POST /matches/demo/chat 200
+POST /matches/demo/chat 422
+POST /matches/demo/chat 422
+POST /matches/demo/chat 422
+POST /matches/demo/chat 422
+POST /matches/demo/chat 429
+GET /matches/demo/chat 200
+Rejected messages absent from history and WSS. Approved messages 1
+POST /matches/demo/ask 200
+Score reconciled 22525 Checked lookup Mumbai Mavericks are 5/1 after 1.1 overs.
+POST /matches/demo/ask 200
+POST /matches/demo/ask 200
+POST /matches/demo/ask 200
+POST /matches/demo/ask 200
+Live Ask, evidence, refusal and injection checks passed 22526
+GET /matches/demo/predictions 200
+GET /matches/demo/leaderboard 200
+GET /profile 200
+Award checked 10 1 rank 1
+GET /matches/demo/summaries 200
+Summary 196 1 AI summary Rajputana Rebels finished on 53/2 in 5.0 overs. The boundaries brought 24 runs.
+Settlement, rank, ordered live frames, AI commentary and three highlights passed 311

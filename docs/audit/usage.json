@@ -1,0 +1,45 @@
+{
+  "period": {
+    "from": "2026-11-22T17:27:43.924Z",
+    "to": "2026-12-22T17:27:43.938Z"
+  },
+  "plan": "hobby",
+  "allowances": [
+    {
+      "name": "Provisioned Memory",
+      "used": 43.69457891555555,
+      "unit": "GB Hrs",
+      "limit": 360
+    },
+    {
+      "name": "Active CPU",
+      "used": 0.388275,
+      "unit": "hours",
+      "limit": 4
+    },
+    {
+      "name": "CDN Requests",
+      "used": 26114,
+      "unit": "requests",
+      "limit": 1000000
+    },
+    {
+      "name": "Fast Origin Transfer",
+      "used": 0.185900798,
+      "unit": "GB",
+      "limit": 10
+    },
+    {
+      "name": "Function Invocations",
+      "used": 18013,
+      "unit": "invocations",
+      "limit": 1000000
+    },
+    {
+      "name": "Fast Data Transfer",
+      "used": 0.521114101,
+      "unit": "GB",
+      "limit": 100
+    }
+  ]
+}

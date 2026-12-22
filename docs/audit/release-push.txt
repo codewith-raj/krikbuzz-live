@@ -1,0 +1,3 @@
+Tab closed, registered subscription. Waiting for natural wicket after 23734
+Push delivered through the public service, one successful background notification call for seq 23736
+Unsubscribed from server and browser

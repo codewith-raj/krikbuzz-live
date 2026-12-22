@@ -1,0 +1,2 @@
+Krikbuzz listening 3297
+Local Chrome, two tabs, moderated fixture. 422 removed optimistic message, literal markup remained text, sixth POST returned 429, both views contained only four approved messages.

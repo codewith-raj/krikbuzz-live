@@ -1,0 +1,13 @@
+> krikbuzz@1.0.0 test:public
+> tsx tests/public-browser.ts https://krikbuzz-live-eight.vercel.app
+
+Four widths, keyboard and scorecard passed
+Reconnected after ten seconds 18/1 → 19/3 · 1 run · 2 wickets
+Ask Who leads this chase?
+
+Top scorer for Mumbai Mavericks · Aditya Shinde with 14 off 14.
+
+AI intent · Match 8 · #22540
+Show 14 balls
+Ask again AI intent · Match 8 · #22540
+Offline reload, disabled picks and real catch-up passed 19/3 → 19/5 · 0 runs · 2 wickets
