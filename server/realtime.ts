@@ -43,9 +43,20 @@ function send(peer: Peer, frame: string) {
   return true
 }
 function drain(p: Peer) {
+  const previous = p.last
   while (!p.replaying && p.buffer.has(p.last + 1)) {
     if (!send(p, p.buffer.get(p.last + 1)!)) return
     p.buffer.delete(++p.last)
+  }
+  if (p.last !== previous) {
+    // Sparse streams can leave a lost final TCP segment unobserved until the
+    // next delivery. Follow live bursts with a small control frame so the peer
+    // can signal a gap sooner, without retransmitting application events.
+    const sent = p.last
+    setTimeout(() => {
+      if (p.last === sent && p.ws.readyState === WebSocket.OPEN && !p.ws.bufferedAmount)
+        p.ws.ping()
+    }, 100).unref()
   }
 }
 export function realtime(
