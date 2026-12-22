@@ -125,6 +125,7 @@ const deliveries = balls.map(({ seq, timestamp, cycle, innings }) => ({
   timestamp,
   cycle,
   innings,
+  minMs: null,
   maxMs: null,
   replayed: 0,
 }))
@@ -152,6 +153,7 @@ const stats = peers.map((p) => {
     }
     const closest = clocks.reduce((a, b) => (Math.abs(f.time - b.at) < Math.abs(f.time - a.at) ? b : a))
     const ms = f.time - f.stamp + closest.offset
+    delivery.minMs = Math.min(delivery.minMs ?? Infinity, ms)
     delivery.maxMs = Math.max(delivery.maxMs ?? -Infinity, ms)
     live.push(ms)
     latency.push(ms)
@@ -192,6 +194,9 @@ const summary = {
   p95: q(0.95),
   p99: q(0.99),
   max: q(1),
+  lateLiveFrames: latency.filter((ms) => ms >= 1000).length,
+  lateDeliveries: deliveries.filter((d) => d.maxMs >= 1000).length,
+  allClientsLate: deliveries.filter((d) => d.minMs >= 1000 && !d.replayed).length,
   uncertainty,
   upper: q(1) + uncertainty,
   maxInterBall: Math.max(...gaps),
