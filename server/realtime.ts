@@ -1,3 +1,4 @@
+import { advance } from './game.ts'
 import { WebSocketServer, WebSocket } from 'ws'
 import { Redis } from 'ioredis'
 import type { Server } from 'node:http'
@@ -119,7 +120,13 @@ export function realtime(
       if (!Number.isFinite(low)) continue
       if (cloud) {
         if (id !== 'demo') await pulse()
-        const current = (await db.query('SELECT seq FROM matches WHERE id=$1', [id])).rows[0]
+        const current = (await db.query('SELECT seq,due FROM matches WHERE id=$1', [id])).rows[0]
+        // Rescue an overdue demo after abrupt worker loss. The resident daemon
+        // owns normal cadence, even with no sockets. Recheck due under lock.
+        if (id === 'demo' && Number(current.due) > 0 && Number(current.due) + 120 <= Date.now()) {
+          const rescued = await advance(id)
+          if (rescued) publishLocal(id, rescued)
+        }
         if (current.seq === low) continue
       }
       for (const b of await history(id, low, 2147483647)) publishLocal(id, b)

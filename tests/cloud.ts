@@ -38,6 +38,13 @@ try {
     p.events.filter((e) => e.type === 'commentary').map((e) => e.seq),
     [1, 2],
   )
+  const { syncClock } = await import('../server/scheduler.ts')
+  await syncClock()
+  await db.query("UPDATE matches SET due=$1 WHERE id='demo'", [Date.now() - 200])
+  await until(() => p.seqs().length > 0, 1800)
+  await delay(400)
+  assert.deepEqual(p.seqs(), [1])
+  console.log('Overdue worker recovery and fan-out deduplication passed')
   console.log('Cloud tail from zero and overlapping publishers passed')
 } finally {
   p.ws.terminate()
