@@ -26,6 +26,7 @@ async function clock() {
 await clock()
 const initial = await head()
 let stopping = false
+let minuteMax = 0
 const issues = [],
   drops = []
 function makePeer(i) {
@@ -43,6 +44,7 @@ function makePeer(i) {
         p.ready = true
       }
       if (b.type !== 'ball') return
+      if (p.ready) minuteMax = Math.max(minuteMax, time - b.timestamp + clocks.at(-1).offset)
       if (b.seq !== p.last + 1 || b.matchId !== 'demo' || !Number.isSafeInteger(b.seq))
         issues.push({ i, last: p.last, seq: b.seq })
       p.frames.push({ seq: b.seq, time, stamp: b.timestamp, replay: !p.ready, epoch: p.restarts })
@@ -63,7 +65,9 @@ function makePeer(i) {
   connect()
   return p
 }
-const peers = Array.from({ length: 50 }, (_, i) => makePeer(i))
+const clients = Number(process.argv[4] ?? 50)
+assert.ok(Number.isInteger(clients) && clients >= 10 && clients <= 100)
+const peers = Array.from({ length: clients }, (_, i) => makePeer(i))
 async function until(f) {
   const until = Date.now() + 90000
   while (!f()) {
@@ -83,11 +87,13 @@ while (Date.now() - began < 1800000) {
   minute = elapsed
   console.log({
     minute,
+    minuteMax,
     live: peers.filter((p) => p.ready).length,
     minSeq: Math.min(...peers.map((p) => p.last)),
     issues: issues.length,
     disconnects: drops.length,
   })
+  minuteMax = 0
   if ([3, 11, 19, 27].includes(minute)) {
     for (const p of peers.slice(minute, minute + 5)) {
       p.forced = true
@@ -202,6 +208,7 @@ assert.ok(
     !summary.duplicates &&
     !issues.length &&
     summary.inningsChanges > 0 &&
+    summary.live > 0 &&
     summary.replay > 0 &&
     summary.upper < 1000 &&
     latency[0] >= -uncertainty &&

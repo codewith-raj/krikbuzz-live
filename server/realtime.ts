@@ -6,7 +6,19 @@ import { randomUUID } from 'node:crypto'
 import { setTimeout as pause } from 'node:timers/promises'
 import { type Event } from '../shared/cricket.ts'
 import { pulse } from './scheduler.ts'
-import { db, transaction, history, loop, state, Problem } from './db.ts'
+import { createPool, db, transaction, history, loop, Problem } from './db.ts'
+
+// Share only concurrent reads. A later connection always gets a fresh snapshot.
+function inFlight<T>() {
+  const pending = new Map<string, Promise<T>>()
+  return (key: string, read: () => Promise<T>) => {
+    const existing = pending.get(key)
+    if (existing) return existing
+    const result = read().finally(() => pending.delete(key))
+    pending.set(key, result)
+    return result
+  }
+}
 export function cursor(value: unknown) {
   if (value === undefined || value === null) return 0
   if (typeof value !== 'string' || !/^\d+$/.test(value) || Number(value) > 2147483647)
@@ -46,6 +58,8 @@ export function realtime(
   const source = randomUUID(),
     channel = process.env.REDIS_CHANNEL ?? 'krikbuzz'
   function publishLocal(id: string, event: Event) {
+    // Peers joining after a broadcast cannot reuse a pre-broadcast cutoff.
+    if (event.type === 'ball') snapshotEpoch++
     const frame = JSON.stringify(event)
     for (const p of rooms.get(id) ?? []) {
       if (event.type !== 'ball') {
@@ -78,13 +92,18 @@ export function realtime(
   void sub?.subscribe(channel).catch(() => console.warn('Redis subscription pending'))
   // Each Fluid instance tails a short outbox window. The independent scan repairs delayed commits.
   let lastId: number | undefined
+  const tail = cloud ? createPool(1) : undefined
+  const watermark = inFlight<number>()
+  const snapshot = inFlight<number>()
+  let snapshotEpoch = 0
+  const pages = inFlight<Awaited<ReturnType<typeof history>>>()
 
   const stopOut = loop(
     async () => {
-      if (cloud) {
+      if (tail) {
         if (!rooms.size || lastId === undefined) return
         const rows = (
-          await db.query('SELECT id,match_id,body FROM outbox WHERE id>$1 ORDER BY id LIMIT 128', [
+          await tail.query('SELECT id,match_id,body FROM outbox WHERE id>$1 ORDER BY id LIMIT 128', [
             lastId,
           ])
         ).rows
@@ -110,7 +129,7 @@ export function realtime(
           await c.query('DELETE FROM outbox WHERE id=ANY($1::bigint[])', [rows.map((r) => r.id)])
       })
     },
-    cloud ? 85 : 55,
+    cloud ? 45 : 55,
   )
   // One reconciliation read per active room. This also heals a lost final publish.
   const repair = loop(async () => {
@@ -157,19 +176,25 @@ export function realtime(
       if (!rooms.size) lastId = undefined
     })
     try {
-      if (cloud && lastId === undefined) {
+      if (tail && lastId === undefined) {
         // Establish the tail before signalling replay-complete, including an empty outbox.
-        const cursor = Number(
-          (await db.query('SELECT coalesce(max(id),0) AS id FROM outbox')).rows[0].id,
+        const cursor = await watermark('tail', async () =>
+          Number((await tail.query('SELECT coalesce(max(id),0) AS id FROM outbox')).rows[0].id),
         )
         if (ws.readyState !== WebSocket.OPEN) return
         lastId ??= cursor
       }
-      const { seq: cutoff } = await state(id)
+      const cutoff = await snapshot(snapshotEpoch + ':' + id, async () => {
+        const row = (await db.query('SELECT seq FROM matches WHERE id=$1', [id])).rows[0]
+        if (!row) throw new Problem(404, 'Match not found')
+        return row.seq
+      })
       await afterCutoff?.(id, cutoff)
       if (since > cutoff) return ws.close(1008, 'Cursor ahead')
       while (p.last < cutoff && ws.readyState === WebSocket.OPEN) {
-        const page = await history(id, p.last, cutoff, 128)
+        const page = await pages(JSON.stringify([id, p.last, cutoff]), () =>
+          history(id, p.last, cutoff, 128),
+        )
         if (!page.length) throw Error('Missing history')
         for (const b of page) {
           const deadline = Date.now() + 5000
@@ -202,6 +227,7 @@ export function realtime(
   })
   return () => {
     stopOut()
+    void tail?.end()
     repair()
     clearInterval(heartbeat)
     redis?.disconnect()

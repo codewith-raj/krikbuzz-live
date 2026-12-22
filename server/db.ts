@@ -8,12 +8,18 @@ if (
     (!new URL(url).pathname.endsWith('_test') || url === process.env.DATABASE_URL))
 )
   throw Error('Configure a dedicated database. Test database name must end with _test.')
-export const db = new pg.Pool({
-  connectionString: url.replace(/([?&])sslmode=require(&|$)/, '$1sslmode=verify-full$2'),
-  max: process.env.VERCEL ? 8 : 20,
-  connectionTimeoutMillis: 5000,
-})
-db.on('error', () => console.error('Lost idle database connection'))
+const connectionString = url.replace(/([?&])sslmode=require(&|$)/, '$1sslmode=verify-full$2')
+export function createPool(max: number) {
+  const pool = new pg.Pool({
+    connectionString,
+    max,
+    connectionTimeoutMillis: 5000,
+  })
+  pool.on('error', () => console.error('Lost idle database connection'))
+  return pool
+}
+// Keep the existing eight-connection ceiling including the cloud event reader.
+export const db = createPool(process.env.VERCEL ? 7 : 20)
 export type Tx = pg.PoolClient
 export async function transaction<T>(work: (c: Tx) => Promise<T>) {
   const c = await db.connect()

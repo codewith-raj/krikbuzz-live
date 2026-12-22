@@ -46,6 +46,22 @@ try {
   assert.deepEqual(p.seqs(), [1])
   console.log('Overdue worker recovery and fan-out deduplication passed')
   console.log('Cloud tail from zero and overlapping publishers passed')
+  const peers = Array.from({ length: 100 }, () => watch(3198))
+  try {
+    await until(() => peers.every((peer) => peer.ready()))
+    // Hold the entire request pool while publishing from an existing connection.
+    const held = await Promise.all(Array.from({ length: db.options.max }, () => db.connect()))
+    try {
+      await emit(held[0], 'demo', { type: 'leaderboard' })
+      await until(() => peers.every((peer) => peer.events.some((e) => e.type === 'leaderboard')), 950)
+      for (const peer of peers) assert.deepEqual(peer.seqs(), [1])
+      console.log('100 concurrent replays and isolated live fan-out passed')
+    } finally {
+      for (const client of held) client.release()
+    }
+  } finally {
+    for (const peer of peers) peer.ws.terminate()
+  }
 } finally {
   p.ws.terminate()
   close()
