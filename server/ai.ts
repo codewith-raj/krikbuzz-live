@@ -305,7 +305,7 @@ export function render(
       : plan.over === 'current'
         ? current.at(-1)?.over
         : plan.over
-  function answer(text: string, balls: Ball[] = []): Evidence {
+  function answer(text: string, balls: Ball[] = [], unavailable = !balls.length): Evidence {
     if (
       !text.trim() ||
       /NaN|undefined|Infinity/.test(text) ||
@@ -316,7 +316,10 @@ export function render(
     )
       throw new Error('Invalid answer evidence')
     return {
-      answer: text,
+      answer: unavailable
+        ? text +
+          ' I can check the score, completed overs, the last ball, striker runs, wickets and boundaries.'
+        : text,
       matchId: id,
       metric: kind,
       player: plan.player,
@@ -504,7 +507,7 @@ export function render(
   if (kind === 'strike' || kind === 'striker runs') {
     const last = latest
     const post = last.score
-    if (post.ended) return answer('The innings is complete. No batter is on strike.', [last])
+    if (post.ended) return answer('The innings is complete. No batter is on strike.', [last], true)
     const xi = squadsFor(post.bpl, post.roster ?? 1, post.playoffs, post.rsc)[post.innings - 1]
     const name = xi[post.on]
     if (kind === 'striker runs') {
@@ -524,7 +527,7 @@ export function render(
   const period = thisInnings ? 'this innings' : 'this match'
   if (kind === 'economy') {
     const eligible = figures(records, []).bowlers.filter((b) => b.legal)
-    if (!eligible.length) return answer('Economy is available after a legal delivery.', records)
+    if (!eligible.length) return answer('Economy is available after a legal delivery.', records, true)
     const best = eligible.reduce((a, b) => (a.runs * b.legal <= b.runs * a.legal ? a : b))
     const leaders = eligible.filter((b) => b.runs * best.legal === best.runs * b.legal)
     const names = new Set(leaders.map((b) => b.name))
@@ -572,6 +575,7 @@ export function render(
     return answer(
       s.result ? s.result + '.' : 'The match is still in progress.',
       s.result ? all : current.slice(-1),
+      !s.result,
     )
   if (kind === 'run rate')
     return answer(
@@ -579,6 +583,7 @@ export function render(
         ? team + ' are scoring ' + rate(s).toFixed(2) + ' runs per over.'
         : 'Run rate is available after a legal delivery.',
       current,
+      !s.legalBalls,
     )
   if (kind === 'required rate')
     return answer(
@@ -590,7 +595,7 @@ export function render(
     )
   if (kind === 'partnership') {
     if (s.ended)
-      return answer('The innings is complete. There is no active partnership.', current.slice(-1))
+      return answer('The innings is complete. There is no active partnership.', current.slice(-1), true)
     const out = current.findLastIndex((b) => b.wicket)
     const stand = current.slice(out + 1)
     const runs = stand.reduce((n, b) => n + b.totalRuns, 0)
