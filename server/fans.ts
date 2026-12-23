@@ -22,7 +22,7 @@ export async function activity(id: string, userId?: string): Promise<FanActivity
     FROM fan_reactions WHERE match_id=$1 AND target IN (
       SELECT 'match-' || (state->>'cycle') FROM matches WHERE id=$1
       UNION ALL
-      (SELECT id::text FROM messages WHERE match_id=$1 ORDER BY at DESC,id DESC LIMIT 60)
+      (SELECT m.id::text FROM messages m JOIN users u ON u.id=m.user_id WHERE m.match_id=$1 AND NOT u.is_qa ORDER BY m.at DESC,m.id DESC LIMIT 60)
     ) GROUP BY target`,
     [id, userId ?? null],
   )
@@ -44,7 +44,12 @@ export async function react(id: string, userId: string, target: string, emoji: E
       if (target !== 'match-' + (await state(id, c)).state.cycle)
         throw new Problem(409, 'A new match has started. React to the current match.')
     } else if (
-      !(await c.query('SELECT 1 FROM messages WHERE match_id=$1 AND id=$2', [id, target])).rowCount
+      !(
+        await c.query(
+          'SELECT 1 FROM messages m JOIN users u ON u.id=m.user_id WHERE m.match_id=$1 AND m.id=$2 AND NOT u.is_qa',
+          [id, target],
+        )
+      ).rowCount
     ) {
       throw new Problem(404, 'Message unavailable.')
     }

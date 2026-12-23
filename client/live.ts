@@ -110,11 +110,15 @@ export function useLive(session: Session | undefined, room: string, initial?: Sn
     }
     annotations.current = (bs) => {
       if (!data || testing) return
-      const lines = new Map(bs.filter((b) => b.commentary).map((b) => [b.seq, b.commentary]))
+      const lines = new Map(
+        bs
+          .filter((b) => b.commentary)
+          .map((b) => [b.seq, { commentary: b.commentary, commentarySource: b.commentarySource }]),
+      )
       if (lines.size)
         save({
           ...data,
-          balls: data.balls.map((b) => (lines.has(b.seq) ? { ...b, commentary: lines.get(b.seq) } : b)),
+          balls: data.balls.map((b) => (lines.has(b.seq) ? { ...b, ...lines.get(b.seq) } : b)),
         })
     }
     function retryLater() {
@@ -225,7 +229,9 @@ export function useLive(session: Session | undefined, room: string, initial?: Sn
                   save({
                     ...data,
                     balls: data.balls.map((b) =>
-                      b.seq === item.seq ? { ...b, commentary: item.commentary } : b,
+                      b.seq === item.seq
+                        ? { ...b, commentary: item.commentary, commentarySource: item.commentarySource }
+                        : b,
                     ),
                   })
                 } else if (item.type === 'chat') setMessages((ms) => mergeChat(ms, item.message))

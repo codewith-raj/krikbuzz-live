@@ -241,7 +241,7 @@ export function routes(app: Express, model: Choose = choose) {
     res.json({
       messages: (
         await db.query(
-          'SELECT body FROM messages WHERE match_id=$1 ORDER BY at DESC,id DESC LIMIT 60',
+          'SELECT m.body FROM messages m JOIN users u ON u.id=m.user_id WHERE m.match_id=$1 AND NOT u.is_qa ORDER BY m.at DESC,m.id DESC LIMIT 60',
           [String(req.params.id)],
         )
       ).rows

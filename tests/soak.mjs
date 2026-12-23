@@ -218,6 +218,17 @@ const summary = {
   maxArrivalGap,
   maxContinuousGap,
 }
+if (summary.annotatedAtEnd < count) await sleep(12000)
+const checked = (await api('matches/demo/balls?since=' + start + '&through=' + end)).balls
+assert.deepEqual(
+  checked.map((b) => b.seq),
+  expected,
+)
+Object.assign(summary, {
+  annotatedOnRecheck: checked.filter((b) => b.commentary).length,
+  generated: checked.filter((b) => b.commentarySource === 'AI').length,
+  templates: checked.filter((b) => b.commentarySource === 'Template').length,
+})
 console.log(summary)
 writeFileSync(
   file,
@@ -236,5 +247,6 @@ assert.ok(
     summary.replay > 0 &&
     summary.upper < 1000 &&
     latency[0] >= -uncertainty &&
+    checked.every((b) => b.commentary?.trim()) &&
     summary.maxInterBall < 3000,
 )

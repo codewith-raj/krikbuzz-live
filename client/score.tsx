@@ -401,7 +401,7 @@ export function Feed({ s, reading }: { s: Snapshot; reading: boolean }) {
                 </div>
                 <span className="ball-score">
                   {score(b.score)}
-                  <small>{b.commentary ? 'AI' : 'Feed'}</small>
+                  <small>{b.commentarySource ?? 'Feed'}</small>
                 </span>
               </article>
             ))}

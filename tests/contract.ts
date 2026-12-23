@@ -589,8 +589,15 @@ try {
       (await api(root + '/leaderboard')).leaderboard.find((r: { id: string }) => r.id === multi.user.id)
     await db.query("UPDATE users SET name='Krikbuzz QA' WHERE id=$1", [multi.user.id])
     assert.equal((await ranks()).points, 10)
+    const message = (await api(root + '/chat', 200, { text: 'Good game' }, multi.token)).message
+    const visible = async () =>
+      (await api(root + '/chat')).messages.some((m: { id: string }) => m.id === message.id)
+    assert.ok(await visible())
     await db.query('UPDATE users SET is_qa=true WHERE id=$1', [multi.user.id])
     assert.equal(await ranks(), undefined)
+    assert.equal(await visible(), false)
+    assert.equal((await db.query('SELECT FROM messages WHERE id=$1', [message.id])).rowCount, 1)
+    await api(root + '/chat/reactions', 404, { target: message.id, emoji: '🔥' }, token)
     assert.equal((await api(all, 200, undefined, multi.token)).predictions.length, 6)
     console.log(
       'Six concurrent questions, official ranking, separate XP, QA exclusion and idempotent rewards passed',

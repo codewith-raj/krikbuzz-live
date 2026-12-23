@@ -55,11 +55,15 @@ export async function state(id: string, c: Tx | pg.Pool = db, lock = false) {
   return row
 }
 export async function history(id: string, since: number, h: number, limit = 256, cycle?: number) {
-  const { rows } = await db.query<{ body: Ball; commentary: string | null }>(
-    'SELECT body,commentary FROM balls WHERE match_id=$1 AND seq>$2 AND seq<=$3 AND ($5::int IS NULL OR cycle=$5) ORDER BY seq LIMIT $4',
+  const { rows } = await db.query<{ body: Ball; commentary: string | null; generated: boolean | null }>(
+    'SELECT b.body,b.commentary,m.generated FROM balls b LEFT JOIN commentary_metrics m USING(match_id,seq) WHERE b.match_id=$1 AND b.seq>$2 AND b.seq<=$3 AND ($5::int IS NULL OR b.cycle=$5) ORDER BY b.seq LIMIT $4',
     [id, since, h, limit, cycle],
   )
-  return rows.map((r) => (r.commentary ? { ...r.body, commentary: r.commentary } : r.body))
+  return rows.map(({ body, commentary, generated }): Ball => {
+    if (!commentary) return body
+    if (generated === null) return { ...body, commentary }
+    return { ...body, commentary, commentarySource: generated ? 'AI' : 'Template' }
+  })
 }
 export async function cycleBalls(id: string, cycle: number, h: number) {
   const balls: Ball[] = []

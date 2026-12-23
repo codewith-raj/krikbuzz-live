@@ -1,14 +1,61 @@
 import * as push from 'web-push'
 import { db, loop, transaction, history, cycleBalls, emit } from './db.ts'
-import { choose, broadcastLine, summarize, type Choose } from './ai.ts'
+import { choose, broadcastLine, templateLine, summarize, type Choose } from './ai.ts'
 import { trace } from './providers.ts'
-import { score } from '../shared/cricket.ts'
+import { score, type Ball } from '../shared/cricket.ts'
 import { pushReady } from './routes.ts'
 type Kind = 'commentary' | 'summary'
+export async function recoverCommentary() {
+  return transaction(async (c) => {
+    const { rows } = await c.query<{ body: Ball; attempt: number; queue_ms: string }>(
+      `SELECT b.body,j.attempt, (extract(epoch FROM now()-j.queued_at)*1000)::bigint AS queue_ms
+       FROM jobs j JOIN balls b USING(match_id,seq)
+       WHERE j.kind='commentary' AND j.available<=now()
+         AND j.queued_at < now()-interval '30 seconds'
+       ORDER BY j.queued_at,j.match_id,j.seq LIMIT 24 FOR UPDATE OF j SKIP LOCKED`,
+    )
+    if (!rows.length) return 0
+    const updates = await Promise.all(
+      rows.map(async ({ body: b, attempt, queue_ms }) => ({
+        room: b.matchId,
+        seq: b.seq,
+        line: await templateLine(b),
+        attempt,
+        queue_ms,
+      })),
+    )
+    const { rows: written } = await c.query(
+      `WITH batch AS (
+        SELECT * FROM jsonb_to_recordset($1::jsonb) AS x(room text,seq int,line text,attempt int,queue_ms bigint)
+      ), completed AS (
+        UPDATE balls b SET commentary=x.line FROM batch x
+        WHERE b.match_id=x.room AND b.seq=x.seq AND b.commentary IS NULL
+        RETURNING b.match_id,b.seq,b.commentary,x.attempt,x.queue_ms
+      ), metrics AS (
+        INSERT INTO commentary_metrics(match_id,seq,provider,generated,latency_ms,queue_ms,validation_failures,retries)
+        SELECT match_id,seq,'recovery',false,0,queue_ms,0,attempt FROM completed
+      ), cleared AS (
+        DELETE FROM jobs j USING batch x WHERE j.kind='commentary' AND j.match_id=x.room AND j.seq=x.seq
+      )
+      SELECT match_id,seq,commentary FROM completed ORDER BY match_id,seq`,
+      [JSON.stringify(updates)],
+    )
+    if (written.length) {
+      await c.query('SELECT pg_advisory_xact_lock(37022)')
+      await c.query(
+        `INSERT INTO outbox(match_id,body)
+        SELECT match_id,jsonb_build_object('type','commentary','seq',seq,'commentary',commentary,'commentarySource','Template')
+        FROM jsonb_to_recordset($1::jsonb) AS x(match_id text,seq int,commentary text) ORDER BY match_id,seq`,
+        [JSON.stringify(written)],
+      )
+    }
+    return written.length
+  })
+}
 export async function work(kind: Kind, model: Choose = choose) {
   // Lease work before calling the provider. A crashed worker cannot strand a job.
   const { rows } = await db.query(
-    `WITH pending AS (SELECT match_id,seq FROM jobs WHERE kind=$1 AND available<=now() ORDER BY available LIMIT 1 FOR UPDATE SKIP LOCKED)
+    `WITH pending AS (SELECT match_id,seq FROM jobs WHERE kind=$1 AND available<=now() ORDER BY CASE WHEN kind='commentary' AND queued_at<now()-interval '30 seconds' THEN 1 ELSE 0 END,available LIMIT 1 FOR UPDATE SKIP LOCKED)
  UPDATE jobs j SET available=now()+interval '45 seconds',attempt=attempt+1 FROM pending p
  WHERE j.match_id=p.match_id AND j.seq=p.seq AND j.kind=$1 RETURNING j.*,greatest(0,extract(epoch FROM now()-queued_at)*1000)::bigint AS queue_ms`,
     [kind],
@@ -55,7 +102,12 @@ export async function work(kind: Kind, model: Choose = choose) {
               attempt - 1 + Math.max(0, meta.attempts - 1),
             ],
           )
-          await emit(c, id, { type: 'commentary', seq, commentary: line })
+          await emit(c, id, {
+            type: 'commentary',
+            seq,
+            commentary: line,
+            commentarySource: meta.generated ? 'AI' : 'Template',
+          })
         }
       }
       if (summary) {
@@ -112,6 +164,7 @@ export async function notify(send: typeof push.sendNotification = push.sendNotif
 }
 export function worker(model: Choose = choose) {
   const stops = [
+    loop(recoverCommentary, 850),
     loop(() => work('summary', model), 1000),
     loop(() => db.query('DELETE FROM attempts WHERE at<=$1', [Date.now() - 120000]), 60000),
   ]

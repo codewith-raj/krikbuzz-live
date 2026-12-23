@@ -14,7 +14,7 @@ test.afterAll(async () => {
   await stop?.()
   await cleanup?.()
 })
-for (const width of [360, 390, 768, 1440])
+for (const width of [320, 360, 375, 390, 414, 768, 1024, 1280, 1440, 1920])
   test('Layout, focus and keyboard ' + width, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 890 })
     await page.route('**/api/matches', async (route) => {
@@ -185,7 +185,7 @@ test('Sign-up continues pick, first ball locks, next over settles, login and cha
   await expect(toast).toContainText('+10 points')
   await expect(toast).toContainText('+1 Krik token')
   await expect(page.locator('.token-count')).toHaveText('1')
-  for (const width of [1440, 390, 320]) {
+  for (const width of [320, 360, 375, 390, 414, 768, 1024, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 844 })
     await expect(toast).toBeInViewport({ ratio: 1 })
     expect(await toast.evaluate((el) => el.clientWidth >= el.scrollWidth)).toBeTruthy()
@@ -195,7 +195,7 @@ test('Sign-up continues pick, first ball locks, next over settles, login and cha
   await expect(toast).toHaveCount(0)
   await page.locator('.pick-filter').getByText('This match').click()
   await expect(page.locator('.pick-log')).toContainText('Actual 1 run')
-  for (const width of [320, 360, 390, 600, 768, 801, 930, 1000, 1440]) {
+  for (const width of [320, 360, 375, 390, 414, 600, 768, 801, 930, 1000, 1024, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 875 })
     await page.evaluate(() => document.fonts.ready)
     await page.getByRole('button', { name: 'Predict an over' }).click()
@@ -260,7 +260,7 @@ test('Sign-up continues pick, first ball locks, next over settles, login and cha
   await page.getByLabel('RSC fan badge').selectOption('PBP')
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.locator('.fav-pair')).toContainText('Punjab Panthers')
-  for (const width of [320, 390, 1440]) {
+  for (const width of [320, 360, 375, 390, 414, 768, 1024, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 890 })
     expect(await page.locator('dialog').evaluate((d) => d.scrollWidth <= d.clientWidth)).toBeTruthy()
     await page.screenshot({ path: info.outputPath('wallet-' + width + '.png') })
@@ -365,7 +365,7 @@ test('T20 innings navigation, compact over history and responsive figures', asyn
   await expect(page.locator('.sc-bowling tbody tr')).toHaveCount(5)
   await expect(page.locator('.sc-bars i')).toHaveCount(20)
   await expect(page.locator('.sc-sides button').first()).toContainText('20.0 / 20 ov')
-  for (const width of [320, 360, 390, 620, 768, 971, 1024, 1440]) {
+  for (const width of [320, 360, 375, 390, 414, 620, 768, 971, 1024, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 })
     await page.evaluate(() => document.fonts.ready)
     expect(
@@ -405,7 +405,9 @@ test('Populated BPL standings and live season restart across viewport sizes', as
   await expect(page.locator('.top-club .rank-name')).toContainText(stats.table[0].name)
   await expect(page.locator('.top-club .rank-rate')).toContainText(stats.table[0].nrr!.toFixed(3))
   await page.evaluate(() => document.fonts.ready)
-  for (const width of [320, 360, 371, 390, 600, 655, 656, 750, 768, 900, 901, 1024, 1121, 1440]) {
+  for (const width of [
+    320, 360, 371, 375, 390, 414, 600, 655, 656, 750, 768, 900, 901, 1024, 1121, 1280, 1440, 1920,
+  ]) {
     await page.setViewportSize({ width, height: 1000 })
     expect(
       await page
@@ -552,7 +554,10 @@ test('BPL Ask insights, history, pinned evidence and account isolation', async (
   const original = await ask.locator('.answer p').innerText()
   await ball(2)
   await page.evaluate(() => document.fonts.ready)
-  for (const width of [320, 360, 390, 430, 760, 761, 800, 930, 981, 1011, 1024, 1101, 1120, 1440]) {
+  for (const width of [
+    320, 360, 375, 390, 414, 430, 760, 761, 768, 800, 930, 981, 1011, 1024, 1101, 1120, 1280, 1440,
+    1920,
+  ]) {
     await page.setViewportSize({ width, height: 900 })
     await ask.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
     expect(

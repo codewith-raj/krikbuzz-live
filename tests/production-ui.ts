@@ -9,6 +9,13 @@ try {
     p.setDefaultTimeout(12000)
     const errors: string[] = []
     p.on('pageerror', (e) => errors.push(e.name))
+    p.on('console', (msg) => {
+      if (
+        msg.type() === 'error' &&
+        !/Failed to load resource: the server responded with a status of 503/.test(msg.text())
+      )
+        errors.push(msg.text().slice(0, 130))
+    })
     if (path !== '/') {
       await p.route('**/api/matches', (route) =>
         route.fulfill({ status: 503, json: { error: 'Test outage' } }),
@@ -39,7 +46,7 @@ try {
             ),
         ),
       ).toBeTruthy()
-    for (const width of [320, 390, 768, 1440]) {
+    for (const width of [320, 360, 375, 390, 414, 768, 1024, 1280, 1440, 1920]) {
       await p.setViewportSize({ width, height: 875 })
       await fits()
       const open = async (sel: string) => {

@@ -3,7 +3,7 @@ import { isolated, mock } from './fixture.ts'
 test('Broadcast switches both ways, persists on restart and fits mobile and desktop', async ({
   page,
 }, info) => {
-  test.setTimeout(100000)
+  test.setTimeout(150000)
   const cleanup = await isolated()
   const { start } = await import('../server/app.ts')
   const { syncClock } = await import('../server/scheduler.ts')
@@ -40,7 +40,7 @@ test('Broadcast switches both ways, persists on restart and fits mobile and desk
     await expect(page.locator('#news')).toContainText('Leading run scorer')
     await expect(page.locator('.cup-heading .cup-logo')).toBeVisible()
     await expect(page.locator('.match-sides img[src^="/rsc/"]')).toHaveCount(2)
-    for (const width of [1440, 768, 390, 320]) {
+    for (const width of [320, 360, 375, 390, 414, 768, 1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 890 })
       await page.evaluate(() => document.fonts.ready)
       await page.evaluate(() => window.scrollTo(0, 0))

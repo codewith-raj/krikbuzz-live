@@ -234,6 +234,7 @@ export type Ball = {
   score: State
   description: string
   commentary?: string
+  commentarySource?: 'AI' | 'Template'
 }
 export function fresh(
   cycle = 1,
@@ -360,7 +361,7 @@ export type Summary = {
 export type Event =
   | Ball
   | { type: 'replay-complete'; cutoff: number }
-  | { type: 'commentary'; seq: number; commentary: string }
+  | { type: 'commentary'; seq: number; commentary: string; commentarySource?: Ball['commentarySource'] }
   | { type: 'summary'; summary: Summary }
   | { type: 'chat'; message: Chat }
   | { type: 'reaction'; reaction: Reaction }

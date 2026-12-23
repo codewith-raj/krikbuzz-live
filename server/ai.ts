@@ -153,9 +153,12 @@ export async function broadcastLine(b: Ball, model: Choose = choose) {
   })
   const context = trace.getStore()
   if (context) context.generated = !!result
-  return (
-    result ??
-    commentary(b, async (_lane, _task, _data, options) => options[(b.seq + b.cycle) % options.length])
+  return result ?? templateLine(b)
+}
+export function templateLine(b: Ball) {
+  return commentary(
+    b,
+    async (_lane, _task, _data, options) => options[(b.seq + b.cycle) % options.length],
   )
 }
 export async function commentary(b: Ball, model: Choose = choose) {
