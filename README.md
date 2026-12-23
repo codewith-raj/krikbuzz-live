@@ -44,7 +44,18 @@ Open [localhost:3000](http://localhost:3000). For a production build, stop the d
 
 The local suite passed 15 unit tests, 22 browser tests, and 500 AI evaluation cases. Simultaneous local runs peaked at 75 ms for 50 clients and 92 ms for 100 clients.
 
-The production checks after deployment of `6710142` passed API health and the new Ask queries. Both WebSocket load tests ended on unexpected disconnects, and the demo sequence stalled during the no-viewer check. The public URL is available, with unattended simulation and production realtime reliability still unresolved. [Verification evidence and command output](docs/verification.md)
+### Production WebSocket tests
+
+On December 23, 2026, both 30-ball tests passed against the live demo after the gateway change in `82183de`. The gateway now allows three heartbeat intervals before closing a socket that has stopped replying. [GitHub Actions run and raw logs](https://github.com/codewith-raj/krikbuzz-live/actions/runs/51426761714)
+
+| Concurrent clients | Live deliveries received | p95 latency | Peak latency | Peak with clock allowance | Longest interval between balls |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 50 | 1,500 / 1,500 | 155.5 ms | 228.5 ms | 342 ms | 2,394 ms |
+| 100 | 3,000 / 3,000 | 153.5 ms | 439.5 ms | 546 ms | 2,462 ms |
+
+Both tests recorded zero missing, duplicate, or out-of-order deliveries and zero unexpected disconnects. In each run, five deliberately disconnected clients replayed three deliveries apiece and resumed live play. These are short runs on the production demo. [Measurement method](docs/measurement.md)
+
+**Unattended simulation remains unavailable.** Vercel reported zero ready simulator instances after the team exhausted its Hobby daemon CPU allowance. After the load tests closed their sockets, the demo stayed at sequence 38,741 for an 18-second probe. Connected viewers can still receive deliveries through the gateway's fallback. Vercel replenishes the allowance at the start of the next month in UTC. [Vercel daemon limits](https://vercel.com/docs/daemons/limits) · [Earlier production audit](docs/verification.md)
 
 | Requirement | Evidence |
 | --- | --- |
