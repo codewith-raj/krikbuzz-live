@@ -40,6 +40,13 @@ try {
     p.events.filter((e) => e.type === 'commentary').map((e) => e.seq),
     [1, 2],
   )
+  const suspended = transaction(async (tx) => {
+    await tx.query('SELECT pg_advisory_xact_lock(37022)')
+    await delay(3500)
+  })
+  await assert.rejects(suspended)
+  await transaction((tx) => emit(tx, 'demo', { type: 'leaderboard' }))
+  console.log('Stalled transaction released the publication lock and the pool recovered')
   const { syncClock } = await import('../server/scheduler.ts')
   await syncClock()
   await db.query("UPDATE matches SET due=$1 WHERE id='demo'", [Date.now() - 200])

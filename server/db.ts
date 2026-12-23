@@ -23,16 +23,22 @@ export const db = createPool(process.env.VERCEL ? 7 : 20)
 export type Tx = pg.PoolClient
 export async function transaction<T>(work: (c: Tx) => Promise<T>) {
   const c = await db.connect()
+  let failed = false
+  const disconnected = () => {
+    failed = true
+  }
+  c.on('error', disconnected)
   try {
-    await c.query('BEGIN')
+    await c.query("BEGIN; SET LOCAL idle_in_transaction_session_timeout = '3s'")
     const result = await work(c)
     await c.query('COMMIT')
     return result
   } catch (e) {
-    await c.query('ROLLBACK')
+    await c.query('ROLLBACK').catch(disconnected)
     throw e
   } finally {
-    c.release()
+    c.off('error', disconnected)
+    c.release(failed)
   }
 }
 export class Problem extends Error {

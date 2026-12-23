@@ -24,8 +24,10 @@ jobs:
       - name: Check the demo clock without starting a WebSocket
         run: node tests/clock.mjs
       - name: Test 50 raw WebSockets and compare 30 live balls with REST
+        if: ${{ !cancelled() }}
         run: npm run test:realtime -- --base-url https://krikbuzz-live-eight.vercel.app --clients 50 --balls 30
       - name: Compare 50 demo sockets with persisted deliveries for 6 minutes
+        if: ${{ !cancelled() }}
         run: node tests/soak.mjs https://krikbuzz-live-eight.vercel.app soak.json 50 --fixture
       - uses: actions/upload-artifact@v4
         if: always()
