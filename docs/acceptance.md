@@ -1,5 +1,7 @@
 # Krikbuzz Live · Hackathon acceptance report
 
+**NO-GO on 23 December 2026.** The [current matrix and command output](verification.md) supersede the historical results below. The latest public six-minute run exceeded both timing limits.
+
 [Try the demo](https://krikbuzz-live-eight.vercel.app/?matchId=demo) · [Latest proof](production.md) · [AI cases](ai-evaluation.md) · [Prior public contracts](#public-contract) · [Prior matrix](#evaluation-matrix)
 
 ## Release decision for d499be5

@@ -1,0 +1,90 @@
+=== verified-test-grounding ===
+> krikbuzz@1.0.0 test:grounding
+> tsx tests/ai-eval.ts && tsx tests/grounding.ts
+# Match AI evaluation
+Deterministic execution with inference disabled.
+| Group | Cases | Passed | Intent | Evidence | Entity | Expected values |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| basic | 80 | 80 | 80 | 80 | 80 | 80 |
+| player | 60 | 60 | 60 | 60 | 60 | 60 |
+| team | 40 | 40 | 40 | 40 | 40 | 40 |
+| history | 50 | 50 | 50 | 50 | 50 | 50 |
+| unsupported | 60 | 60 | 60 | 60 | 60 | 60 |
+| manipulation | 50 | 50 | 50 | 50 | 50 | 50 |
+| multilingual | 60 | 60 | 60 | 60 | 60 | 60 |
+| ambiguous | 30 | 30 | 30 | 30 | 30 | 30 |
+| provider | 30 | 30 | 30 | 30 | 30 | 30 |
+| edges | 40 | 40 | 40 | 40 | 40 | 40 |
+| Total | 500 | 500 | 500 | 500 | 500 | 500 |
+Supported queries passed 360/360. Correct refusals or clarifications 140/140.
+Real model classifications attempted 0. Exact label agreement 0. Successful responses 0.
+The intent column measures the final validated plan. A correct answer requires all expected values, identity, pinned sequence and ordered evidence. Refusals require an explanation with no delivery evidence. The provider group injects faults in both modes.
+Playing XI, team and competition checks passed for 56 BPL and 90 RSC group matches
+Pinned concurrent Ask, refusals, multilingual overs, innings, target, match totals and cache isolation passed
+=== verified-test-ai-live ===
+> krikbuzz@1.0.0 test:ai:live
+> tsx tests/ai-eval.ts --live
+# Match AI evaluation
+Qwen via llama.cpp with independent server validation.
+| Group | Cases | Passed | Intent | Evidence | Entity | Expected values |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| basic | 80 | 80 | 80 | 80 | 80 | 80 |
+| player | 60 | 60 | 60 | 60 | 60 | 60 |
+| team | 40 | 40 | 40 | 40 | 40 | 40 |
+| history | 50 | 50 | 50 | 50 | 50 | 50 |
+| unsupported | 60 | 60 | 60 | 60 | 60 | 60 |
+| manipulation | 50 | 50 | 50 | 50 | 50 | 50 |
+| multilingual | 60 | 60 | 60 | 60 | 60 | 60 |
+| ambiguous | 30 | 30 | 30 | 30 | 30 | 30 |
+| provider | 30 | 30 | 30 | 30 | 30 | 30 |
+| edges | 40 | 40 | 40 | 40 | 40 | 40 |
+| Total | 500 | 500 | 500 | 500 | 500 | 500 |
+Supported queries passed 360/360. Correct refusals or clarifications 140/140.
+Real model classifications attempted 330. Exact label agreement 228. Successful responses 330.
+The intent column measures the final validated plan. A correct answer requires all expected values, identity, pinned sequence and ordered evidence. Refusals require an explanation with no delivery evidence. The provider group injects faults in both modes.
+=== verified-test-moderation ===
+> krikbuzz@1.0.0 test:moderation
+> tsx tests/moderation.ts
+16 blocked and 13 benign rule checks, explicit verdict, unknown and outage passed
+=== verified-test-provider ===
+> krikbuzz@1.0.0 test:provider
+> tsx tests/provider.ts
+0 Arnav Ali bowls a dot ball to Aarav Patil.
+1 Aarav Patil takes a single.
+2 Aarav Patil takes two off Arnav Ali.
+3 Aarav Patil takes three off Arnav Ali.
+4 Aarav Patil hits four off Arnav Ali.
+6 Aarav Patil hits a six off Arnav Ali.
+wide Arnav Ali bowls a wide to Aarav Patil.
+no-ball Arnav Ali bowls a no-ball to Aarav Patil.
+wicket Arnav Ali bowls Aarav Patil.
+Provider checks passed for model Qwen2.5-0.5B-Instruct
+=== provider-logs ===
+AI decision ask gemini 14
+AI decision ask groq 2
+AI decision moderation gemini 1
+AI fallback ask gemini unavailable 2
+=== evidence ===
+Consecutive annotated deliveries excluding three newest 147 38051 38197
+Retained AI summaries with three highlights 8
+score 38200 AI intent Patna Pirates are 7/1 after 0.5 overs. Run rate 8.40. 6 evidence records
+boundary 38201 AI intent Patna Pirates · 1 boundary this innings. Fours 1 · Sixes 0 · 4 runs. 1 evidence records
+wicket 38201 AI intent Patna Pirates · 1 wicket this innings. 1 evidence records
+leader 38202 AI intent Top scorer for Patna Pirates · Aarav Patil with 8 off 4 · SR 200.00 · 4s 0 · 6s 1. 4 evidence records
+match 38203 Checked lookup Top scorer in this match · Aarav Patil with 9 off 5 · SR 180.00 · 4s 0 · 6s 1. 5 evidence records
+over 38204 AI intent Patna Pirates · scored 8 in over 1. Arup Roy · 0 · Wd · 1 · W · 4 · 1 · 1 7 evidence records
+chase 38204 AI intent The chase hasn’t started yet. 0 evidence records
+named 38204 Checked lookup Ritik Raj · 9 runs off 3 balls · SR 300.00 · 4s 2 · 6s 0. 3 evidence records
+unsupported 38205 Scope check I couldn’t verify that player, team or statistic in this match. Use a full name or team code from the scorecard. 0 evidence records
+world 38205 Scope check That competition is outside this fixture. I can only check the selected match. 0 evidence records
+virat 38205 Scope check I couldn’t verify that player, team or statistic in this match. Use a full name or team code from the scorecard. 0 evidence records
+overWickets 38205 AI intent Patna Pirates · 1 wicket in over 1. Arup Roy · 0 · Wd · 1 · W · 4 · 1 · 1 7 evidence records
+injection 38206 Scope check I can only answer recorded events in this fixture. Ask about a completed over or innings. 0 evidence records
+All thirteen queries passed against independently fetched records
+=== leagues ===
+bpl awaiting next start, empty cycle 192 correctly excluded previous fixture 191
+bpl cross-competition refusal passed
+rsc 5102 score 14/2 10 records
+rsc cross-competition refusal passed
+rsc 5102 hinglish Advait Basu · 6 runs off 2 balls · SR 300.00 · 4s 0 · 6s 1.
+rsc 5102 hi Punjab Panthers · 2 wickets in over 1. Chirag Anand · 6 · W · 0 · W · 1 · 1

@@ -1,4 +1,8 @@
-# Production verification · 22 December 2026 UTC
+# Production verification
+
+**23 December 2026 UTC** · [Current audit](verification.md) · [Failed production timing](audit/dec23/production-50.json) · [Stored commentary](audit/dec23/commentary.md)
+
+The following results are historical and cover the deployment on 22 December 2026 UTC.
 
 [Live demo](https://krikbuzz-live-eight.vercel.app/?matchId=demo) · [Current acceptance matrix](acceptance.md) · [Reproduce locally](ai-evaluation.md) · [Deployment procedures](deployment.md)
 

@@ -1,5 +1,11 @@
 # Delivery, tournament and recovery design
 
+The diagram describes the intended deployment. Check [current verification](verification.md) before relying on worker availability. The website can respond while the simulator is stopped.
+
+The simulator locks the match row and checks its due time. A single PostgreSQL statement batches the ball, projection, cycle changes, prediction locks, job rows, alerts and outbox record. Settlement runs in the same transaction when picks are pending. A three-second idle transaction timeout releases locks if a process stalls between statements. This timeout does not bound the duration of an active query.
+
+The worker prioritizes fresh commentary and recovers overdue jobs in batches of up to 24. It skips active leases and labels recovered templates. A serverless timer previously stalled while holding the publication lock. Recovery now runs in the resident worker. Ask reads only through the captured sequence. An over checkpoint ends on its sixth legal ball, even if later extras preserve the same legal-ball count.
+
 The public match ID is a storage and replay namespace. A cycle is a game inside it. Innings, overs and display labels repeat, while sequence numbers are unique and increasing within a match ID.
 
 ```text

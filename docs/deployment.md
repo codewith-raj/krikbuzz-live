@@ -1,5 +1,11 @@
 # Deployment and recovery
 
+## Release gate
+
+Check `vercel daemons inspect simulator` and confirm a ready instance on the production deployment. With no viewers, run `node tests/clock.mjs` against the configured public demo. The probe opens no sockets. A successful health response alone cannot verify a running worker. If the worker is stopped, inspect instance logs, resource limits and environment bindings. Restore an authorized always-on worker before scoring the release. Never reset match tables or force deliveries to pass the clock check.
+
+Compare the deployed public push key with the one paired to the worker's private key. Sensitive production variables can be absent from CLI exports, leaving local defaults in effect. Keep private keys out of logs. Verify a new subscription and a natural wicket with the tab closed. Check [the current audit](verification.md) for known gaps.
+
 ## Hosted release
 
 [Public match](https://krikbuzz-live-eight.vercel.app) · [Vercel project](https://vercel.com/ritik-rajs-projects-379ff15d/krikbuzz-live) · [Live checks and quota limits](production.md)
@@ -61,7 +67,7 @@ Monitor worst latency, last committed timestamp, database health, socket count, 
 
 ## Release acceptance and incident response
 
-Use Node 22.13 or later from the repository root. Keep a separate local database ending in `_test`. Run the [local checks](../README.md#checks) first. Use a new output path for each observation. Keep failed runs. The commands below use the production alias and perform public reads only. Run the two load probes sequentially.
+Use Node 22.13 or later from the repository root. Keep a separate local database ending in `_test`. Run the [local checks](verification.md#commands) first. Use a new output path for each observation. Keep failed runs. The commands below use the production alias and perform public reads only. Run the two load probes sequentially.
 
 ```sh
 npm run test:public -- https://krikbuzz-live-eight.vercel.app

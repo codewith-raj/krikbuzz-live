@@ -10,9 +10,9 @@
 | Refusal or clarification | 140/140 | 140/140 |
 | Pinned evidence and record equality | 500/500 | 500/500 |
 | Live model calls completed | 0 | 330/330 |
-| Raw model label equals expected intent | N/A | 228/330 |
+| Raw model label equals expected intent | N/A | 221/330 |
 
-**Why 330 calls?** The server stops 140 questions at scope checks. Another 30 deliberately inject provider failures or wrong labels. Only the remaining 330 call llama.cpp. Qwen agreed with 69.1% of the expected intents before validation. A prior numeric-label prompt agreed 37 times. Constrained text labels improved that result. Server validation protected the other 102 answers. The supported-query target measures the delivered answer. A model operating independently would miss the target.
+**Why 330 calls?** The server stops 140 questions at scope checks. Another 30 deliberately inject provider failures or wrong labels. Only the remaining 330 call llama.cpp. Qwen matched 67.0% of expected labels. The checked query plan kept all 109 mismatches from changing the delivered answer. The four new question families and the help text have additional [database tests](../tests/grounding.ts) outside this fixed benchmark.
 
 ## Reproduce
 

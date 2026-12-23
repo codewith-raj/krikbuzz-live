@@ -1,0 +1,216 @@
+=== ship-lint ===
+> krikbuzz@1.0.0 lint
+> eslint .
+=== ship-typecheck ===
+> krikbuzz@1.0.0 typecheck
+> tsc
+=== ship-test ===
+> krikbuzz@1.0.0 test
+> tsx --test tests/unit.test.ts
+TAP version 13
+# Subtest: commentary uses only the delivery and rejects unknown names, numbers and events
+ok 1 - commentary uses only the delivery and rejects unknown names, numbers and events
+  ---
+  duration_ms: 26.5123
+  ...
+# Subtest: reference over includes both extras
+ok 2 - reference over includes both extras
+  ---
+  duration_ms: 0.9439
+  ...
+# Subtest: commentary accepts a grounded line for every outcome
+ok 3 - commentary accepts a grounded line for every outcome
+  ---
+  duration_ms: 1.1321
+  ...
+# Subtest: buckets and awards
+ok 4 - buckets and awards
+  ---
+  duration_ms: 0.1875
+  ...
+# Subtest: free hit and the first over of the next match
+ok 5 - free hit and the first over of the next match
+  ---
+  duration_ms: 0.3471
+  ...
+# Subtest: tie, reset, chase won on wide and all out
+ok 6 - tie, reset, chase won on wide and all out
+  ---
+  duration_ms: 0.2785
+  ...
+# Subtest: BPL schedules every pairing once and reverses the return leg
+ok 7 - BPL schedules every pairing once and reverses the return leg
+  ---
+  duration_ms: 0.448
+  ...
+# Subtest: Pre-league scores retain their teams until rollover
+ok 8 - Pre-league scores retain their teams until rollover
+  ---
+  duration_ms: 0.3418
+  ...
+# Subtest: BPL assigns one captain and keeper per XI and preserves earlier batting records
+ok 9 - BPL assigns one captain and keeper per XI and preserves earlier batting records
+  ---
+  duration_ms: 0.4719
+  ...
+# Subtest: T20 limits, rotation, final over extras, complete match replay and historical five-over fixtures
+ok 10 - T20 limits, rotation, final over extras, complete match replay and historical five-over fixtures
+  ---
+  duration_ms: 4.2857
+  ...
+# Subtest: Scorecard counts maidens, wickets, dot balls, extras and boundaries
+ok 11 - Scorecard counts maidens, wickets, dot balls, extras and boundaries
+  ---
+  duration_ms: 0.5154
+  ...
+# Subtest: Net run rate uses aggregate runs and legal balls, full all-out quotas and latest five results
+ok 12 - Net run rate uses aggregate runs and legal balls, full all-out quotas and latest five results
+  ---
+  duration_ms: 0.359
+  ...
+# Subtest: Player totals follow batting and bowling sides and count both innings only once
+ok 13 - Player totals follow batting and bowling sides and count both innings only once
+  ---
+  duration_ms: 0.4046
+  ...
+# Subtest: Playoff ties use the higher seed and the semifinal loser has a second route to the final
+ok 14 - Playoff ties use the higher seed and the semifinal loser has a second route to the final
+  ---
+  duration_ms: 0.3519
+  ...
+# Subtest: Report joins a bowler’s consecutive wickets across overs and respects intervening deliveries
+ok 15 - Report joins a bowler’s consecutive wickets across overs and respects intervening deliveries
+  ---
+  duration_ms: 0.4558
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 307.6108
+=== ship-test-contract ===
+> krikbuzz@1.0.0 test:contract
+> tsx tests/contract.ts
+The next ball arrived over WebSocket before generated commentary was released and persisted
+Health, signup, safe roles, login, validation, authorization and room isolation passed
+One token for an exact pick, idempotent settlement, private balance and profile validation passed
+Prediction race, illegal first ball, repeated settlement, admin simulation, replay handoff and pinned Ask passed
+Persistent badges, authenticated reactions, duplicate protection, change, removal and room isolation passed
+Stored boundary leaders, ties, strike rotation, economy with extras and singular counts passed
+Rebuilt and verified seq 125 demo
+Lost final publish, real provider adapter with local HTTP double, retries and budget cap passed
+Moderation, rolling quota, push double, cycling, void and partial settlement, summaries, reconnects and slow AI passed. 125 of 125 sequences annotated by test double
+Rebuilt and verified seq 127 demo
+Season reset, roster, replay continuity and prediction isolation passed
+Six concurrent questions, official ranking, separate XP, QA exclusion and idempotent rewards passed
+AI fallback moderation gemini unavailable
+AI decision moderation groq
+AI fallback moderation gemini 503
+AI fallback moderation groq 503
+AI decision commentary gemini
+AI fallback commentary gemini 503
+AI decision commentary groq
+AI decision commentary groq
+Provider validation, fallback, moderation outage and fresh commentary facts passed
+=== ship-test-cloud ===
+> krikbuzz@1.0.0 test:cloud
+> tsx tests/cloud.ts
+Stalled transaction released the publication lock and the pool recovered
+Overdue worker recovery and fan-out deduplication passed
+Cloud tail from zero and overlapping publishers passed
+Three overlapping WebSocket renewals, one replay and uninterrupted live sequence passed
+100 concurrent replays and isolated live fan-out passed
+=== ship-test-commentary ===
+> krikbuzz@1.0.0 test:commentary
+> tsx tests/commentary.ts
+Recovery skipped active leases, prioritized the new delivery and emitted once per expired job
+Nine canonical lines, one event each, stale lease recovery, invalid output and provider outage passed
+=== ship-test-dual ===
+> krikbuzz@1.0.0 test:dual
+> tsx tests/dual.ts
+Dual instance Redis, restart, switch, single settlement and failover passed [
+  1, 2, 3, 4,
+  5, 6, 7
+] gaps [ 2266, 2300, 2290, 2373, 2311, 2250 ]
+=== ship-restart ===
+Staging restart with no spectators, contiguous history, rebuilt score matches 3 6 gaps including forced downtime [ 2351, 2250, 4460, 2262, 2364 ]
+=== ship-test-season ===
+> krikbuzz@1.0.0 test:season
+> tsx tests/season.ts
+Verified match 14 through delivery 3023
+Verified match 28 through delivery 5930
+Verified match 42 through delivery 9023
+Verified match 56 through delivery 11985
+Verified match 57 through delivery 12220
+Verified match 58 through delivery 12458
+Verified match 59 through delivery 12675
+Verified match 60 through delivery 12928
+Champions Rajputana Rebels leading scorer Aman Roy
+Legacy final archived, daily cap preserved and RSC activated
+=== ship-test-scheduler ===
+> krikbuzz@1.0.0 test:scheduler
+> tsx tests/scheduler.ts && tsx tests/cutover.ts
+Prediction clock, extras and precise first-delivery lock passed
+Roster, groups, midnight, concurrent writers, pause/resume, replay passed
+BPL and RSC news, archive fallback and report reconstruction passed
+Delayed catch-up, 60 BPL slots, 2 RSC finals, archives and restarts passed
+Short cutover, fifth-slot BPL final, fresh standings and same-day sixth slot passed
+=== ship-test-push ===
+> krikbuzz@1.0.0 test:push
+> tsx tests/push.ts
+Chrome resolved showNotification on background synthetic push. OS notification count: 0
+Live push subscription saved. Match tab closed.
+Vapid subject points to a localhost web URI, which is unsupported by Apple's push notification server and will result in a BadJwtToken error when sending notifications.
+Received one live wicket through the browser push network. Chrome resolved showNotification with the match tab closed.
+Retained browser notifications: 0
+=== ship-test-e2e ===
+> krikbuzz@1.0.0 test:e2e
+> playwright test
+Running 20 tests using 1 worker
+  ok  1 [match] › tests\browser.spec.ts:18:3 › Layout, focus and keyboard 320 (6.0s)
+  ok  2 [match] › tests\browser.spec.ts:18:3 › Layout, focus and keyboard 360 (5.2s)
+  ok  3 [match] › tests\browser.spec.ts:18:3 › Layout, focus and keyboard 375 (5.0s)
+  ok  4 [match] › tests\browser.spec.ts:18:3 › Layout, focus and keyboard 390 (5.0s)
+  ok  5 [match] › tests\browser.spec.ts:18:3 › Layout, focus and keyboard 414 (5.0s)
+  ok  6 [match] › tests\browser.spec.ts:18:3 › Layout, focus and keyboard 768 (5.7s)
+  ok  7 [match] › tests\browser.spec.ts:18:3 › Layout, focus and keyboard 1024 (5.3s)
+  ok  8 [match] › tests\browser.spec.ts:18:3 › Layout, focus and keyboard 1280 (5.7s)
+  ok  9 [match] › tests\browser.spec.ts:18:3 › Layout, focus and keyboard 1440 (5.8s)
+  ok 10 [match] › tests\browser.spec.ts:18:3 › Layout, focus and keyboard 1920 (5.7s)
+  ok 11 [match] › tests\browser.spec.ts:108:1 › Two tabs, real socket cut, recap, historical score isolation, evidence and offline restart (4.3s)
+  ok 12 [match] › tests\browser.spec.ts:164:1 › Sign-up continues pick, first ball locks, next over settles, login and chat (16.7s)
+  ok 13 [match] › tests\browser.spec.ts:281:1 › Voice transcript stays editable and permission denial supports text (3.3s)
+  ok 14 [match] › tests\browser.spec.ts:323:1 › Automatic ten second reconnect, no gap and a missed innings transition (11.4s)
+  ok 15 [match] › tests\browser.spec.ts:346:1 › T20 innings navigation, compact over history and responsive figures (2.0s)
+  ok 16 [match] › tests\browser.spec.ts:384:1 › Populated BPL standings and live season restart across viewport sizes (4.8s)
+  ok 17 [match] › tests\browser.spec.ts:434:1 › Fan room shares live scores, badges and reactions across tabs (6.2s)
+  ok 18 [match] › tests\browser.spec.ts:529:1 › BPL Ask insights, history, pinned evidence and account isolation (10.8s)
+  ok 19 [match] › tests\browser.spec.ts:623:1 › Six question picks settle together and update the wallet once (2.8s)
+  ok 20 [broadcast] › tests\broadcast.spec.ts:3:1 › Broadcast switches both ways, persists on restart and fits mobile and desktop (26.4s)
+  20 passed (2.4m)
+=== ship-build ===
+> krikbuzz@1.0.0 build
+> npm run typecheck && vite build && node scripts/shell.js
+> krikbuzz@1.0.0 typecheck
+> tsc
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 64 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                 0.74 kB │ gzip:   0.46 kB
+dist/assets/barlow-condensed-latin-700-normal-v1xN8_Wq.woff2   22.44 kB
+dist/assets/barlow-condensed-latin-700-italic-DjyOzRJ7.woff2   23.80 kB
+dist/assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2           36.93 kB
+dist/assets/index-5uNgG_7A.css                                 92.50 kB │ gzip:  21.27 kB
+dist/assets/index-DPVV8Ohn.js                                 366.19 kB │ gzip: 120.71 kB
+✓ built in 2.38s
+=== ship-cloud-bundle ===
+> krikbuzz@1.0.0 cloud:bundle
+> esbuild server/cloud.ts --bundle --platform=node --format=esm --packages=external --outfile=compiled/live.mjs
+  compiled\live.mjs  133.3kb
+Done in 17ms
