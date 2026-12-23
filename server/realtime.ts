@@ -28,7 +28,7 @@ export function cursor(value: unknown) {
 type Peer = {
   ws: WebSocket
   last: number
-  alive: boolean
+  lastPong: number
   buffer: Map<number, string>
   replaying: boolean
 }
@@ -54,8 +54,7 @@ function drain(p: Peer) {
     // can signal a gap sooner, without retransmitting application events.
     const sent = p.last
     setTimeout(() => {
-      if (p.last === sent && p.ws.readyState === WebSocket.OPEN && !p.ws.bufferedAmount)
-        p.ws.ping()
+      if (p.last === sent && p.ws.readyState === WebSocket.OPEN && !p.ws.bufferedAmount) p.ws.ping()
     }, 100).unref()
   }
 }
@@ -63,6 +62,7 @@ export function realtime(
   server: Server,
   afterCutoff?: (id: string, h: number) => Promise<void>,
   cloud = false,
+  heartbeatMs = 15000,
 ) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 2048, perMessageDeflate: false })
   const rooms = new Map<string, Set<Peer>>()
@@ -163,22 +163,26 @@ export function realtime(
     }
   }, 320)
   const heartbeat = setInterval(() => {
+    const now = Date.now()
+    let expired = 0
     for (const peers of rooms.values())
       for (const p of peers) {
-        if (!p.alive || p.ws.bufferedAmount > budget) p.ws.terminate()
-        else {
-          p.alive = false
-          p.ws.ping()
-        }
+        if (p.ws.readyState !== WebSocket.OPEN) continue
+        if (now - p.lastPong >= heartbeatMs * 3) {
+          expired++
+          p.ws.terminate()
+        } else if (p.ws.bufferedAmount > budget) p.ws.terminate()
+        else p.ws.ping()
       }
-  }, 15000)
+    if (expired && cloud) console.warn('WebSocket heartbeat expired', expired)
+  }, heartbeatMs)
   async function connect(ws: WebSocket, id: string, since: number) {
     const peers = rooms.get(id) ?? new Set<Peer>()
     rooms.set(id, peers)
-    const p: Peer = { ws, last: since, replaying: true, alive: true, buffer: new Map() }
+    const p: Peer = { ws, last: since, replaying: true, lastPong: Date.now(), buffer: new Map() }
     peers.add(p)
     ws.on('pong', () => {
-      p.alive = true
+      p.lastPong = Date.now()
     })
     ws.on('error', () => ws.terminate())
     ws.on('close', () => {

@@ -9,12 +9,26 @@ const cleanup = await isolated()
 const { realtime } = await import('../server/realtime.ts')
 const { emit, transaction, db } = await import('../server/db.ts')
 const server = createServer()
-const close = realtime(server, undefined, true)
+const close = realtime(server, undefined, true, 200)
 server.listen(3198, '127.0.0.1')
 await once(server, 'listening')
 const p = watch(3198)
 try {
   await until(p.ready)
+  const slowPong = new Socket('ws://127.0.0.1:3198/ws?matchId=demo&since=0', { autoPong: false })
+  try {
+    let pings = 0
+    slowPong.on('ping', (payload) => {
+      if (++pings >= 2) slowPong.pong(payload)
+    })
+    await until(() => pings >= 4, 1800)
+    assert.equal(slowPong.readyState, Socket.OPEN)
+    slowPong.removeAllListeners('ping')
+    await until(() => slowPong.readyState === Socket.CLOSED, 1600)
+    console.log('One missed heartbeat preserved the socket. Sustained silence closed it.')
+  } finally {
+    slowPong.terminate()
+  }
   // A fresh database with a zero outbox watermark must deliver the first event.
   await transaction((c) => emit(c, 'demo', { type: 'leaderboard' }))
   await until(() => p.events.some((e) => e.type === 'leaderboard'))

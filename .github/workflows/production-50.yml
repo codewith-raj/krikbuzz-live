@@ -1,6 +1,11 @@
 name: Production demo fixture check
 on:
   workflow_dispatch:
+    inputs:
+      raw-only:
+        description: Check the unattended clock and run 30-ball probes at 50 and 100 clients
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,12 +30,22 @@ jobs:
         run: node tests/clock.mjs
       - name: Test 50 raw WebSockets and compare 30 live balls with REST
         if: ${{ !cancelled() }}
-        run: npm run test:realtime -- --base-url https://krikbuzz-live-eight.vercel.app --clients 50 --balls 30
-      - name: Compare 50 demo sockets with persisted deliveries for 6 minutes
+        run: npm run test:realtime -- --base-url https://krikbuzz-live-eight.vercel.app --clients 50 --balls 30 2>&1 | tee raw-50.txt
+        shell: bash
+      - name: Test 100 raw WebSockets and compare 30 live balls with REST
+        if: ${{ !cancelled() && inputs.raw-only }}
+        run: npm run test:realtime -- --base-url https://krikbuzz-live-eight.vercel.app --clients 100 --balls 30 2>&1 | tee raw-100.txt
+        shell: bash
+      - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
+        with:
+          name: raw-websocket-load
+          path: raw-*.txt
+      - name: Compare 50 demo sockets with persisted deliveries for 6 minutes
+        if: ${{ !cancelled() && !inputs.raw-only }}
         run: node tests/soak.mjs https://krikbuzz-live-eight.vercel.app soak.json 50 --fixture
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && !inputs.raw-only }}
         with:
           name: demo-soak
           path: soak.json
