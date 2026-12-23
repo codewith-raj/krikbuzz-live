@@ -17,13 +17,12 @@ import { seasonDelivery } from './season.ts'
 import { finishMatch, league } from './league.ts'
 import { db, loop, transaction, state, Problem, emit, type Tx } from './db.ts'
 import { markets, results, type Question } from '../shared/predictions.ts'
-export async function settle(c: Tx, b: Ball) {
+const lockPicks =
+  "UPDATE predictions SET status='locked' WHERE match_id=$1 AND cycle=$2 AND innings=$3 AND over_no=$4 AND status='picked'"
+export async function settle(c: Tx, b: Ball, locked = false) {
   const { matchId: id, cycle, innings, over, score: s } = b
   const key = [id, cycle, innings, over]
-  await c.query(
-    "UPDATE predictions SET status='locked' WHERE match_id=$1 AND cycle=$2 AND innings=$3 AND over_no=$4 AND status='picked'",
-    key,
-  )
+  if (!locked) await c.query(lockPicks, key)
   if (!s.started || s.ended) {
     const actual = bucket(s.overRuns)
     const { rows } = await c.query<{ body: Ball }>(
@@ -138,31 +137,43 @@ async function appendBall(
       ? seasonDelivery(seq, current)
       : simulate(seq, Number(process.env.SEED ?? 719), current))
   const b = deliver(current, value, seq, now, id)
-  if (b.cycle !== row.state.cycle)
-    await c.query('INSERT INTO cycles VALUES($1,$2,NULL) ON CONFLICT DO NOTHING', [id, b.cycle])
-  await c.query(
-    'INSERT INTO balls(match_id,seq,cycle,innings,over_no,body) VALUES($1,$2,$3,$4,$5,$6)',
-    [id, seq, b.cycle, b.innings, b.over, b],
-  )
-  await c.query('UPDATE matches SET seq=$2,state=$3,due=$4 WHERE id=$1', [id, seq, b.score, now + 2250])
-  if (id === 'demo' && b.score.format && b.score.result && b.score.bpl && b.score.first)
-    await finishMatch(c, b)
-  if (b.score.result)
-    await c.query('UPDATE cycles SET result=$3 WHERE match_id=$1 AND cycle=$2', [
+  const { rows } = await c.query<{ pending: boolean }>(
+    `WITH fixture AS (
+      INSERT INTO cycles(match_id,cycle) SELECT $1,$2 WHERE $2::int<>$10
+      ON CONFLICT DO NOTHING
+    ), delivery AS (
+      INSERT INTO balls(match_id,seq,cycle,innings,over_no,body) VALUES($1,$5,$2,$3,$4,$6)
+    ), snapshot AS (
+      UPDATE matches SET seq=$5,state=$6::jsonb->'score',due=$7 WHERE id=$1
+    ), result AS (
+      UPDATE cycles SET result=$11 WHERE match_id=$1 AND cycle=$2 AND $11::text IS NOT NULL
+    ), jobs_added AS (
+      INSERT INTO jobs(match_id,seq,kind) SELECT $1,$5,unnest($8::text[])
+    ), notifications AS (
+      INSERT INTO alerts(sub_id,seq) SELECT id,$5 FROM subscriptions WHERE match_id=$1 AND $9::boolean
+    ), locked AS (
+      ${lockPicks}
+    ), published AS (
+      INSERT INTO outbox(match_id,body) SELECT $1,$6 FROM pg_advisory_xact_lock(37022)
+    )
+    SELECT EXISTS(SELECT 1 FROM predictions WHERE match_id=$1 AND cycle=$2 AND innings=$3 AND status IN ('picked','locked')) AS pending`,
+    [
       id,
       b.cycle,
-      b.score.result,
-    ])
-  await emit(c, id, b)
-  await settle(c, b)
-  await c.query("INSERT INTO jobs(match_id,seq,kind) VALUES($1,$2,'commentary')", [id, seq])
-  if (b.score.ended)
-    await c.query("INSERT INTO jobs(match_id,seq,kind) VALUES($1,$2,'summary')", [id, seq])
-  if (b.wicket)
-    await c.query('INSERT INTO alerts(sub_id,seq) SELECT id,$2 FROM subscriptions WHERE match_id=$1', [
-      id,
+      b.innings,
+      b.over,
       seq,
-    ])
+      b,
+      now + 2250,
+      b.score.ended ? ['commentary', 'summary'] : ['commentary'],
+      Boolean(b.wicket),
+      row.state.cycle,
+      b.score.result ?? null,
+    ],
+  )
+  if (id === 'demo' && b.score.format && b.score.result && b.score.bpl && b.score.first)
+    await finishMatch(c, b)
+  if (rows[0].pending && (!b.score.started || b.score.ended)) await settle(c, b, true)
   return b
 }
 export async function predict(
