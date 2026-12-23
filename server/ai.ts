@@ -217,6 +217,10 @@ export const askLabels: Record<string, string> = {
   'match leader': 'top scorer of match',
   'innings leader': 'batting leader of innings or chase',
   score: 'current score',
+  'score after over': 'cumulative score at a completed over',
+  'last bowler': 'bowler of the latest delivery',
+  'last delivery': 'latest delivery outcome',
+  'striker runs': 'runs scored by the batter now on strike',
   'last completed over': 'last over runs',
   wickets: 'wickets',
   boundaries: 'boundary count',
@@ -338,6 +342,18 @@ export function render(
       : answer('The target is set after the first innings ends.')
   }
   if (!current.length) return answer('That innings has not started yet.')
+  const latest = current.at(-1)!
+  if (kind === 'last bowler') return answer(latest.bowler + ' bowled the last ball.', [latest])
+  if (kind === 'last delivery') return answer(latest.description, [latest])
+  if (kind === 'score after over' && typeof n === 'number') {
+    const end = current.findIndex((b) => b.legal && b.score.legalBalls === n * 6)
+    if (end < 0) return answer('That over has not been completed in this innings.')
+    const last = current[end]
+    return answer(
+      last.battingTeam + ' were ' + score(last.score) + ' after ' + quantity(n, 'over') + '.',
+      current.slice(0, end + 1),
+    )
+  }
   const selected = plan.over ? current.filter((b) => b.over === n) : thisInnings ? current : all
   if (!selected.length)
     return answer(
@@ -485,12 +501,25 @@ export function render(
   }
   const team = current.at(-1)!.battingTeam
   const label = plan.player ?? (thisInnings ? team : 'Match')
-  if (kind === 'strike') {
-    const last = current.at(-1)!
+  if (kind === 'strike' || kind === 'striker runs') {
+    const last = latest
     const post = last.score
     if (post.ended) return answer('The innings is complete. No batter is on strike.', [last])
     const xi = squadsFor(post.bpl, post.roster ?? 1, post.playoffs, post.rsc)[post.innings - 1]
-    return answer(xi[post.on] + ' is on strike for ' + team + '.', [last])
+    const name = xi[post.on]
+    if (kind === 'striker runs') {
+      const batter = batting(current, name)
+      return answer(
+        name +
+          ' is on strike with ' +
+          quantity(batter.runs, 'run') +
+          ' off ' +
+          quantity(batter.balls, 'ball') +
+          '.',
+        current.filter((b) => b.striker === name || b.seq === last.seq),
+      )
+    }
+    return answer(name + ' is on strike for ' + team + '.', [last])
   }
   const period = thisInnings ? 'this innings' : 'this match'
   if (kind === 'economy') {

@@ -7,6 +7,10 @@ const metrics = [
   'match leader',
   'innings leader',
   'score',
+  'score after over',
+  'last bowler',
+  'last delivery',
+  'striker runs',
   'last completed over',
   'wickets',
   'boundaries',
@@ -234,6 +238,35 @@ const lexicon = new Set(
   ),
 )
 const competitions = [...clubs, ...regions]
+function deliveryQuestion(text: string): Metric | undefined {
+  const q = text
+    .replace(/^who (?:was|is) (?:the )?(?:last|previous) bowler$/, 'last ball bowler')
+    .replace(/^what (?:is )?(?:the )?score of (?:the )?striker$/, 'striker score')
+    .replace(/^what (?:the )?striker score$/, 'striker score')
+    .replace(/\b(?:last|previous|latest|most recent) (?:ball|delivery)\b/, 'last ball')
+    .replace(/\b(?:current )?(?:batter|batsman|player) on strike\b/, 'striker')
+    .replace(/\b(?:the|please|currently|current)\b/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (
+    /^(?:who (?:bowled|delivered|sent down) last ball|(?:who (?:was|is) )?bowler (?:for|on|of) last ball|last ball bowler)$/.test(
+      q,
+    )
+  )
+    return 'last bowler'
+  if (
+    /^(?:what (?:happened (?:on|off|in)|was (?:result|outcome) of) |describe |show |tell me about )?last ball(?: outcome| result)?$/.test(
+      q,
+    )
+  )
+    return 'last delivery'
+  if (
+    /^(?:(?:how )?many runs (?:(?:has|did) )?striker (?:scored?|make|made|got|get)|striker (?:score|runs|total)|(?:what (?:is|has)|how much (?:has|did)) striker (?:scored?|made|make)|runs (?:by|for|scored by) striker)(?: so far)?$/.test(
+      q,
+    )
+  )
+    return 'striker runs'
+}
 function classify(q: string, named: boolean, over: boolean): Metric {
   const leader = /\b(leading|most|highest|maximum|leader|leads|top)\b/.test(q)
   const four = /\b(fours?|4s)\b/.test(q),
@@ -354,6 +387,29 @@ export function planQuery(raw: string, s: State): Plan {
     .replace(/\b(first|second) innings\b/g, 'innings')
     .replace(/\bfirst over\b/, 'over 1')
     .replace(/\bsecond over\b/, 'over 2')
+  const detail = q
+    .replace(/\b(?:in |of |for )?(?:the )?(?:this |current )?innings\b/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^after (over \d+|\d+ overs?) (.+)$/, '$2 after $1')
+  const delivery = deliveryQuestion(detail)
+  if (delivery && !player && !team)
+    return { metric: delivery, language, scope: 'innings', innings: first ? 1 : second ? 2 : undefined }
+  const checkpoint = detail.match(
+    /^(?:(?:what(?: was| is)?|show|give me|tell me) )?(?:the )?(?:team )?(?:score|total|runs) (?:after|at (?:the )?end of|at|by (?:the )?end of) (?:the )?(?:over (?:number )?(\d+)|(\d+) overs?)$/,
+  )
+  if (checkpoint && !player && !team) {
+    const over = Number(checkpoint[1] ?? checkpoint[2])
+    if (over < 1 || over > overLimit(s) || /[-−]\s*\d/.test(raw))
+      return refuse('That over is outside this match format.')
+    return {
+      metric: 'score after over',
+      language,
+      scope: 'innings',
+      over,
+      innings: first ? 1 : second ? 2 : undefined,
+    }
+  }
   const periods = [
     ...q.matchAll(
       /\b(?:(?:last|previous)(?: completed| complete)? over|(?:this|current) over|over (?:number )?(\d+)|(\d+) over)\b/g,
