@@ -17,5 +17,5 @@ Qwen via llama.cpp with independent server validation.
 | Total | 500 | 500 | 500 | 500 | 500 | 500 |
 
 Supported queries passed 360/360. Correct refusals or clarifications 140/140.
-Real model classifications attempted 330. Exact label agreement 228. Successful responses 330.
+Real model classifications attempted 330. Exact label agreement 221. Successful responses 330.
 The intent column measures the final validated plan. A correct answer requires all expected values, identity, pinned sequence and ordered evidence. Refusals require an explanation with no delivery evidence. The provider group injects faults in both modes.
