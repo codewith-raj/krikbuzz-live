@@ -382,7 +382,7 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
       <main className="page loading">
         <h2>Krikbuzz Live</h2>
         <div className="skeleton" />
-        <p>
+        <p role="status" aria-atomic="true">
           {status === 'Offline'
             ? 'Offline. Visit once online to save a scorecard.'
             : status + ' to the match…'}

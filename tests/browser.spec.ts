@@ -14,6 +14,42 @@ test.afterAll(async () => {
   await stop?.()
   await cleanup?.()
 })
+for (const width of [360, 390])
+  test('Mobile retry, accessible names and keyboard navigation ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 810 })
+    await page.route('**/api/matches', (route) =>
+      route.fulfill({ status: 503, json: { error: 'Unavailable' } }),
+    )
+    await page.goto('/')
+    await expect(page.locator('.skeleton')).toBeVisible()
+    await expect(page.getByRole('status')).toContainText('Reconnecting')
+    await page.keyboard.press('Tab')
+    const retry = page.getByRole('button', { name: 'Retry connection' })
+    await expect(retry).toBeFocused()
+    await expect(retry).toHaveCSS('outline-style', 'solid')
+    await page.unroute('**/api/matches')
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.preview')).toHaveText('Live')
+    await expect(page.locator('.recent')).toContainText('first result')
+    await expect(page.locator('.sr[aria-live="polite"]').first()).not.toBeEmpty()
+    await expect(page.getByRole('textbox', { name: 'Question', exact: true })).toBeVisible()
+    const nav = page.getByRole('navigation', { name: 'Match navigation' })
+    const card = nav.getByRole('button', { name: 'Scorecard', exact: true })
+    for (let i = 0; i < 120; i++) {
+      await page.keyboard.press('Tab')
+      if (await card.evaluate((el) => el === document.activeElement)) break
+    }
+    await expect(card).toBeFocused()
+    await expect(card).toHaveCSS('outline-style', 'solid')
+    await expect(card).toBeInViewport()
+    await page.keyboard.press('Enter')
+    const modal = page.getByRole('dialog')
+    await expect(modal).toHaveAccessibleName(/scorecard/i)
+    await expect(modal.getByRole('button', { name: 'Close', exact: true })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(card).toBeFocused()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
+  })
 for (const width of [320, 360, 375, 390, 414, 768, 1024, 1280, 1440, 1920])
   test('Layout, focus and keyboard ' + width, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 890 })
