@@ -25,11 +25,11 @@ Krikbuzz Live is a simulated cricket platform with ball-by-ball scores, next-ove
 
 ## Architecture
 
-The frontend uses React and TypeScript. Node.js and Express serve the REST API and raw WebSockets. PostgreSQL stores deliveries, predictions, and chat. On reconnect, clients request the deliveries after their last recorded sequence. A separate worker generates commentary after delivery records are saved. If generation fails, a template supplies the line. [Architecture](docs/architecture.md) · [Commentary samples](docs/audit/dec23/commentary.md)
+The frontend uses React and TypeScript. Node.js and Express serve the REST API and raw WebSockets. PostgreSQL stores deliveries, predictions, and chat. On reconnect, clients request deliveries after their last recorded sequence. The AI worker writes commentary after the delivery is saved and falls back to a match template if generation fails. [Architecture diagram, data model, and trade-offs](ARCHITECTURE.md) · [AI usage log](docs/ai-usage.md)
 
 ## Run locally
 
-Use Node.js 22.13+, npm, and Docker. Copy `.env.example` to `.env`, set private credentials, and configure separate application and test databases. The test database name must end in `_test`.
+Use Node.js 22.13+, npm, and Docker. Copy the [environment template](.env.example) to `.env`. Set a unique database password and JWT secret. Replace `REPLACE` in both database URLs with your URL-encoded password. The test database must be separate and its name must end in `_test`.
 
 ```sh
 npm ci
@@ -40,9 +40,45 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000). For a production build, stop the development server, then run `npm run build` and `npm start`. [Deployment and provider setup](docs/deployment.md)
 
+### Reviewer logins
+
+| Role | How to sign in | What to test |
+| --- | --- | --- |
+| Public viewer | Open the live demo. No account is required. | Scores, scorecard, replay, and Ask the Match |
+| Fan | Select **Sign in → Create an account** and choose an email and password. The form also works on localhost. | Predictions, history, chat, and profile |
+| Local admin | In your local `.env`, set `ADMIN_EMAIL=reviewer-admin@example.test` and choose a private `ADMIN_PASSWORD` of at least 12 characters and at most 72 bytes. Run `npm run seed`, then use those values on localhost. Remove the two seed values from `.env` after seeding. | Admin-only `POST /api/matches/demo/simulate` |
+
+The contract suite provisions disposable fan and admin accounts in an isolated schema and verifies both roles. A reviewer who needs a pre-created hosted account should receive its individual credentials privately. [Authentication tests](tests/contract.ts)
+
+## Public contract
+
+Protected requests use `Authorization: Bearer <token>`. In the paths below, `demo` is the public match ID and can replace `:id`. [Request examples and scoring](docs/api-contract.md)
+
+| Method | Path | Contract |
+| --- | --- | --- |
+| GET | `/api/health` | `{"status":"ok"}` |
+| POST | `/api/auth/signup` and `/api/auth/login` | Return `{token,user}` |
+| GET | `/api/matches` | Includes active `demo`, cursor, and next prediction target |
+| GET | `/api/matches/:id/balls?since=<seq>` | Returns `{balls}` strictly after the cursor |
+| WS | `/ws?matchId=<id>&since=<seq>` | Raw JSON, one `type:"ball"` frame per sequence, replay before live |
+| POST | `/api/matches/:id/predictions` | Bearer auth, `{innings,over,bucket}` |
+| GET | `/api/matches/:id/leaderboard` | Ranked prediction results |
+| POST | `/api/matches/:id/chat` | Bearer auth, `{text}`, abuse returns HTTP 422 |
+| POST | `/api/matches/:id/ask` | `{question}` in, `{answer,...}` out |
+| POST | `/api/matches/:id/simulate` | Admin only. Advances the demo by one delivery |
+
 ## Verification
 
 The local suite passed 15 unit tests, 22 browser tests, and 500 AI evaluation cases. Simultaneous local runs peaked at 75 ms for 50 clients and 92 ms for 100 clients.
+
+| Feature status | Evidence |
+| --- | --- |
+| Scorecard, public API, and live WebSockets | Verified on the public demo. Both production load runs are below. |
+| Fan and admin roles, prediction settlement, and moderation | Covered by isolated contracts with previous production checks. [Verification report](docs/verification.md) |
+| AI grounding and commentary | Verified against stored deliveries and local benchmark fixtures. [AI usage and results](docs/ai-usage.md) |
+| Offline scorecard and voice Ask | Verified in browser tests. Physical microphone support depends on the browser and device. [Browser tests](tests/browser.spec.ts) |
+| Wicket push and Redis | Background Chrome notification and two-instance Redis failover verified in the audit. [Verification report](docs/verification.md) |
+| Unattended production simulation | Blocked by the Vercel Hobby daemon quota. |
 
 ### Production WebSocket tests
 
