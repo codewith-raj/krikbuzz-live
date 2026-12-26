@@ -1,3 +1,4 @@
+import { annotationBuffer } from '../shared/annotations.ts'
 import { estimate } from '../shared/estimate.ts'
 import { matchReport } from '../server/match-report.ts'
 import { writeBallLine } from '../server/ball-line.ts'
@@ -17,6 +18,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   type Ball,
+  matchLabel,
   squadsFor,
   ballsLeft,
   squads,
@@ -345,4 +347,63 @@ test('Chase estimates are bounded, deterministic and isolated from scoring', () 
   assert.equal(answer.chase + answer.defend + answer.tied, 100)
   assert.equal(estimate({ ...chase, ended: true }), null)
   assert.equal(estimate({ ...chase, legalBalls: 119, wickets: 9 })?.defend, 100)
+})
+
+test('Public fixture labels are independent of storage cycles', () => {
+  const rsc = { ...fresh(107, null, null, 2, true), rsc: 6 }
+  const demo = { ...fresh(500, null, 32, 2, false), exhibition: true as const }
+  assert.equal(matchLabel(rsc), 'RSC · Match 6')
+  assert.equal(matchLabel(demo), 'Demo · Match 32')
+  const laterSeason = { ...rsc, cycle: 208 }
+  assert.notEqual(laterSeason.cycle, rsc.cycle)
+  assert.equal(matchLabel(laterSeason), matchLabel(rsc))
+  assert.equal(matchLabel({}), 'Match')
+})
+test('Annotations upgrade once, tolerate reordered frames and stay inside the room', () => {
+  const b = deliver(fresh(), 4, 7, 10)
+  const s = { ...b.score, seq: 6, balls: [], id: 'demo', over: 1, nextPrediction: null }
+  const line = { seq: 7, commentary: 'Verified', commentarySource: 'AI' as const }
+  const fallback = { ...line, commentary: 'Fallback', commentarySource: 'Template' as const }
+  const buffer = annotationBuffer('demo')
+  assert.equal(buffer.merge(s, [line, fallback]), s)
+  const saved = buffer.consume(b)
+  assert.equal(saved.commentarySource, 'AI')
+  const live = { ...s, seq: 7, balls: [saved] }
+  assert.equal(buffer.merge(live, [fallback, line]), live)
+  const previous = { ...line, seq: 6 }
+  assert.equal(buffer.merge(live, [previous]), live)
+  assert.throws(() => buffer.consume({ ...b, matchId: 'rsc' }))
+  const initial = { ...live, balls: [b] }
+  assert.equal(buffer.merge(initial, [{ ...b, ...line, matchId: 'rsc' } as Ball]), initial)
+  assert.deepEqual(buffer.merge(initial, [fallback, line]).balls, [saved])
+})
+test('Commentary context pins extras, legal balls and the chase without accepting speculative details', async () => {
+  const chase = fresh(500, { runs: 21, legalBalls: 30, wickets: 1 }, 32, 2, false)
+  const b = deliver(chase, 'no-ball', 1, 1)
+  const good = b.bowler + ' bowls a no-ball.'
+  assert.equal(
+    await writeBallLine(b, async (_, prompt) => {
+      const facts = JSON.parse(prompt.split('\nContext: ')[1])
+      assert.equal(facts.bat, b.battingTeam)
+      assert.equal(facts.bowl, b.bowlingTeam)
+      assert.equal(facts.need, 21)
+      assert.equal(facts.remaining, 30)
+      assert.equal(facts.count, 0)
+      assert.equal(facts.extras, 1)
+      assert.deepEqual(facts.score, [1, 0])
+      return good
+    }),
+    good,
+  )
+  assert.throws(() => deliver(b.score, 'wicket', 2, 2))
+  const six = deliver(b.score, 6, 2, 2)
+  for (const phrase of [
+    ' hits a six over midwicket.',
+    ' hits a six for his fifty.',
+    ' hits a six at 140 kph.',
+    ' hits a six off a stranger.',
+    ' hits a six! 27/0.',
+  ]) {
+    assert.equal(await writeBallLine(six, async () => six.striker + phrase), null)
+  }
 })

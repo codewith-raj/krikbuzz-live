@@ -59,6 +59,12 @@ try {
   }
   assert.equal(calls, 2)
   assert.equal((await db.query('SELECT * FROM demo_heartbeat')).rowCount, 0)
+  const { freshness } = await import('../server/freshness.ts')
+  const report = await freshness()
+  assert.equal(report.worker, 'unknown')
+  assert.equal(report.process, 'unknown')
+  assert.equal(report.producer, 'gateway')
+  assert.equal(report.deliveries.rescues, 1)
   await db.query("UPDATE matches SET due=$1 WHERE id='demo'", [Date.now() + 30000])
   await wait(300)
   let loans = 0

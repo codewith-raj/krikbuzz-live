@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { isolated } from './fixture.ts'
 const cleanup = await isolated()
-const realNow = Date.now
 try {
   const { advance } = await import('../server/game.ts')
   const { syncClock } = await import('../server/scheduler.ts')
@@ -10,9 +9,19 @@ try {
   const start = Date.parse('2026-12-23T00:00:00+05:30'),
     hour = 3600000
   // An old season with one completed match shifts its next final to the fifth slot.
-  Date.now = () => start - 4 * hour
   for (let i = 0; i < 20; i++) await advance('demo', true, 'wicket')
-  Date.now = realNow
+  await db.query(
+    "UPDATE balls SET body=jsonb_set(body,'{timestamp}',to_jsonb($1::bigint)) WHERE match_id='demo'",
+    [start - 4 * hour],
+  )
+  assert.equal(
+    (
+      await db.query("SELECT FROM balls WHERE match_id='demo' AND (body->>'timestamp')::bigint=$1", [
+        start - 4 * hour,
+      ])
+    ).rowCount,
+    20,
+  )
   const rollout = await syncClock(start - 15000)
   assert.equal(rollout.nextBpl, start)
   assert.equal(rollout.active, 'rsc')
@@ -38,6 +47,5 @@ try {
   assert.equal((await db.query('SELECT 1 FROM bpl_slots WHERE starts>=$1', [finalDay])).rowCount, 6)
   console.log('Short cutover, fifth-slot BPL final, fresh standings and same-day sixth slot passed')
 } finally {
-  Date.now = realNow
   await cleanup()
 }

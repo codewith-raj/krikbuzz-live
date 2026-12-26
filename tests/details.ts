@@ -81,6 +81,8 @@ try {
     const response = await route.fetch()
     const data = await response.json()
     const saved = data.balls[0]
+    saved.cycle = 107
+    saved.score.cycle = 107
     saved.score.rsc = game
     saved.score.exhibition = false
     saved.score.result = 'Match tied'
@@ -92,6 +94,8 @@ try {
   await archive.getByText('Previous result').click()
   const card = archive.locator('.result-preview canvas')
   await expect(card).toHaveAttribute('aria-label', new RegExp(longest.name))
+  await expect(card).toHaveAttribute('aria-label', new RegExp('RSC · Match ' + game + ' ·'))
+  await expect(archive.locator('.result-preview')).not.toContainText('Fixture 107')
   await expect(archive.getByText('Download PNG')).toBeEnabled()
   expect(
     await card.evaluate((element) => element.getBoundingClientRect().right <= innerWidth),

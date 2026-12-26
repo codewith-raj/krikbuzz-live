@@ -16,6 +16,7 @@
     "test:ai": "tsx tests/ai-eval.ts",
     "test:ai:live": "tsx tests/ai-eval.ts --live",
     "test:grounding": "tsx tests/ai-eval.ts && tsx tests/grounding.ts",
+    "test:fixes": "tsx tests/production-fixes.ts && tsx tests/resident.ts && tsx tests/stall.ts && tsx tests/handover.ts",
     "test:commentary": "tsx tests/commentary.ts",
     "test:moderation": "tsx tests/moderation.ts",
     "report:ai": "tsx tests/ai-eval.ts --report",

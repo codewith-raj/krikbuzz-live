@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       raw-only:
-        description: Check the unattended clock and run 30-ball probes at 50 and 100 clients
+        description: Sample the public clock (viewer count unknown) and run 30-ball probes at 50 and 100 clients
         type: boolean
         default: false
 
@@ -29,7 +29,8 @@ jobs:
           node-version: 22
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Check the demo clock without starting a WebSocket
-        run: node tests/clock.mjs "$CLOCK_TARGET"
+        run: node tests/clock.mjs "$CLOCK_TARGET" 2>&1 | tee raw-clock.txt
+        shell: bash
       - name: Test 50 raw WebSockets and compare 30 live balls with REST
         if: ${{ !cancelled() }}
         run: npm run test:realtime -- --base-url https://krikbuzz-live-eight.vercel.app --clients 50 --balls 30 2>&1 | tee raw-50.txt

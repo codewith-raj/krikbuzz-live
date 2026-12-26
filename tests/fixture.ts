@@ -10,7 +10,7 @@ export const mock: Choose = async (lane, _, data, choices) => {
   if (lane === 'ask') return /leads/i.test(JSON.stringify(data)) ? 'innings leader' : 'unsupported'
   return choices[0]
 }
-export async function isolated() {
+export async function isolated(prepare?: (client: pg.Client) => Promise<void>) {
   process.env.NODE_ENV = 'test'
   process.env.JWT_SECRET = randomUUID()
   process.env.WORKER = 'external'
@@ -28,7 +28,17 @@ export async function isolated() {
   url.searchParams.set('options', '-c search_path=' + schema)
   process.env.TEST_DATABASE_URL = url.href
   const { migrate } = await import('../server/manage.ts')
-  await migrate()
+  try {
+    if (prepare) {
+      await admin.query('SET search_path=' + schema)
+      await prepare(admin)
+    }
+    await migrate()
+  } catch (error) {
+    await admin.query('DROP SCHEMA ' + schema + ' CASCADE')
+    await admin.end()
+    throw error
+  }
   const { db } = await import('../server/db.ts')
   return async () => {
     await db.end()

@@ -252,6 +252,34 @@ test('Fan avatars preview, cancel, save, reload and reset to initials', async ({
   await save.click()
   await expect(account).toContainText('RR')
 })
+test.describe('Uncached portrait', () => {
+  test.use({ serviceWorkers: 'block' })
+  test('Missing portrait asset keeps the account initials and selection accessible', async ({
+    page,
+  }) => {
+    let failed = 0
+    await page.route(/fan-avatars.*\.webp/, (route) => {
+      failed++
+      return route.abort()
+    })
+    await page.goto('/')
+    const account = page.locator('.account')
+    await account.click()
+    await page.getByText('Create an account').click()
+    await page.getByLabel('Display name').fill('Riya Das')
+    await page.getByLabel('Email').fill('image-error@example.com')
+    await page.getByLabel('Password').fill('test-password')
+    await page.getByRole('button', { name: 'Create account' }).click()
+    await expect(account).toContainText('RD')
+    await account.click()
+    await page.getByRole('button', { name: 'Edit profile' }).click()
+    await page.getByRole('radio', { name: 'Golden eagle' }).check()
+    await expect(page.locator('.profile-monogram .fallback')).toHaveText('RD')
+    await page.getByRole('button', { name: 'Save changes' }).click()
+    await expect(account.locator('.fallback')).toHaveText('RD')
+    expect(failed).toBeGreaterThan(0)
+  })
+})
 test('Sign-up continues pick, first ball locks, next over settles, login and chat', async ({
   page,
 }, info) => {

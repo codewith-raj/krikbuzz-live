@@ -1,0 +1,56 @@
+name: Isolated resident clock
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  unattended:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: krikbuzz_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 127.0.0.1:5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/krikbuzz_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.1
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --import tsx tests/resident-audit.ts quiet
+      - run: node --import tsx tests/resident-audit.ts handover
+      - name: Smoke test the resident image without inference
+        shell: bash
+        env:
+          NODE_ENV: test
+        run: |
+          npm run migrate
+          docker build -f Dockerfile.simulator --target resident -t krikbuzz-clock:test .
+          docker run --detach --name clock --network host -e NODE_ENV -e TEST_DATABASE_URL -e INFERENCE_PORT=1 krikbuzz-clock:test
+          trap 'docker logs clock && docker stop -t 35 clock' EXIT
+          node --import tsx --input-type=module <<'NODE'
+          import {db} from './server/db.ts'
+          import assert from 'node:assert/strict'
+          import {setTimeout as wait} from 'node:timers/promises'
+          try {
+            for(let i=0;i<40;i++){
+              const {rows}=await db.query("SELECT seq,producer,body,commentary FROM balls WHERE match_id='demo' ORDER BY seq LIMIT 4")
+              if(rows.length===4&&rows.every(b=>b.commentary)){
+                assert.ok(rows.every((b,i)=>b.seq===i+1&&b.producer==='resident'))
+                assert.ok(rows.slice(1).every((b,i)=>b.body.timestamp-rows[i].body.timestamp>=2250&&b.body.timestamp-rows[i].body.timestamp<3000))
+                console.log('Four resident deliveries with inference disabled')
+                break
+              }
+              if(i===39)throw Error('No clock or no annotation consumer')
+              await wait(1000)
+            }
+          } finally { await db.end() }
+          NODE
