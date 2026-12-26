@@ -1,4 +1,4 @@
-import type { Ball } from '../shared/cricket.ts'
+import { overLimit, type Ball } from '../shared/cricket.ts'
 import type { Choose } from './ai.ts'
 
 const outcomes: Record<string, [string, RegExp]> = {
@@ -49,6 +49,20 @@ export async function writeBallLine(
     outcome: b.dismissal ?? keyword,
     runs: b.totalRuns,
   }
+  const s = b.score
+  const context = {
+    bat: b.battingTeam,
+    bowl: b.bowlingTeam,
+    innings: b.innings,
+    legal: b.legal,
+    count: s.legalBalls,
+    extras: b.extras,
+    extra: b.extra,
+    dismissal: b.dismissal,
+    score: [s.runs, s.wickets],
+    remaining: s.ended ? 0 : overLimit(s) * 6 - s.legalBalls,
+    need: s.first ? Math.max(0, s.first.runs + 1 - s.runs) : undefined,
+  }
   const instruction =
     'Write one short English cricket commentary line using only this ball. Start with ' +
     subject +
@@ -56,7 +70,8 @@ export async function writeBallLine(
     (keyword === 'dot' ? 'dot ball' : keyword) +
     '". ' +
     (b.wicket ? 'End with the striker’s full name. ' : '') +
-    'Lowercase except names. No other names, numbers, shot details or score. End with . or !'
+    'Lowercase except names. No other names, numbers, shot details or score. End with . or !\nContext: ' +
+    JSON.stringify(context)
   const accepts = (line: string) => grounded(line, subject, other, pattern, b)
   let timer: ReturnType<typeof setTimeout> | undefined
   try {

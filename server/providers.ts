@@ -99,7 +99,8 @@ async function decision(
     body: JSON.stringify(payload),
   })
   if (!res.ok) {
-    const retry = Number(res.headers.get('retry-after'))
+    const header = res.headers.get('retry-after') ?? ''
+    const retry = Number(header) || Math.ceil((Date.parse(header) - Date.now()) / 1000)
     await res.body?.cancel()
     throw new ProviderFailure(res.status, retry)
   }
@@ -128,6 +129,8 @@ export const trace = new AsyncLocalStorage<{
   invalid: number
   generated: boolean
   timedOut?: boolean
+  priority?: boolean
+  counts?: Record<string, number>
 }>()
 const health = new Map<
   string,
@@ -142,7 +145,12 @@ function record(scope: string) {
   }
   return item
 }
-export function withProviders(local: Choose, send: typeof fetch = fetch, claim = reserve): Choose {
+export function withProviders(
+  local: Choose,
+  send: typeof fetch = fetch,
+  claim = reserve,
+  resident = false,
+): Choose {
   const cooldown = new Map<string, number>()
   const cache = new Map<string, { until: number; value: string }>()
   const inflight = new Map<string, Promise<string>>()
@@ -157,37 +165,68 @@ export function withProviders(local: Choose, send: typeof fetch = fetch, claim =
   ) {
     const info = trace.getStore()
     const writing = lane === 'commentary' && !choices.length
-    for (const provider of ['gemini', 'groq', 'local'] as const) {
+    const order: (Provider | 'local')[] =
+      writing && resident ? ['local', 'gemini', 'groq'] : ['gemini', 'groq', 'local']
+    const count = (name: string) => {
+      if (info?.counts) info.counts[name] = (info.counts[name] ?? 0) + 1
+    }
+    const end = writing ? performance.now() + 4750 : Infinity
+    for (const provider of order) {
+      if (performance.now() >= end) break
       const scope = provider + '_' + lane
       const h = record(scope)
       const apiKey = provider === 'local' ? '' : secret(provider)
-      if (provider !== 'local' && !apiKey) continue
+      if (provider !== 'local' && !apiKey) {
+        count(provider + '_unconfigured')
+        continue
+      }
       if (
         (cooldown.get(provider) ?? 0) > Date.now() ||
         (cooldown.get(scope) ?? 0) > Date.now() ||
         h.busy >= { commentary: 4, moderation: 8, ask: 6, summary: 2 }[lane]
-      )
+      ) {
+        count(provider + '_cooldown_or_busy')
         continue
+      }
       const start = Date.now()
       if (writing && provider !== 'local') {
         const requests = (recent.get(provider) ?? []).filter((at) => start - at < 30000)
-        if (requests.length >= 2) continue
+        if (requests.length >= (info?.priority === false ? 1 : 2)) {
+          count(provider + '_paced')
+          continue
+        }
         recent.set(provider, [...requests, start])
       }
       h.busy++
       let timer: ReturnType<typeof setTimeout> | undefined
       try {
         if (provider !== 'local' && !(await claim(provider, lane))) {
+          count(provider + '_budget')
           h.openUntil = Date.now() + 60000
           cooldown.set(scope, h.openUntil)
           continue
         }
+        const left = Math.floor(end - performance.now())
+        if (left <= 0) break
+        count(provider + '_attempt')
         if (info) {
           info.provider = provider
           info.attempts++
         }
-        const timeout =
-          provider === 'local' ? 8000 : lane === 'summary' ? 8000 : provider === 'gemini' ? 2600 : 1800
+        const timeout = Math.min(
+          left,
+          provider === 'local'
+            ? writing
+              ? hosted()
+                ? 3250
+                : 4450
+              : 8000
+            : lane === 'summary'
+              ? 8000
+              : provider === 'gemini'
+                ? 2600
+                : 1800,
+        )
         const result = await Promise.race([
           provider === 'local'
             ? local(lane, task, data, choices)
@@ -202,6 +241,8 @@ export function withProviders(local: Choose, send: typeof fetch = fetch, claim =
           if (info) info.invalid++
           throw Error('Ungrounded commentary')
         }
+        count(provider + '_validated')
+        if (provider === 'local') cooldown.delete(scope)
         h.ok++
         h.openUntil = 0
         if (provider !== 'local') console.info('AI decision', lane, provider, info?.seq ?? '')
@@ -217,17 +258,37 @@ export function withProviders(local: Choose, send: typeof fetch = fetch, claim =
         const failure = error instanceof ProviderFailure ? error : null
         const status = failure?.status
         if (info && (error instanceof z.ZodError || error instanceof SyntaxError)) info.invalid++
+        count(
+          provider +
+            '_' +
+            (status === 429
+              ? 'rate_limited'
+              : error instanceof Error && /timeout|timed out/i.test(error.name + error.message)
+                ? 'timeout'
+                : error instanceof z.ZodError ||
+                    error instanceof SyntaxError ||
+                    (error instanceof Error && /invalid|ungrounded/i.test(error.message))
+                  ? 'invalid'
+                  : provider === 'local'
+                    ? 'unavailable'
+                    : 'error'),
+        )
         const seconds =
           provider === 'local'
-            ? 2
+            ? info?.timedOut
+              ? 0.25
+              : 2
             : status === 429
-              ? Math.min(3600, Math.max(60, failure?.retry || 0))
+              ? Math.max(60, failure?.retry || 0)
               : status === 401 || status === 403
                 ? 600
                 : 15
         h.openUntil = Date.now() + seconds * 1000
         cooldown.set(status === 429 || status === 401 || status === 403 ? provider : scope, h.openUntil)
-        if (provider === 'local') throw error
+        if (provider === 'local') {
+          if (!resident || !writing) throw error
+          continue
+        }
         console.warn('AI fallback', lane, provider, status ?? 'unavailable')
       } finally {
         clearTimeout(timer)

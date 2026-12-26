@@ -351,7 +351,13 @@ export type Evidence = {
 }
 export const askLimit = 30
 export type AskEntry = Omit<Evidence, 'balls'> & { question: string; at: number; game?: number }
+export function matchLabel(s: Pick<State, 'rsc' | 'bpl' | 'exhibition'>, game = s.rsc ?? s.bpl) {
+  const competition = s.rsc ? 'RSC' : s.exhibition ? 'Demo' : s.bpl ? 'BPL' : ''
+  return [competition, game ? 'Match ' + game : ''].filter(Boolean).join(' · ') || 'Match'
+}
 export type Summary = {
+  label?: string
+  team?: string
   innings: number
   cycle: number
   summary: string

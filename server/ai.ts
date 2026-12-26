@@ -1,6 +1,7 @@
 import { planQuery, metricSchema, type Plan } from './query.ts'
 import { z } from 'zod'
 import {
+  matchLabel,
   batting,
   type State,
   ballsLeft,
@@ -765,27 +766,75 @@ export function render(
     evidence,
   )
 }
-export async function summarize(bs: Ball[], model: Choose = choose): Promise<Summary> {
+export async function summarize(bs: Ball[], model: Choose | null = choose): Promise<Summary> {
   const last = bs.at(-1)!,
     { cycle, innings, score: s, battingTeam: team } = last
-  const ids = (balls: Ball[]) => balls.map((b) => b.seq)
   const boundaries = bs.filter((b) => b.batRuns >= 4),
-    wickets = bs.filter((b) => b.wicket),
     extras = bs.filter((b) => b.extra)
-  const peak = bs.reduce((a, b) => (b.totalRuns > a.totalRuns ? b : a))
-  const facts = [
-    {
-      text: quantity(boundaries.length, 'boundary', 'boundaries'),
-      ballIds: boundaries.length ? ids(boundaries) : ids(bs),
-    },
-    {
-      text: quantity(wickets.length, 'wicket') + ' lost',
-      ballIds: wickets.length ? ids(wickets) : ids(bs),
-    },
-    { text: quantity(extras.length, 'extra'), ballIds: extras.length ? ids(extras) : ids(bs) },
-    { text: 'Most in a delivery · ' + peak.totalRuns + ' at ' + peak.label, ballIds: [peak.seq] },
-    { text: quantity(s.legalBalls, 'legal ball'), ballIds: ids(bs) },
-  ]
+  const facts: Summary['highlights'] = []
+  function add(text: string, balls: Ball[]) {
+    if (facts.length === 3 || !balls.length) return
+    const ballIds = balls.map((b) => b.seq)
+    if (!facts.some((f) => f.ballIds.join() === ballIds.join())) facts.push({ text, ballIds })
+  }
+  const runs = (balls: Ball[]) => balls.reduce((n, b) => n + b.totalRuns, 0)
+  if (s.first && s.runs > s.first.runs)
+    add('Target reached at ' + last.label + ' with ' + quantity(ballsLeft(s), 'ball') + ' left', [last])
+  else if (s.result) add(s.result + ' · ' + last.label, [last])
+  const streaks: Ball[][] = [],
+    stands: Ball[][] = []
+  let stand: Ball[] = [],
+    streak: Ball[] = []
+  for (const b of bs) {
+    stand.push(b)
+    if (b.wicket) {
+      if (!streak.length) streaks.push(streak)
+      streak.push(b)
+      stands.push(stand)
+      stand = []
+    } else streak = []
+  }
+  const burst = streaks.sort((a, b) => b.length - a.length)[0]
+  if (burst?.length > 1)
+    add(burst.length + ' wickets in consecutive deliveries from ' + burst[0].label, burst)
+  const overs = Object.values(Object.groupBy(bs, (b) => b.over)).sort((a, b) => runs(b!) - runs(a!))
+  const peak = overs[0]!
+  if (peak.length > 1)
+    add(
+      'Over ' +
+        peak[0].over +
+        ' · ' +
+        quantity(runs(peak), 'run') +
+        ' from ' +
+        quantity(peak.filter((b) => b.legal).length, 'legal ball'),
+      peak,
+    )
+  const broken = stands.sort((a, b) => runs(b) - runs(a))[0]
+  if (broken && runs(broken) > 0)
+    add(
+      broken.at(-1)!.bowler + ' broke a ' + runs(broken) + '-run stand at ' + broken.at(-1)!.label,
+      broken,
+    )
+  for (const b of bs.toSorted(
+    (a, b) => Number(b.wicket) - Number(a.wicket) || b.totalRuns - a.totalRuns,
+  )) {
+    if (facts.length === 3) break
+    add(
+      b.label +
+        ' · ' +
+        (b.wicket
+          ? b.bowler + ' bowled ' + b.striker
+          : b.extra
+            ? b.bowler + ' conceded a ' + b.extra
+            : b.batRuns
+              ? b.striker + ' scored ' + quantity(b.batRuns, 'run')
+              : b.bowler + ' kept ' + b.striker + ' scoreless') +
+        ' (' +
+        score(b.score) +
+        ')',
+      [b],
+    )
+  }
   const intro = team + ' finished on ' + score(s) + ' in ' + overCount(s.legalBalls) + '. '
   const options = [
     intro +
@@ -799,13 +848,15 @@ export async function summarize(bs: Ball[], model: Choose = choose): Promise<Sum
   let source = 'Score report',
     index = 1
   try {
-    const decision = await model(
-      'summary',
-      'Compose a brief innings wrap by selecting the best grounded lead and its three accompanying highlights. Return one approved lead.',
-      { team, score: s, highlights: facts.map((f) => f.text) },
-      options,
-    )
-    if (options.includes(decision)) {
+    const decision =
+      model &&
+      (await model(
+        'summary',
+        'Compose a brief innings wrap by selecting the best grounded lead given these verified highlights. Return one approved lead.',
+        { team, score: score(s), highlights: facts.map((f) => f.text) },
+        options,
+      ))
+    if (decision && options.includes(decision)) {
       index = options.indexOf(decision)
       source = 'AI summary'
     }
@@ -816,13 +867,9 @@ export async function summarize(bs: Ball[], model: Choose = choose): Promise<Sum
     cycle,
     innings,
     summary: options[index],
-    highlights: [
-      [0, 3, 1],
-      [3, 0, 2],
-      [2, 1, 4],
-    ][index]
-      .slice(0, bs.length === 1 ? 1 : 3)
-      .map((i) => facts[i]),
+    team,
+    label: matchLabel(s),
+    highlights: facts,
     source,
   }
 }

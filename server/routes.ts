@@ -17,7 +17,7 @@ import { randomUUID } from 'node:crypto'
 import { db, transaction, Problem, state, emit } from './db.ts'
 import { advance, predict } from './game.ts'
 import { ask, moderate, choose, type Choose } from './ai.ts'
-import { T20_OVERS, type Fan, type Chat } from '../shared/cricket.ts'
+import { matchLabel, T20_OVERS, type Fan, type Chat } from '../shared/cricket.ts'
 import { questionIds } from '../shared/predictions.ts'
 const key = new TextEncoder().encode(process.env.JWT_SECRET)
 const safe = 'id,name,role'
@@ -310,10 +310,16 @@ export function routes(app: Express, model: Choose = choose) {
   })
   app.get(root + '/summaries', async (req, res) => {
     const { rows } = await db.query(
-      'SELECT body FROM summaries WHERE match_id=$1 ORDER BY cycle DESC,innings DESC LIMIT 8',
+      `SELECT s.body,ball.body AS delivery FROM summaries s LEFT JOIN LATERAL (SELECT body FROM balls b WHERE b.match_id=s.match_id AND b.cycle=s.cycle AND b.innings=s.innings ORDER BY seq DESC LIMIT 1) ball ON true WHERE s.match_id=$1 ORDER BY s.cycle DESC,s.innings DESC LIMIT 8`,
       [String(req.params.id)],
     )
-    res.json({ summaries: rows.map((r) => r.body) })
+    res.json({
+      summaries: rows.map((r) =>
+        r.delivery
+          ? { ...r.body, label: matchLabel(r.delivery.score), team: r.delivery.battingTeam }
+          : r.body,
+      ),
+    })
   })
   app.get(root + '/push', (_, res) =>
     res.json({ key: pushReady() ? process.env.VAPID_PUBLIC_KEY : null }),

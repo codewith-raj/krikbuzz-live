@@ -1,6 +1,7 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import { db, loop, Problem } from './db.ts'
 import { askLabels, type Choose } from './ai.ts'
+import { hosted } from './providers.ts'
 import type { LineFacts } from './ball-line.ts'
 import { type Ball } from '../shared/cricket.ts'
 
@@ -93,19 +94,25 @@ function linePrompt({ striker, bowler, outcome, runs }: LineFacts) {
       JSON.stringify({ striker, bowler, outcome }),
   }
 }
-export const infer: Choose = async (lane, _, data, choices) => {
+export const infer: Choose = async (lane, instruction, data, choices) => {
   const writing = lane === 'commentary' && choices.length === 0
   const { labels, prompt, prefix, grammar } = writing
     ? linePrompt(data as LineFacts)
     : { ...task(lane, data, choices), prefix: '', grammar: undefined }
+  const context = writing ? (instruction.split('\nContext: ')[1] ?? '') : ''
   const response = await fetch(
     'http://127.0.0.1:' + (process.env.INFERENCE_PORT ?? '8080') + '/completion',
     {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      signal: AbortSignal.timeout(writing ? 1600 : 5700),
+      signal: AbortSignal.timeout(writing ? (hosted() ? 3200 : 4400) : 5700),
       body: JSON.stringify({
-        prompt: '<|im_start|>user\n' + prompt + '<|im_end|>\n<|im_start|>assistant\n' + prefix,
+        prompt:
+          '<|im_start|>user\n' +
+          (context ? context + '\n' : '') +
+          prompt +
+          '<|im_end|>\n<|im_start|>assistant\n' +
+          prefix,
         stop: writing ? ['\n', '<|im_end|>'] : undefined,
         grammar:
           grammar ??

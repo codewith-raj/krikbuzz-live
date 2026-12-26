@@ -224,16 +224,16 @@ async function begin(c: Tx, k: Clock, id: Room, row: Row, at: number) {
 async function publish(c: Tx, room: Room, row: Row, balls: Ball[], now: number) {
   const id = storageId(room)
   await c.query(
-    `INSERT INTO balls(match_id,seq,cycle,innings,over_no,body)
- SELECT $1,(b->>'seq')::int,(b->>'cycle')::int,(b->>'innings')::int,(b->>'over')::int,b
+    `INSERT INTO balls(match_id,seq,cycle,innings,over_no,body,producer)
+ SELECT $1,(b->>'seq')::int,(b->>'cycle')::int,(b->>'innings')::int,(b->>'over')::int,b,'scheduler'
  FROM jsonb_array_elements($2::jsonb) b`,
     [id, JSON.stringify(balls)],
   )
   await save(c, room, row)
-  await c.query("INSERT INTO jobs(match_id,seq,kind) SELECT $1,unnest($2::int[]),'commentary'", [
-    id,
-    balls.map((b) => b.seq),
-  ])
+  await c.query(
+    "INSERT INTO jobs(match_id,seq,kind,backfill) SELECT $1,unnest($2::int[]),'commentary',unnest($3::boolean[])",
+    [id, balls.map((b) => b.seq), balls.map((b) => b.timestamp < now - 30000)],
+  )
   const picks =
     balls.length <= 2 ||
     (
@@ -253,7 +253,11 @@ async function publish(c: Tx, room: Room, row: Row, balls: Ball[], now: number) 
         )
     }
     if (b.score.ended)
-      await c.query("INSERT INTO jobs(match_id,seq,kind) VALUES($1,$2,'summary')", [id, b.seq])
+      await c.query("INSERT INTO jobs(match_id,seq,kind,backfill) VALUES($1,$2,'summary',$3)", [
+        id,
+        b.seq,
+        b.timestamp < now - 300000,
+      ])
   }
   const last = balls.at(-1)!
   if (last.score.result) {
