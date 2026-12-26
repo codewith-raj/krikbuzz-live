@@ -68,14 +68,18 @@ The [cloud entry](../server/cloud.ts) tails the PostgreSQL outbox per active fun
 
 ## AI providers
 
-Set GEMINI_API_KEY and GROQ_API_KEY as hidden server secrets in Vercel Production, then redeploy both the function and daemon. Never prefix keys with VITE_. The [adapter](../server/providers.ts) contacts Gemini 3.1 Flash-Lite first, then Groq GPT-OSS 20B on timeout, quota exhaustion or invalid output. Local Qwen handles remaining requests on the hosted deployment. The standalone Node setup uses the optional OpenAI-compatible adapter as its last step. Explicit block or uncertain verdicts are final. Chat fails closed when no verdict is available.
+Set GEMINI_API_KEY and GROQ_API_KEY as hidden server secrets in Vercel Production, then redeploy both the function and daemon. Never prefix keys with VITE_. The [adapter](../server/providers.ts) contacts Gemini 3.1 Flash-Lite first, then Groq GPT-OSS 20B on timeout, quota exhaustion or invalid output. Local Qwen is available only inside the running daemon. If the daemon is down, the WebSocket gateway can still generate commentary using the two hosted providers. The standalone Node setup uses the optional OpenAI-compatible adapter as its last step. Explicit block or uncertain verdicts are final. Chat fails closed when no verdict is available.
 
 | Daily attempt budget | Commentary | Summary | Ask | Moderation |
 | --- | ---: | ---: | ---: | ---: |
-| Gemini | 100 | 40 | 100 | 60 |
-| Groq | 12 | 8 | 45 | 25 |
+| Gemini | 200 | 40 | 100 | 60 |
+| Groq | 20 | 8 | 45 | 25 |
 
-These are application defaults. Override each lane with MAX_<PROVIDER>_<LANE>, for example MAX_GROQ_ASK. Zero disables that lane for that provider. PostgreSQL counts attempts by database date. Check actual rate limits and billing in each provider console. Each generated line uses only the current delivery. The worker switches to a local template after 4.8 seconds or on validation failure. Generated lines, Ask answers and moderation decisions are never reused across requests.
+These are daily application ceilings. Set an individual limit such as `MAX_GROQ_COMMENTARY` to zero to disable that provider for that task. Use free-tier projects with billing disabled. Check actual account limits before rollout. The application cannot determine the billing plan from the API key.
+
+PostgreSQL shares the commentary allowance across instances. Two attempts are available at midnight, subject to the daily ceiling. More become available in proportion to elapsed database time. Unused allowance accumulates until day end. Each adapter also limits new lines to two attempts per provider in 30 seconds. At continuous match speed, these limits cannot cover every ball.
+
+The delivery is published independently of the provider call. The worker checks names, outcome and runs before accepting either provider's line. Invalid Gemini text can fall through to Groq within the same 4.8-second deadline. Exhausted budgets, failed validation or a missed deadline produce a labelled template. Compare the sequence in the AI decision log with the WebSocket commentary event and the saved REST ball to verify generation. A template is never counted as an AI line.
 
 Use a dedicated TEST_DATABASE_URL and run npm run test:provider -- gemini or npm run test:provider -- groq for live probes. The failover argument simulates Gemini HTTP 429 and calls Groq. These checks use provider quota. Production logs contain routing events with lane, provider and failure category. Never print keys or request bodies. Rotate a key by replacing its production secret, redeploying, verifying the new secret works, and revoking the old key.
 

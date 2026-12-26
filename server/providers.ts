@@ -7,8 +7,8 @@ import type { Ball } from '../shared/cricket.ts'
 type Lane = Parameters<Choose>[0]
 type Provider = 'gemini' | 'groq'
 const limits = {
-  gemini: { commentary: 100, summary: 40, ask: 100, moderation: 60 },
-  groq: { commentary: 12, summary: 8, ask: 45, moderation: 25 },
+  gemini: { commentary: 200, summary: 40, ask: 100, moderation: 60 },
+  groq: { commentary: 20, summary: 8, ask: 45, moderation: 25 },
 }
 const secret = (p: Provider) => process.env[p.toUpperCase() + '_API_KEY']?.trim()
 export const hosted = () => Boolean(secret('gemini') || secret('groq'))
@@ -21,8 +21,10 @@ async function reserve(provider: Provider, lane: Lane) {
   const result = await db.query(
     `INSERT INTO daily_usage(day,lane,calls) VALUES(current_date,$1,1)
      ON CONFLICT(day,lane) DO UPDATE SET calls=daily_usage.calls+1
-     WHERE daily_usage.calls<$2 RETURNING calls`,
-    [name, max],
+     WHERE daily_usage.calls < CASE WHEN $3 THEN
+       least($2::int, 2 + floor(extract(epoch FROM localtime) * $2::int / 86400))
+       ELSE $2::int END RETURNING calls`,
+    [name, max, lane === 'commentary'],
   )
   return !!result.rowCount
 }
@@ -120,6 +122,7 @@ class ProviderFailure extends Error {
   }
 }
 export const trace = new AsyncLocalStorage<{
+  seq?: number
   provider: string
   attempts: number
   invalid: number
@@ -143,7 +146,15 @@ export function withProviders(local: Choose, send: typeof fetch = fetch, claim =
   const cooldown = new Map<string, number>()
   const cache = new Map<string, { until: number; value: string }>()
   const inflight = new Map<string, Promise<string>>()
-  async function run(lane: Lane, task: string, data: unknown, choices: string[], facts: unknown) {
+  const recent = new Map<Provider, number[]>()
+  async function run(
+    lane: Lane,
+    task: string,
+    data: unknown,
+    choices: string[],
+    facts: unknown,
+    accepts?: (line: string) => boolean,
+  ) {
     const info = trace.getStore()
     const writing = lane === 'commentary' && !choices.length
     for (const provider of ['gemini', 'groq', 'local'] as const) {
@@ -158,6 +169,11 @@ export function withProviders(local: Choose, send: typeof fetch = fetch, claim =
       )
         continue
       const start = Date.now()
+      if (writing && provider !== 'local') {
+        const requests = (recent.get(provider) ?? []).filter((at) => start - at < 30000)
+        if (requests.length >= 2) continue
+        recent.set(provider, [...requests, start])
+      }
       h.busy++
       let timer: ReturnType<typeof setTimeout> | undefined
       try {
@@ -182,9 +198,13 @@ export function withProviders(local: Choose, send: typeof fetch = fetch, claim =
         ])
         if (typeof result !== 'string' || (!writing && !choices.includes(result)))
           throw Error('Invalid provider response')
+        if (writing && accepts && !accepts(result)) {
+          if (info) info.invalid++
+          throw Error('Ungrounded commentary')
+        }
         h.ok++
         h.openUntil = 0
-        if (provider !== 'local') console.info('AI decision', lane, provider)
+        if (provider !== 'local') console.info('AI decision', lane, provider, info?.seq ?? '')
         return result
       } catch (error) {
         h.failed++
@@ -217,7 +237,7 @@ export function withProviders(local: Choose, send: typeof fetch = fetch, claim =
     }
     throw Error('AI unavailable. Please retry shortly.')
   }
-  return async (lane, task, data, choices) => {
+  return async (lane, task, data, choices, accepts) => {
     const template = lane === 'commentary' && choices.length > 0
     const b = data as Ball
     const facts = template
@@ -229,7 +249,7 @@ export function withProviders(local: Choose, send: typeof fetch = fetch, claim =
       (template && hosted()) || lane === 'ask'
         ? JSON.stringify([lane, task, template ? facts : data, choices])
         : ''
-    if (!key) return run(lane, task, data, choices, facts)
+    if (!key) return run(lane, task, data, choices, facts, accepts)
     const prior = cache.get(key)
     if (prior && prior.until > Date.now()) return prior.value
     const active = inflight.get(key)

@@ -20,7 +20,13 @@ import { writeBallLine } from './ball-line.ts'
 import { cycleBalls, Problem, state, transaction } from './db.ts'
 import { hosted, withProviders, trace } from './providers.ts'
 type Lane = 'moderation' | 'ask' | 'commentary' | 'summary'
-export type Choose = (lane: Lane, task: string, data: unknown, choices: string[]) => Promise<string>
+export type Choose = (
+  lane: Lane,
+  task: string,
+  data: unknown,
+  choices: string[],
+  accepts?: (line: string) => boolean,
+) => Promise<string>
 const lanes: Record<Lane, number> = { moderation: 8, ask: 6, commentary: 4, summary: 2 }
 export const configured = () => hosted() || Boolean(process.env.LLM_API_KEY)
 const compatible: Choose = async (lane, task, data, choices) => {

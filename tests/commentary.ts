@@ -90,6 +90,66 @@ try {
   console.log(
     'Nine canonical lines, one event each, stale lease recovery, invalid output and provider outage passed',
   )
+  const { withProviders } = await import('../server/providers.ts')
+  const { broadcastLine, templateLine } = await import('../server/ai.ts')
+  process.env.GEMINI_API_KEY = 'mock-primary'
+  process.env.GROQ_API_KEY = 'mock-backup'
+  const offline = async () => {
+    throw Error('Offline')
+  }
+  const ball = (await advance('demo', true, 6))!
+  const good = ball.striker + ' hits a six!'
+  const bad = ball.striker + ' scores six for 99.'
+  const gemini = (choice: string) =>
+    Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ choice }) }] } }] })
+  const groq = (choice: string) =>
+    Response.json({ choices: [{ message: { content: JSON.stringify({ choice }) } }] })
+  const backup = withProviders(offline, async (url) =>
+    String(url).includes('googleapis') ? gemini(bad) : groq(good),
+  )
+  await work('commentary', backup)
+  assert.equal((await history('demo', 38, 39))[0].commentary, good)
+  const metric = await db.query(
+    'SELECT provider,generated,validation_failures,retries FROM commentary_metrics WHERE seq=39',
+  )
+  assert.deepEqual(metric.rows, [
+    { provider: 'groq', generated: true, validation_failures: 1, retries: 1 },
+  ])
+  const invalid = withProviders(
+    offline,
+    async (url) => (String(url).includes('googleapis') ? gemini(bad) : groq('Nobody hits a six.')),
+    async () => true,
+  )
+  assert.equal(await broadcastLine(ball, invalid), await templateLine(ball))
+  const hosts: string[] = []
+  const limited = withProviders(
+    offline,
+    async (url) => {
+      hosts.push(new URL(String(url)).hostname)
+      return String(url).includes('googleapis') ? gemini(good) : groq(good)
+    },
+    async () => true,
+  )
+  for (let i = 0; i < 4; i++) assert.equal(await broadcastLine(ball, limited), good)
+  assert.equal(await broadcastLine(ball, limited), await templateLine(ball))
+  assert.deepEqual(hosts, [
+    'generativelanguage.googleapis.com',
+    'generativelanguage.googleapis.com',
+    'api.groq.com',
+    'api.groq.com',
+  ])
+  process.env.MAX_GEMINI_COMMENTARY = '2'
+  process.env.MAX_GROQ_COMMENTARY = '0'
+  const racing = await Promise.all(
+    Array.from({ length: 8 }, () =>
+      broadcastLine(
+        ball,
+        withProviders(offline, async () => gemini(good)),
+      ),
+    ),
+  )
+  assert.equal(racing.filter((result) => result === good).length, 1)
+  console.log('Grounded failover, double rejection, burst limits and shared daily cap passed')
 } finally {
   await cleanup()
 }

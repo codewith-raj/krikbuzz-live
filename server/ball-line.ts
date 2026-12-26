@@ -57,10 +57,11 @@ export async function writeBallLine(
     '". ' +
     (b.wicket ? 'End with the striker’s full name. ' : '') +
     'Lowercase except names. No other names, numbers, shot details or score. End with . or !'
+  const accepts = (line: string) => grounded(line, subject, other, pattern, b)
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
     const line = await Promise.race([
-      model('commentary', instruction, facts, []),
+      model('commentary', instruction, facts, [], accepts),
       new Promise<string>((resolve) => {
         timer = setTimeout(() => {
           expired()
@@ -68,7 +69,7 @@ export async function writeBallLine(
         }, timeout)
       }),
     ])
-    if (grounded(line, subject, other, pattern, b)) return line
+    if (accepts(line)) return line
     if (line) invalid()
     return null
   } catch (e) {

@@ -72,7 +72,7 @@ export async function work(kind: Kind, model: Choose = choose, freshOnly = false
   const [b] = await history(id, seq - 1, seq)
   let retry = false
   try {
-    const meta = { provider: 'local', attempts: 0, invalid: 0, generated: false, timedOut: false }
+    const meta = { seq, provider: 'local', attempts: 0, invalid: 0, generated: false, timedOut: false }
     const started = performance.now()
     const line = kind === 'commentary' ? await trace.run(meta, () => broadcastLine(b, model)) : null
     const elapsed = Math.round(performance.now() - started)
