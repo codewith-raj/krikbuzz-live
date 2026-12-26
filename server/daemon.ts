@@ -41,10 +41,17 @@ function launch() {
   return child
 }
 const external = process.env.INFERENCE_EXTERNAL === '1'
-let llama = external ? undefined : launch()
 const stopDemo = runDemo()
+let llama = external ? undefined : launch()
 const stops = [
-  worker(withProviders(infer)),
+  worker(withProviders(infer, fetch, undefined, true)),
+  loop(
+    () =>
+      db.query(
+        'INSERT INTO resident_process DEFAULT VALUES ON CONFLICT(singleton) DO UPDATE SET beat=clock_timestamp()',
+      ),
+    3000,
+  ),
   loop(async () => {
     console.info('Provider counters', JSON.stringify(providerHealth()))
   }, 300000),
@@ -60,7 +67,8 @@ const stops = [
 // The production container has a 30-second termination grace period. Keep
 // the existing demo timer alive during startup of its replacement. Competing
 // ticks still have to win the same FOR UPDATE lock and persisted due check.
-process.once('SIGTERM', () => {
+function shutdown() {
+  if (stopping) return
   stopping = true
   for (const stop of stops) stop()
   llama?.kill()
@@ -68,12 +76,19 @@ process.once('SIGTERM', () => {
   setTimeout(
     () => {
       stopDemo()
+      if (process.connected) process.disconnect()
       void db.end()
     },
     external ? 1000 : 25000,
   )
-})
-console.log('Match clock online')
+}
+process.once('SIGTERM', shutdown)
+process.once('SIGINT', shutdown)
+if (process.send)
+  process.on('message', (msg) => {
+    if (msg === 'drain') shutdown()
+  })
+console.log('Match clock starting')
 while (!stopping) {
   const ready = await fetch('http://127.0.0.1:' + (process.env.INFERENCE_PORT ?? '8080') + '/health', {
     signal: AbortSignal.timeout(1500),

@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto'
 import { setTimeout as pause } from 'node:timers/promises'
 import { type Event } from '../shared/cricket.ts'
 import { pulse } from './scheduler.ts'
-import { createPool, db, transaction, history, loop, Problem } from './db.ts'
+import { createPool, db, history, loop, Problem } from './db.ts'
 
 // Share only concurrent reads. A later connection always gets a fresh snapshot.
 function inFlight<T>() {
@@ -130,18 +130,16 @@ export function realtime(
 
         return
       }
-      await transaction(async (c) => {
-        const { rows } = await c.query(
-          'SELECT * FROM outbox ORDER BY id LIMIT 64 FOR UPDATE SKIP LOCKED',
-        )
-        for (const r of rows) {
-          if (redis)
-            await redis.publish(channel, JSON.stringify({ source, id: r.match_id, event: r.body }))
-          publishLocal(r.match_id, r.body)
-        }
-        if (rows.length)
-          await c.query('DELETE FROM outbox WHERE id=ANY($1::bigint[])', [rows.map((r) => r.id)])
-      })
+      const { rows } = await db.query(
+        "WITH batch AS (SELECT id FROM outbox WHERE reserved_until IS NULL OR reserved_until<=now() ORDER BY id LIMIT 64 FOR UPDATE SKIP LOCKED), claimed AS (UPDATE outbox SET reserved_until=now()+interval '5 seconds' FROM batch WHERE outbox.id=batch.id RETURNING outbox.*) SELECT * FROM claimed ORDER BY id",
+      )
+      for (const r of rows) {
+        if (redis)
+          await redis.publish(channel, JSON.stringify({ source, id: r.match_id, event: r.body }))
+        publishLocal(r.match_id, r.body)
+      }
+      if (rows.length)
+        await db.query('DELETE FROM outbox WHERE id=ANY($1::bigint[])', [rows.map((r) => r.id)])
     },
     cloud ? 75 : 55,
   )
@@ -166,7 +164,10 @@ export function realtime(
     }
     if (tail) {
       const current = (
-        await tail.query("SELECT seq,due,state->>'exhibition' AS demo FROM matches WHERE id=$1", [id])
+        await tail.query(
+          "SELECT seq,due,state->>'exhibition' AS demo,floor(extract(epoch FROM clock_timestamp())*1000)::bigint AS dbnow FROM matches WHERE id=$1",
+          [id],
+        )
       ).rows[0]
       if (id === 'demo') {
         if (current.demo && Number(current.due) === 0) unstartedSince ??= Date.now()
@@ -178,9 +179,9 @@ export function realtime(
         id === 'demo' &&
         (Number(current.due) > 0 ||
           (unstartedSince !== undefined && Date.now() - unstartedSince > 1000)) &&
-        Number(current.due) + 120 <= Date.now()
+        Number(current.due) + 120 <= Number(current.dbnow)
       ) {
-        const rescued = await advance(id)
+        const rescued = await advance(id, false, undefined, 'gateway')
         if (rescued) {
           publishLocal(id, rescued)
           resumeJobs(rescued.seq)

@@ -17,7 +17,7 @@ import {
 import { finalGame, leagueGames } from '../shared/bpl.ts'
 import { seasonDelivery } from './season.ts'
 import { finishMatch, league } from './league.ts'
-import { db, loop, transaction, state, Problem, emit, type Tx } from './db.ts'
+import { transaction, state, Problem, emit, type Tx } from './db.ts'
 import { markets, results, type Question } from '../shared/predictions.ts'
 const lockPicks =
   "UPDATE predictions SET status='locked' WHERE match_id=$1 AND cycle=$2 AND innings=$3 AND over_no=$4 AND status='picked'"
@@ -51,26 +51,50 @@ export async function settle(c: Tx, b: Ball, locked = false) {
 // Independent of the broadcast scheduler, viewers and inference. PostgreSQL
 // serializes replica wakeups. Only the winner moves the persisted deadline.
 export function runDemo() {
-  let wake = 0,
-    ready = false
-  return loop(async () => {
-    if (Date.now() < wake) return
-    if (!ready) {
-      await initializeDemo()
-      ready = true
+  let stopped = false,
+    ready = false,
+    owned = false,
+    failures = 0
+  let timer: NodeJS.Timeout | undefined
+  async function tick() {
+    let delay = demoInterval
+    try {
+      if (!ready) {
+        await initializeDemo()
+        ready = true
+        console.info('Match clock online')
+      }
+      if (stopped) return
+      const started = performance.now()
+      const b = await advance('demo', false, undefined, 'resident', (remaining) => {
+        delay = remaining
+      })
+      delay = Math.max(20, Math.min(demoInterval, delay) - (performance.now() - started))
+      if (b && (failures || !owned)) {
+        owned = true
+        console.info('Resident committed', b.seq)
+      }
+      failures = 0
+    } catch (e) {
+      if (!stopped) console.warn('Resident clock retry', e instanceof Error ? e.name : 'error')
+      delay = Math.min(500, 50 * 2 ** Math.min(4, failures++)) + Math.random() * 40
     }
-    const b = await advance('demo')
-    if (b) {
-      wake = b.timestamp + demoInterval - 50
-      void db
-        .query(
-          'INSERT INTO demo_heartbeat DEFAULT VALUES ON CONFLICT(singleton) DO UPDATE SET beat=clock_timestamp()',
-        )
-        .catch(() => console.warn('Heartbeat unavailable'))
-    } else wake = Date.now() + 50
-  }, 50)
+    if (!stopped) timer = setTimeout(tick, delay)
+  }
+  void tick()
+  return () => {
+    stopped = true
+    clearTimeout(timer)
+  }
 }
-export async function advance(id: string, force = false, outcome?: Outcome) {
+type Producer = 'resident' | 'gateway' | 'admin' | 'manual'
+export async function advance(
+  id: string,
+  force = false,
+  outcome?: Outcome,
+  producer: Producer = force ? 'admin' : 'manual',
+  sleepUntil?: (ms: number) => void,
+) {
   return transaction(async (c) => {
     const row = await state(id, c, true)
     if (
@@ -80,13 +104,22 @@ export async function advance(id: string, force = false, outcome?: Outcome) {
       if (force) throw new Problem(409, 'Scheduled matches advance automatically.')
       return
     }
-    const now = Date.now()
+    const now = Number(
+      (await c.query('SELECT floor(extract(epoch FROM clock_timestamp())*1000)::bigint AS ms')).rows[0]
+        .ms,
+    )
     if (id === 'demo' && row.state.result && row.state.bpl === finalGame) {
       if (force) throw new Problem(409, 'The BPL final is complete.')
       return
     }
-    if (!force && Number(row.due) > now) return
-    return appendBall(c, id, row, now, outcome)
+    const remaining = Number(row.due) - now
+    if (!force && remaining > 0) {
+      sleepUntil?.(remaining)
+      return
+    }
+    if (!force && id === 'demo' && Number(row.due) > 0 && remaining < -(3000 - demoInterval))
+      console.warn('Overdue demo', row.seq, -remaining, producer)
+    return appendBall(c, id, row, now, outcome, producer)
   })
 }
 
@@ -122,6 +155,7 @@ async function appendBall(
   row: { seq: number; state: State },
   now: number,
   outcome?: Outcome,
+  producer: Producer = 'admin',
 ) {
   const seq = row.seq + 1
   const current = next(row.state)
@@ -151,7 +185,10 @@ async function appendBall(
       INSERT INTO cycles(match_id,cycle) SELECT $1,$2 WHERE $2::int<>$10
       ON CONFLICT DO NOTHING
     ), delivery AS (
-      INSERT INTO balls(match_id,seq,cycle,innings,over_no,body) VALUES($1,$5,$2,$3,$4,$6)
+      INSERT INTO balls(match_id,seq,cycle,innings,over_no,body,producer) VALUES($1,$5,$2,$3,$4,$6,$12)
+    ), ownership AS (
+      INSERT INTO demo_heartbeat(singleton,beat) SELECT true,clock_timestamp() WHERE $12='resident' AND $1='demo'
+      ON CONFLICT(singleton) DO UPDATE SET beat=excluded.beat
     ), snapshot AS (
       UPDATE matches SET seq=$5,state=$6::jsonb->'score',due=$7 WHERE id=$1
     ), result AS (
@@ -178,6 +215,7 @@ async function appendBall(
       Boolean(b.wicket),
       row.state.cycle,
       b.score.result ?? null,
+      producer,
     ],
   )
   if (id === 'demo' && b.score.format && b.score.result && b.score.bpl && b.score.first)

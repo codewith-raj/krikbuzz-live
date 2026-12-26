@@ -35,7 +35,14 @@ export async function createApp(dev: boolean, model: Choose, scheduled = true) {
   app.use(express.json({ limit: '8kb' }))
   app.get('/api/health', (_, res) => res.json({ status: 'ok' }))
   app.get('/api/freshness', async (_, res) => res.json(await freshness()))
-  app.get('/api/time', (_, res) => res.json({ timestamp: Date.now() }))
+  app.get('/api/time', async (_, res) =>
+    res.json({
+      timestamp: Number(
+        (await db.query('SELECT floor(extract(epoch FROM clock_timestamp())*1000)::bigint AS ms'))
+          .rows[0].ms,
+      ),
+    }),
+  )
   app.get('/api/schedule', async (_, res) => res.json(scheduled ? await syncClock() : null))
   app.get('/api/tournaments', async (_, res) => {
     if (scheduled) await syncClock()

@@ -1,0 +1,25 @@
+[Unit]
+Description=Krikbuzz private Qwen inference
+After=network.target
+
+[Service]
+User=krikbuzz
+WorkingDirectory=/opt/krikbuzz
+ExecStart=/usr/local/bin/llama-server -m /opt/krikbuzz/qwen.gguf --host 127.0.0.1 --port 8080 -t 3 -tb 3 -c 4096 -np 2 --no-webui --log-disable
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+CPUWeight=50
+CPUQuota=300%
+MemoryHigh=1G
+MemoryMax=1536M
+TasksMax=96
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=60
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target

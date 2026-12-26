@@ -9,6 +9,12 @@ WorkingDirectory=/opt/krikbuzz/current
 EnvironmentFile=/etc/krikbuzz/simulator.env
 Environment=INFERENCE_EXTERNAL=1
 ExecStart=/usr/bin/node --import tsx server/daemon.ts
+CPUWeight=800
+MemoryHigh=384M
+MemoryMax=640M
+TasksMax=96
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=60
 Restart=always
 RestartSec=2
 TimeoutStopSec=35
