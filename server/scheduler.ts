@@ -12,7 +12,7 @@ import { leagueGames, finalGame } from '../shared/bpl.ts'
 import { rscGames, rscFinal } from '../shared/rsc.ts'
 import type { Room, Schedule } from '../shared/schedule.ts'
 import { transaction, db, emit, state, type Tx } from './db.ts'
-import { settle } from './game.ts'
+import { demoInterval, settle } from './game.ts'
 import { finishMatch, league } from './league.ts'
 import { seasonDelivery } from './season.ts'
 import { archive, finishCupMatch, rising } from './tournaments.ts'
@@ -111,6 +111,19 @@ export function predictionWindow(k: Clock, row: Row, now: number) {
 }
 
 export async function currentWindow(room: string) {
+  if (room === 'demo') {
+    const row = await state(room)
+    if (!row.state.exhibition || !Number(row.due)) return null
+    const remaining = row.state.started && !row.state.ended ? 6 - (row.state.legalBalls % 6) : 0
+    return {
+      target: target(row.state),
+      closesAt: Number(row.due) + remaining * demoInterval,
+      now: Date.now(),
+      pausing: false,
+      estimated: true,
+      remaining,
+    }
+  }
   // One snapshot keeps the cursor and scoreboard consistent during a handoff.
   const {
     rows: [row],
@@ -290,6 +303,16 @@ async function splitRooms(c: Tx, scheduled: boolean) {
   await c.query("UPDATE matches SET state=$1,due=0 WHERE id='demo'", [
     { ...fresh(cycle, null, 1, 2, false), exhibition: true },
   ])
+}
+export async function initializeDemo() {
+  if ((await db.query("SELECT 1 FROM matches WHERE id='bpl'")).rowCount) return
+  await transaction(async (c) => {
+    const {
+      rows: [row],
+    } = await c.query('SELECT body FROM broadcast WHERE id FOR UPDATE')
+    if (!(await c.query("SELECT 1 FROM matches WHERE id='bpl'")).rowCount)
+      await splitRooms(c, !!row.body)
+  })
 }
 async function tick(c: Tx, now: number, config: Config) {
   const {

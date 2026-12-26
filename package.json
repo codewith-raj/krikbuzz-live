@@ -8,6 +8,7 @@
     "dev": "tsx watch server/dev.ts",
     "build": "npm run typecheck && vite build && node scripts/shell.js",
     "start": "tsx server/index.ts",
+    "simulator": "tsx server/daemon.ts",
     "worker": "tsx server/worker.ts",
     "typecheck": "tsc",
     "lint": "eslint .",

@@ -16,7 +16,7 @@ function launch() {
       '--host',
       '127.0.0.1',
       '--port',
-      '8080',
+      process.env.INFERENCE_PORT ?? '8080',
       '-t',
       '1',
       '-tb',
@@ -40,7 +40,8 @@ function launch() {
   })
   return child
 }
-let llama = launch()
+const external = process.env.INFERENCE_EXTERNAL === '1'
+let llama = external ? undefined : launch()
 const stopDemo = runDemo()
 const stops = [
   worker(withProviders(infer)),
@@ -62,16 +63,21 @@ const stops = [
 process.once('SIGTERM', () => {
   stopping = true
   for (const stop of stops) stop()
-  llama.kill()
+  llama?.kill()
   console.log('Draining demo clock for handover')
-  setTimeout(() => {
-    stopDemo()
-    void db.end()
-  }, 25000)
+  setTimeout(
+    () => {
+      stopDemo()
+      void db.end()
+    },
+    external ? 1000 : 25000,
+  )
 })
 console.log('Match clock online')
 while (!stopping) {
-  const ready = await fetch('http://127.0.0.1:8080/health', { signal: AbortSignal.timeout(1500) })
+  const ready = await fetch('http://127.0.0.1:' + (process.env.INFERENCE_PORT ?? '8080') + '/health', {
+    signal: AbortSignal.timeout(1500),
+  })
     .then((r) => r.ok)
     .catch(() => false)
   if (stopping) break

@@ -1,0 +1,21 @@
+[Unit]
+Description=Krikbuzz resident simulator and annotation worker
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=krikbuzz
+WorkingDirectory=/opt/krikbuzz/current
+EnvironmentFile=/etc/krikbuzz/simulator.env
+Environment=INFERENCE_EXTERNAL=1
+ExecStart=/usr/bin/node --import tsx server/daemon.ts
+Restart=always
+RestartSec=2
+TimeoutStopSec=35
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

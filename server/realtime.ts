@@ -143,6 +143,7 @@ export function realtime(
     cloud ? 45 : 55,
   )
   // One reconciliation read per active room. This also heals a lost final publish.
+  let unstartedSince: number | undefined
   const repair = loop(async () => {
     for (const [id, peers] of rooms) {
       let low = Infinity
@@ -150,10 +151,21 @@ export function realtime(
       if (!Number.isFinite(low)) continue
       if (cloud) {
         if (id !== 'demo') await pulse()
-        const current = (await db.query('SELECT seq,due FROM matches WHERE id=$1', [id])).rows[0]
+        const current = (
+          await db.query("SELECT seq,due,state->>'exhibition' AS demo FROM matches WHERE id=$1", [id])
+        ).rows[0]
+        if (id === 'demo') {
+          if (current.demo && Number(current.due) === 0) unstartedSince ??= Date.now()
+          else unstartedSince = undefined
+        }
         // Rescue an overdue demo after abrupt worker loss. The resident daemon
         // owns normal cadence, even with no sockets. Recheck due under lock.
-        if (id === 'demo' && Number(current.due) > 0 && Number(current.due) + 120 <= Date.now()) {
+        if (
+          id === 'demo' &&
+          (Number(current.due) > 0 ||
+            (unstartedSince !== undefined && Date.now() - unstartedSince > 1000)) &&
+          Number(current.due) + 120 <= Date.now()
+        ) {
           const rescued = await advance(id)
           if (rescued) publishLocal(id, rescued)
         }

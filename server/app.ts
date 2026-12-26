@@ -1,3 +1,4 @@
+import { freshness } from './freshness.ts'
 import { runDemo } from './game.ts'
 import { tournaments } from './tournaments.ts'
 import { routes } from './routes.ts'
@@ -33,6 +34,7 @@ export async function createApp(dev: boolean, model: Choose, scheduled = true) {
   })
   app.use(express.json({ limit: '8kb' }))
   app.get('/api/health', (_, res) => res.json({ status: 'ok' }))
+  app.get('/api/freshness', async (_, res) => res.json(await freshness()))
   app.get('/api/time', (_, res) => res.json({ timestamp: Date.now() }))
   app.get('/api/schedule', async (_, res) => res.json(scheduled ? await syncClock() : null))
   app.get('/api/tournaments', async (_, res) => {

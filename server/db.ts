@@ -29,7 +29,7 @@ export async function transaction<T>(work: (c: Tx) => Promise<T>) {
   }
   c.on('error', disconnected)
   try {
-    await c.query("BEGIN; SET LOCAL idle_in_transaction_session_timeout = '3s'")
+    await c.query("BEGIN; SET LOCAL idle_in_transaction_session_timeout = '450ms'")
     const result = await work(c)
     await c.query('COMMIT')
     return result

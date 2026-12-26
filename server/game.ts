@@ -1,3 +1,5 @@
+import { initializeDemo } from './scheduler.ts'
+export const demoInterval = 2250
 import {
   award,
   bucket,
@@ -54,11 +56,18 @@ export function runDemo() {
   return loop(async () => {
     if (Date.now() < wake) return
     if (!ready) {
-      ready = !!(await db.query("SELECT 1 FROM matches WHERE id='bpl'")).rowCount
-      if (!ready) return
+      await initializeDemo()
+      ready = true
     }
     const b = await advance('demo')
-    wake = b ? b.timestamp + 2200 : Date.now() + 100
+    if (b) {
+      wake = b.timestamp + demoInterval - 50
+      void db
+        .query(
+          'INSERT INTO demo_heartbeat DEFAULT VALUES ON CONFLICT(singleton) DO UPDATE SET beat=clock_timestamp()',
+        )
+        .catch(() => console.warn('Heartbeat unavailable'))
+    } else wake = Date.now() + 50
   }, 50)
 }
 export async function advance(id: string, force = false, outcome?: Outcome) {
@@ -164,7 +173,7 @@ async function appendBall(
       b.over,
       seq,
       b,
-      now + 2250,
+      now + demoInterval,
       b.score.ended ? ['commentary', 'summary'] : ['commentary'],
       Boolean(b.wicket),
       row.state.cycle,
