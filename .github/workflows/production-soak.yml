@@ -1,6 +1,11 @@
 name: Production demo soak
 on:
   workflow_dispatch:
+    inputs:
+      overlapping:
+        description: Run simultaneous 15-minute groups of 50 and 100 instead of one 30-minute group
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -22,10 +27,27 @@ jobs:
           node-version: 22
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Compare 100 demo sockets with persisted deliveries for 30 minutes
+        if: ${{ !inputs.overlapping }}
         run: node tests/soak.mjs https://krikbuzz-live-eight.vercel.app soak.json 100
+      - name: Measure both groups against the same live deliveries
+        if: ${{ inputs.overlapping }}
+        shell: bash
+        run: |
+          origin=https://krikbuzz-live-eight.vercel.app
+          node tests/soak.mjs "$origin" soak-50.json 50 --quarter > group-50.txt 2>&1 &
+          a=$!
+          node tests/soak.mjs "$origin" soak-100.json 100 --quarter > group-100.txt 2>&1 &
+          b=$!
+          status=0
+          wait "$a" || status=1
+          wait "$b" || status=1
+          cat group-*.txt
+          exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: demo-soak
-          path: soak.json
+          path: |
+            soak*.json
+            group-*.txt
           if-no-files-found: error
