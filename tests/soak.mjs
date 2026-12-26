@@ -72,6 +72,7 @@ function makePeer(i) {
   connect()
   return p
 }
+const quarter = process.argv[5] === '--quarter'
 const fixtureRun = process.argv[5] === '--fixture'
 const clients = Number(process.argv[4] ?? 50)
 assert.ok(Number.isInteger(clients) && clients >= 10 && clients <= 100)
@@ -88,7 +89,7 @@ const start = Math.max(...peers.map((p) => p.last)),
   began = Date.now()
 let minute = 0
 console.log({ start, began })
-while (Date.now() - began < (fixtureRun ? 360000 : 1800000)) {
+while (Date.now() - began < (fixtureRun ? 360000 : quarter ? 900000 : 1800000)) {
   await sleep(500)
   const elapsed = Math.floor((Date.now() - began) / 60000)
   if (elapsed <= minute) continue
@@ -238,7 +239,7 @@ assert.ok(
   !summary.missing &&
     !summary.duplicates &&
     !summary.unexpected &&
-    summary.forced === (fixtureRun ? 5 : 20) &&
+    summary.forced === (fixtureRun ? 5 : quarter ? 10 : 20) &&
     summary.renewals >= peers.length - (fixtureRun ? 5 : 0) &&
     summary.fixtures >= 2 &&
     !issues.length &&
