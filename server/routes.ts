@@ -1,5 +1,6 @@
 import { currentWindow } from './scheduler.ts'
 import { profile } from './profile.ts'
+import { avatars } from '../shared/fanZone.ts'
 import { bulletin } from './news.ts'
 import { regions } from '../shared/rsc.ts'
 import { remember, questions, forget } from './ask-history.ts'
@@ -138,18 +139,17 @@ export function routes(app: Express, model: Choose = choose) {
     const data = z
       .object({
         name: clean(40),
+        avatar: z.enum(avatars).nullable().optional(),
         bplTeam: z.enum(clubs.map((t) => t.code)).nullable(),
         rscTeam: z.enum(regions.map((t) => t.code)).nullable(),
       })
       .strict()
       .parse(req.body)
     await quota('profile:' + fan.id, 10, 60000)
-    await db.query('UPDATE users SET name=$2,fan_team=$3,rsc_team=$4 WHERE id=$1', [
-      fan.id,
-      data.name,
-      data.bplTeam,
-      data.rscTeam,
-    ])
+    await db.query(
+      'UPDATE users SET name=$2,fan_team=$3,rsc_team=$4,avatar=CASE WHEN $5 THEN $6 ELSE avatar END WHERE id=$1',
+      [fan.id, data.name, data.bplTeam, data.rscTeam, data.avatar !== undefined, data.avatar],
+    )
     res.json(await profile(fan.id))
   })
   app.get('/api/news/:room', async (req, res) => {

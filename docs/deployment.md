@@ -4,6 +4,10 @@
 
 Verify the revision of both the gateway and resident process. Check `vercel daemons inspect simulator` for a ready instance, worker logs, plan limits, remaining CPU allowance and database connectivity. Redeploying cannot replenish a quota. When Vercel stops the daemon, gateway recovery only works during active viewing. Require a fresh resident heartbeat and a separate five-minute quiet-window test before claiming unattended operation.
 
+## Fan avatars
+
+[Migration 016](../migrations/016.sql) adds a nullable avatar ID to each account. Existing profiles show initials until a fan selects a portrait. Verify that saving a portrait updates the account button after reload and that **Use initials** clears it. Older clients can still update badges without changing the portrait. Keep the column if rolling back the application.
+
 ## Worker handover and checks
 
 1. Use an isolated staging database first. Back up the target and check the release ID. Apply `npm run migrate` once with the intended connection before starting new code. The Vercel build already runs migrations. [015](../migrations/015.sql) adds a single heartbeat row on first tick and nullable timeout attribution. Never reseed the live database.

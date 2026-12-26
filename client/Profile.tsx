@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { clubs } from '../shared/bpl.ts'
 import { quantity } from '../shared/cricket.ts'
 import { regions } from '../shared/rsc.ts'
-import type { FanProfile } from '../shared/fanZone.ts'
+import { avatars, type AvatarId, type FanProfile } from '../shared/fanZone.ts'
 import { explain, request, type Session } from './live.ts'
 import { Crest } from './League.tsx'
 import { Icon } from './score.tsx'
@@ -47,7 +47,7 @@ export function useProfile(session: Session | undefined, revision: string) {
     },
   }
 }
-export function initials(name: string) {
+function initials(name: string) {
   return name
     .trim()
     .split(/\s+/)
@@ -55,6 +55,39 @@ export function initials(name: string) {
     .map((x) => Array.from(x)[0])
     .join('')
     .toUpperCase()
+}
+const avatarNames: Record<AvatarId, string> = {
+  tiger: 'Bengal tiger',
+  cheer: 'Cheering fan',
+  crocodile: 'Grinning crocodile',
+  sunglasses: 'Fan in sunglasses',
+  leopard: 'Snow leopard',
+  parrot: 'Parrot in headphones',
+  batter: 'Helmeted batter',
+  retriever: 'Golden retriever',
+  captain: 'Captain in blue',
+  dolphin: 'Leaping dolphin',
+  cat: 'Black cat',
+  fox: 'Red fox',
+  glasses: 'Fan in glasses',
+  elephant: 'Lucky elephant',
+  umpire: 'Smiling umpire',
+  eagle: 'Golden eagle',
+}
+export function Portrait({ avatar, name }: { avatar?: AvatarId | null; name: string }) {
+  const index = avatar ? avatars.indexOf(avatar) : -1
+  if (index < 0) return <>{initials(name)}</>
+  return (
+    <span
+      key={avatar}
+      className="fan-portrait"
+      aria-hidden="true"
+      data-avatar={avatar}
+      style={{
+        backgroundPosition: `${((index % 4) * 100) / 3}% ${(Math.floor(index / 4) * 100) / 3}%`,
+      }}
+    />
+  )
 }
 const milestones = [
   [0, 'Rookie'],
@@ -78,6 +111,15 @@ export function Profile({
 }) {
   const { data, error, refresh, update } = account
   const [edit, editing] = useState(false)
+  const [avatar, selectAvatar] = useState<AvatarId | null>(null)
+  const [name, rename] = useState('')
+  function beginEdit() {
+    if (!data) return
+    selectAvatar(data.avatar ?? null)
+    rename(data.name)
+    editing(true)
+    message('')
+  }
   const [saving, busy] = useState(false)
   const [notice, message] = useState('')
   const [league, choose] = useState<'all' | 'demo' | 'rsc'>('all')
@@ -92,6 +134,7 @@ export function Profile({
         '/profile',
         {
           name: form.get('name'),
+          avatar,
           bplTeam: form.get('bplTeam') || null,
           rscTeam: form.get('rscTeam') || null,
         },
@@ -112,6 +155,8 @@ export function Profile({
   const tokens = data?.totals.tokens ?? 0
   const tier = milestones.findLastIndex(([n]) => tokens >= n)
   const next = milestones[tier + 1]
+  const displayName = (edit && name.trim()) || data?.name || session.user.name
+  const preview = edit ? avatar : data?.avatar
   const favs = [
     clubs.find((c) => c.code === data?.bplTeam),
     regions.find((c) => c.code === data?.rscTeam),
@@ -119,23 +164,16 @@ export function Profile({
   return (
     <div className="fan-profile">
       <section className="profile-banner">
-        <span className="profile-monogram">{initials(data?.name ?? session.user.name)}</span>
+        <span className="profile-monogram" aria-hidden="true">
+          <Portrait name={displayName} avatar={preview} />
+        </span>
         <div>
           <small>
             {data ? milestones[tier][1] : 'Krikbuzz'} · {session.user.role}
           </small>
-          <h3>{data?.name ?? session.user.name}</h3>
+          <h3>{displayName}</h3>
         </div>
-        {data && !edit && (
-          <button
-            onClick={() => {
-              editing(true)
-              message('')
-            }}
-          >
-            Edit profile
-          </button>
-        )}
+        {data && !edit && <button onClick={beginEdit}>Edit profile</button>}
       </section>
       {error && (
         <p role="alert">
@@ -151,23 +189,60 @@ export function Profile({
         stats &&
         (edit ? (
           <form className="profile-edit" onSubmit={submit}>
+            <fieldset className="avatar-picker" disabled={saving}>
+              <legend>Choose your avatar</legend>
+              <label className="avatar-reset">
+                <input
+                  type="radio"
+                  name="portrait"
+                  value=""
+                  checked={!avatar}
+                  onChange={() => selectAvatar(null)}
+                />
+                <span aria-hidden="true">{initials(displayName)}</span>
+                Use initials
+              </label>
+              <div className="avatar-grid">
+                {avatars.map((id) => (
+                  <label key={id} title={avatarNames[id]}>
+                    <input
+                      type="radio"
+                      name="portrait"
+                      value={id}
+                      aria-label={avatarNames[id]}
+                      checked={avatar === id}
+                      onChange={() => selectAvatar(id)}
+                    />
+                    <Portrait avatar={id} name={displayName} />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <label>
               Display name
-              <input name="name" required maxLength={40} defaultValue={data.name} />
+              <input
+                name="name"
+                required
+                maxLength={40}
+                value={name}
+                onChange={(e) => rename(e.target.value)}
+              />
             </label>
-            {(['bplTeam', 'rscTeam'] as const).map((field, i) => (
-              <label key={field}>
-                {i ? 'RSC' : 'BPL'} fan badge
-                <select name={field} defaultValue={data[field] ?? ''}>
-                  <option value="">Neutral fan</option>
-                  {(i ? regions : clubs).map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ))}
+            <section className="badge-fields" aria-label="Fan badges">
+              {(['bplTeam', 'rscTeam'] as const).map((field, i) => (
+                <label key={field}>
+                  {i ? 'RSC' : 'BPL'} fan badge
+                  <select name={field} defaultValue={data[field] ?? ''}>
+                    <option value="">Neutral fan</option>
+                    {(i ? regions : clubs).map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </section>
             <p>These badges appear on your new fan chat messages.</p>
             <div>
               <button
@@ -189,13 +264,7 @@ export function Profile({
           <>
             <div className="fav-pair">
               {favs.map((team, i) => (
-                <button
-                  onClick={() => {
-                    editing(true)
-                    message('')
-                  }}
-                  key={i}
-                >
+                <button onClick={beginEdit} key={i}>
                   {team ? <Crest name={team.name} /> : <span aria-hidden="true">+</span>}
                   <div>
                     <small>{i ? 'RSC' : 'BPL'} badge</small>

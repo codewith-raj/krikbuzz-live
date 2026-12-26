@@ -61,6 +61,7 @@
   width: min(565px, 96vw);
   padding: 18px 22px 12px;
   max-height: 91dvh;
+  scroll-padding: 16px;
 }
 .profile-dialog h2 {
   font-size: 22px;
@@ -106,6 +107,7 @@
   gap: 14px;
 }
 .profile-banner h3 {
+  overflow-wrap: anywhere;
   font-size: 23px;
   letter-spacing: -0.6px;
   line-height: 1.1;
@@ -144,6 +146,157 @@
   border-radius: 50%;
   font-weight: 900;
   font-size: 21px;
+}
+.profile-banner > div {
+  min-width: 0;
+}
+.profile-monogram:has(.fan-portrait) {
+  border: 2px solid #ffe1a4;
+  box-shadow: 0 0 0 3px #fff2;
+}
+.fan-portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: url('./fan-avatars.webp') no-repeat;
+  background-size: 400% 400%;
+  border-radius: 50%;
+}
+.avatar-picker {
+  position: relative;
+  min-width: 0;
+  border: 0;
+  margin: 0 0 14px;
+  padding: 0 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.avatar-picker legend {
+  float: left;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  line-height: 38px;
+}
+.avatar-picker .avatar-reset {
+  float: right;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 5px 9px 5px 5px;
+  border-radius: 30px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  font-size: 12px;
+}
+.avatar-reset span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #ffe3a4;
+  color: #0f4136;
+  font-weight: 900;
+  font-size: 11px;
+  width: 26px;
+  height: 26px;
+}
+.avatar-reset:has(:checked) {
+  border-color: #156552;
+  background: #e7f6eb;
+}
+.avatar-grid {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 13px 10px;
+  padding: 15px 3px 3px;
+}
+.avatar-grid label {
+  position: relative;
+  display: block;
+  cursor: pointer;
+  border-radius: 50%;
+  margin: 0;
+  aspect-ratio: 1;
+}
+.avatar-picker input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  z-index: 1;
+  cursor: pointer;
+}
+.avatar-grid input:checked + .fan-portrait {
+  box-shadow:
+    0 0 0 2px #fffefa,
+    0 0 0 4px #08624e;
+}
+.avatar-grid label:has(:checked)::after {
+  content: '✓';
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #fffefa;
+  border-radius: 50%;
+  color: white;
+  background: #08624e;
+  font-size: 12px;
+  font-weight: 900;
+}
+.avatar-picker label:has(:focus-visible) {
+  outline: 3px solid #ad580a;
+  outline-offset: 5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .avatar-grid .fan-portrait {
+    transition: transform 160ms ease;
+  }
+  .avatar-grid label:hover input:not(:checked) + .fan-portrait {
+    transform: translateY(-3px);
+  }
+  .profile-monogram .fan-portrait {
+    animation: portrait-in 220ms ease-out;
+  }
+}
+@keyframes portrait-in {
+  from {
+    transform: scale(0.85) rotate(-6deg);
+    opacity: 0.5;
+  }
+}
+.badge-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.badge-fields label {
+  min-width: 0;
+  margin-bottom: 0;
+}
+@media (max-width: 540px) {
+  .avatar-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: 320px;
+    margin: auto;
+    gap: 12px 16px;
+  }
+  .badge-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .avatar-picker legend {
+    font-size: 14px;
+  }
+  .avatar-picker .avatar-reset {
+    font-size: 11px;
+  }
 }
 .fav-pair,
 .profile-form dl,
@@ -287,14 +440,15 @@
 .reward-list small {
   font-size: 12px;
 }
-.profile-edit label {
+.profile-edit > label,
+.profile-edit .badge-fields label {
   display: grid;
   gap: 7px;
   font-size: 13px;
   font-weight: 700;
   margin-bottom: 12px;
 }
-.profile-edit input,
+.profile-edit input[name='name'],
 .profile-edit select {
   font: inherit;
   font-size: 16px;
@@ -310,6 +464,8 @@
 .profile-edit > div {
   margin-top: 12px;
   justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  padding: 12px 0 6px;
 }
 .profile-edit .action {
   margin-top: 0;

@@ -8,7 +8,7 @@ export function profile(id: string) {
     const {
       rows: [account],
     } = await c.query(
-      'SELECT name,fan_team AS "bplTeam",rsc_team AS "rscTeam" FROM users WHERE id=$1',
+      'SELECT name,avatar,fan_team AS "bplTeam",rsc_team AS "rscTeam" FROM users WHERE id=$1',
       [id],
     )
     const { rows } = await c.query<FanStats & { room: Room; xp: number }>(

@@ -1,8 +1,28 @@
 import type { Room } from './schedule.ts'
 import type { PlayerStats } from './bpl.ts'
 export type FanStats = { points: number; tokens: number; settled: number; pending: number }
+export const avatars = [
+  'tiger',
+  'cheer',
+  'crocodile',
+  'sunglasses',
+  'leopard',
+  'parrot',
+  'batter',
+  'retriever',
+  'captain',
+  'dolphin',
+  'cat',
+  'fox',
+  'glasses',
+  'elephant',
+  'umpire',
+  'eagle',
+] as const
+export type AvatarId = (typeof avatars)[number]
 export type FanProfile = {
   name: string
+  avatar: AvatarId | null
   bplTeam: string | null
   rscTeam: string | null
   totals: FanStats

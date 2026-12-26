@@ -1,7 +1,7 @@
 import { markets, displayPick, type Prediction as Pick } from '../shared/predictions.ts'
 import { Rewards } from './Rewards.tsx'
 import { News } from './News.tsx'
-import { Profile, Coin, initials, useProfile } from './Profile.tsx'
+import { Profile, Coin, Portrait, useProfile } from './Profile.tsx'
 import { Broadcast, OnAir, TournamentBoard, RegionalHome, type Channel } from './Tournaments.tsx'
 import { Footer } from './Footer.tsx'
 import { Predictions, same } from './Predictions.tsx'
@@ -528,14 +528,18 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
           </nav>
           <div className="profile row">
             {preview}
-            <button className="account" onClick={() => show('auth')}>
+            <button
+              className="account"
+              aria-label={session ? 'Account ' + (account.data?.name ?? session.user.name) : undefined}
+              onClick={() => show('auth')}
+            >
               {session ? (
                 <>
-                  <span
-                    className="avatar"
-                    aria-label={'Account ' + (account.data?.name ?? session.user.name)}
-                  >
-                    {initials(account.data?.name ?? session.user.name)}
+                  <span className="avatar" aria-hidden="true">
+                    <Portrait
+                      name={account.data?.name ?? session.user.name}
+                      avatar={account.data?.avatar}
+                    />
                   </span>
                   {account.data && (
                     <span className="token-count" key={account.data.totals.tokens} title="Krik tokens">
