@@ -31,7 +31,7 @@
     "test:push": "tsx tests/push.ts",
     "cloud:bundle": "esbuild server/cloud.ts --bundle --platform=node --format=esm --packages=external --outfile=compiled/live.mjs",
     "test:public": "tsx tests/public-browser.ts",
-    "test:cloud": "tsx tests/cloud.ts",
+    "test:cloud": "tsx tests/cloud.ts && tsx tests/rescue.ts",
     "test:soak": "node tests/soak.mjs",
     "test:live": "tsx tests/live.ts"
   },

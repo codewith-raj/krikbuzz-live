@@ -5,7 +5,7 @@ import { trace } from './providers.ts'
 import { score, type Ball } from '../shared/cricket.ts'
 import { pushReady } from './routes.ts'
 type Kind = 'commentary' | 'summary'
-export async function recoverCommentary() {
+export async function recoverCommentary(currentOnly = false) {
   return transaction(async (c) => {
     const { rows } = await c.query<{ body: Ball; attempt: number; queue_ms: string }>(
       `SELECT b.body,j.attempt, (extract(epoch FROM now()-j.queued_at)*1000)::bigint AS queue_ms
@@ -45,20 +45,26 @@ export async function recoverCommentary() {
       await c.query(
         `INSERT INTO outbox(match_id,body)
         SELECT match_id,jsonb_build_object('type','commentary','seq',seq,'commentary',commentary,'commentarySource','Template')
-        FROM jsonb_to_recordset($1::jsonb) AS x(match_id text,seq int,commentary text) ORDER BY match_id,seq`,
-        [JSON.stringify(written)],
+        FROM jsonb_to_recordset($1::jsonb) AS x(match_id text,seq int,commentary text)
+        WHERE NOT $2::boolean OR EXISTS (
+          SELECT FROM balls b JOIN matches m ON m.id=b.match_id
+          WHERE b.match_id=x.match_id AND b.seq=x.seq AND b.cycle=(m.state->>'cycle')::int
+        ) ORDER BY match_id,seq`,
+        [JSON.stringify(written), currentOnly],
       )
     }
     return written.length
   })
 }
-export async function work(kind: Kind, model: Choose = choose) {
+export async function work(kind: Kind, model: Choose = choose, freshOnly = false) {
   // Lease work before calling the provider. A crashed worker cannot strand a job.
   const { rows } = await db.query(
-    `WITH pending AS (SELECT match_id,seq FROM jobs WHERE kind=$1 AND available<=now() ORDER BY CASE WHEN kind='commentary' AND queued_at<now()-interval '30 seconds' THEN 1 ELSE 0 END,available LIMIT 1 FOR UPDATE SKIP LOCKED)
+    `WITH pending AS (SELECT match_id,seq FROM jobs WHERE kind=$1 AND available<=now()
+     AND (NOT $2::boolean OR queued_at>=now()-interval '30 seconds')
+     ORDER BY CASE WHEN kind='commentary' AND queued_at<now()-interval '30 seconds' THEN 1 ELSE 0 END,available LIMIT 1 FOR UPDATE SKIP LOCKED)
  UPDATE jobs j SET available=now()+interval '45 seconds',attempt=attempt+1 FROM pending p
  WHERE j.match_id=p.match_id AND j.seq=p.seq AND j.kind=$1 RETURNING j.*,greatest(0,extract(epoch FROM now()-queued_at)*1000)::bigint AS queue_ms`,
-    [kind],
+    [kind, freshOnly],
   )
   if (!rows.length) return false
   const { seq, match_id: id, attempt } = rows[0]
@@ -162,6 +168,38 @@ export async function notify(send: typeof push.sendNotification = push.sendNotif
       }
     }),
   )
+}
+export function gatewayJobs(connected: () => boolean, model: Choose) {
+  let rescueUntil = 0
+  const enabled = () => connected() && performance.now() < rescueUntil
+  const stops = [
+    loop(async () => {
+      if (!connected()) {
+        rescueUntil = 0
+        return
+      }
+      const resident = await db.query(
+        "SELECT FROM demo_heartbeat WHERE beat > clock_timestamp()-interval '7 seconds'",
+      )
+      rescueUntil = resident.rowCount ? 0 : performance.now() + 4000
+    }, 750),
+    loop(async () => {
+      if (enabled()) await recoverCommentary(true)
+    }, 1200),
+    loop(async () => {
+      if (enabled()) await work('summary', model)
+    }, 2500),
+    loop(async () => {
+      if (enabled()) await db.query("DELETE FROM outbox WHERE at<now()-interval '90 seconds'")
+    }, 30000),
+  ]
+  for (let i = 0; i < 2; i++)
+    stops.push(
+      loop(async () => {
+        if (enabled()) await work('commentary', model, true)
+      }, 500),
+    )
+  return () => stops.forEach((stop) => stop())
 }
 export function worker(model: Choose = choose) {
   const stops = [

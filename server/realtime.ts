@@ -1,4 +1,6 @@
 import { advance } from './game.ts'
+import { gatewayJobs } from './jobs.ts'
+import type { Choose } from './ai.ts'
 import { WebSocketServer, WebSocket } from 'ws'
 import { Redis } from 'ioredis'
 import type { Server } from 'node:http'
@@ -63,6 +65,7 @@ export function realtime(
   afterCutoff?: (id: string, h: number) => Promise<void>,
   cloud = false,
   heartbeatMs = 15000,
+  model?: Choose,
 ) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 2048, perMessageDeflate: false })
   const rooms = new Map<string, Set<Peer>>()
@@ -142,37 +145,49 @@ export function realtime(
     },
     cloud ? 45 : 55,
   )
-  // One reconciliation read per active room. This also heals a lost final publish.
+  const stopJobs = cloud && model ? gatewayJobs(() => rooms.size > 0, model) : undefined
   let unstartedSince: number | undefined
-  const repair = loop(async () => {
-    for (const [id, peers] of rooms) {
-      let low = Infinity
-      for (const p of peers) if (!p.replaying) low = Math.min(low, p.last)
-      if (!Number.isFinite(low)) continue
-      if (cloud) {
-        if (id !== 'demo') await pulse()
-        const current = (
-          await db.query("SELECT seq,due,state->>'exhibition' AS demo FROM matches WHERE id=$1", [id])
-        ).rows[0]
-        if (id === 'demo') {
-          if (current.demo && Number(current.due) === 0) unstartedSince ??= Date.now()
-          else unstartedSince = undefined
-        }
-        // Rescue an overdue demo after abrupt worker loss. The resident daemon
-        // owns normal cadence, even with no sockets. Recheck due under lock.
-        if (
-          id === 'demo' &&
-          (Number(current.due) > 0 ||
-            (unstartedSince !== undefined && Date.now() - unstartedSince > 1000)) &&
-          Number(current.due) + 120 <= Date.now()
-        ) {
-          const rescued = await advance(id)
-          if (rescued) publishLocal(id, rescued)
-        }
-        if (current.seq === low) continue
+  const stopTournament = cloud
+    ? loop(async () => {
+        if (rooms.has('bpl') || rooms.has('rsc')) await pulse()
+      }, 320)
+    : undefined
+  async function reconcile(id: string, peers: Set<Peer>) {
+    let low = Infinity
+    for (const p of peers) if (!p.replaying) low = Math.min(low, p.last)
+    if (!Number.isFinite(low)) return
+    if (cloud) {
+      const current = (
+        await db.query("SELECT seq,due,state->>'exhibition' AS demo FROM matches WHERE id=$1", [id])
+      ).rows[0]
+      if (id === 'demo') {
+        if (current.demo && Number(current.due) === 0) unstartedSince ??= Date.now()
+        else unstartedSince = undefined
       }
-      for (const b of await history(id, low, 2147483647)) publishLocal(id, b)
+      // Rescue an overdue demo after abrupt worker loss. The resident daemon
+      // owns normal cadence, even with no sockets. Recheck due under lock.
+      if (
+        id === 'demo' &&
+        (Number(current.due) > 0 ||
+          (unstartedSince !== undefined && Date.now() - unstartedSince > 1000)) &&
+        Number(current.due) + 120 <= Date.now()
+      ) {
+        const rescued = await advance(id)
+        if (rescued) publishLocal(id, rescued)
+      }
+      if (current.seq === low) return
     }
+    for (const b of await history(id, low, 2147483647)) publishLocal(id, b)
+  }
+  const stopDemo = cloud
+    ? loop(async () => {
+        const peers = rooms.get('demo')
+        if (peers) await reconcile('demo', peers)
+        else unstartedSince = undefined
+      }, 180)
+    : undefined
+  const repair = loop(async () => {
+    for (const [id, peers] of rooms) if (!cloud || id !== 'demo') await reconcile(id, peers)
   }, 320)
   const heartbeat = setInterval(() => {
     const now = Date.now()
@@ -254,6 +269,9 @@ export function realtime(
   })
   return () => {
     stopOut()
+    stopJobs?.()
+    stopDemo?.()
+    stopTournament?.()
     void tail?.end()
     repair()
     clearInterval(heartbeat)
