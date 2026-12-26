@@ -59,6 +59,14 @@ try {
   }
   assert.equal(calls, 2)
   assert.equal((await db.query('SELECT * FROM demo_heartbeat')).rowCount, 0)
+  await db.query("UPDATE matches SET due=$1 WHERE id='demo'", [Date.now() + 30000])
+  await wait(300)
+  let loans = 0
+  const count = () => loans++
+  db.on('acquire', count)
+  await wait(1650)
+  db.off('acquire', count)
+  assert.equal(loans, 0, 'Idle recovery must leave the request pool free')
   console.log(
     'Two gateways served ordered balls and persisted AI and fallback despite a stalled tournament',
   )

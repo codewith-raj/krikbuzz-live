@@ -2,7 +2,7 @@
 
 ## Release gate
 
-The [local candidate](release-2026-12-26.md) needs an authorized deployment. Verify the revision of both the gateway and resident process. Check `vercel daemons inspect simulator` for a ready instance, worker logs, plan limits, remaining CPU allowance and database connectivity. A previous deployment exhausted its monthly daemon allowance. If it is still exhausted, wait for confirmed capacity or use an authorized existing host. Redeploying cannot replenish a quota.
+Verify the revision of both the gateway and resident process. Check `vercel daemons inspect simulator` for a ready instance, worker logs, plan limits, remaining CPU allowance and database connectivity. Redeploying cannot replenish a quota. When Vercel stops the daemon, gateway recovery only works during active viewing. Require a fresh resident heartbeat and a separate five-minute quiet-window test before claiming unattended operation.
 
 ## Worker handover and checks
 

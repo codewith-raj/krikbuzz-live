@@ -12,6 +12,7 @@ flowchart LR
     Demo --> Writer["Row lock and due check"]
     Schedule --> Writer
     Gateway -.->|"Cloud rescue for overdue demo with viewers"| Writer
+    Gateway -.->|"Recovery after a committed rescue tick"| Worker
     Writer -->|"Delivery, score, settlement, jobs, outbox"| DB
     DB -->|"Committed outbox events"| Gateway
     DB -->|"Standalone alternative"| Redis["Redis pub/sub"]
@@ -32,6 +33,7 @@ The cloud gateway tails the outbox while it has viewers. Standalone nodes can in
 - A fresh database needs a one-time split of the old shared stream. Either clock can initiate it under the broadcast lock. Later demo ticks lock only the match row for scheduling. Each writer checks the saved deadline after acquiring the lock. A late tick records one delivery at the actual time and schedules the next 2,250 ms later.
 - A short publication fence orders outbox IDs across commits. The transaction includes score, jobs, pick locks, settlement and events. If the writer disappears after commit, the outbox and reconciliation reads can repair the stream. Cloud readers retain their own cursors. The client commits a staged replay at the cutoff and drops duplicate IDs. A new fixture clears the current answer and recap while keeping the room cursor.
 - [Freshness](server/freshness.ts) distinguishes a resident commit from a rescue by an active gateway. An open socket cannot establish worker health. The countdown is an estimate in the demo because future extras and early finishes can move the deadline. The server locks picks on the first delivery.
+- During a worker outage, the gateway checks demo deadlines separately from tournament updates. A first connection can claim a pending line. Only the winner of a rescue tick starts batch recovery after publishing the committed delivery. It checks the resident heartbeat, uses existing job leases for fresh lines and summaries, and backfills older commentary with labelled templates. A gateway crash leaves pending work in PostgreSQL. The gateway never writes the resident heartbeat or sends push notifications.
 - The optional chase estimate uses 256 trials in a browser worker only while the chart is open. Its random stream is separate from scoring. Closing the view or changing the snapshot terminates the worker. Result exports keep the selected completed fixture while play continues.
 
 ## Data model

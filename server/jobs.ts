@@ -12,7 +12,8 @@ export async function recoverCommentary(currentOnly = false) {
        FROM jobs j JOIN balls b USING(match_id,seq)
        WHERE j.kind='commentary' AND j.available<=now()
          AND j.queued_at < now()-interval '30 seconds'
-       ORDER BY j.queued_at,j.match_id,j.seq LIMIT 24 FOR UPDATE OF j SKIP LOCKED`,
+       ORDER BY j.queued_at,j.match_id,j.seq LIMIT $1 FOR UPDATE OF j SKIP LOCKED`,
+      [currentOnly ? 48 : 24],
     )
     if (!rows.length) return 0
     const updates = await Promise.all(
@@ -169,37 +170,17 @@ export async function notify(send: typeof push.sendNotification = push.sendNotif
     }),
   )
 }
-export function gatewayJobs(connected: () => boolean, model: Choose) {
-  let rescueUntil = 0
-  const enabled = () => connected() && performance.now() < rescueUntil
-  const stops = [
-    loop(async () => {
-      if (!connected()) {
-        rescueUntil = 0
-        return
-      }
-      const resident = await db.query(
-        "SELECT FROM demo_heartbeat WHERE beat > clock_timestamp()-interval '7 seconds'",
-      )
-      rescueUntil = resident.rowCount ? 0 : performance.now() + 4000
-    }, 750),
-    loop(async () => {
-      if (enabled()) await recoverCommentary(true)
-    }, 1200),
-    loop(async () => {
-      if (enabled()) await work('summary', model)
-    }, 2500),
-    loop(async () => {
-      if (enabled()) await db.query("DELETE FROM outbox WHERE at<now()-interval '90 seconds'")
-    }, 30000),
-  ]
-  for (let i = 0; i < 2; i++)
-    stops.push(
-      loop(async () => {
-        if (enabled()) await work('commentary', model, true)
-      }, 500),
-    )
-  return () => stops.forEach((stop) => stop())
+export async function gatewayJobs(model: Choose, tick?: number) {
+  const resident = await db.query(
+    "SELECT FROM demo_heartbeat WHERE beat > clock_timestamp()-interval '7 seconds'",
+  )
+  if (resident.rowCount) return
+  await work('commentary', model, true)
+  if (tick === undefined) return
+  await recoverCommentary(true)
+  await work('commentary', model, true)
+  if (tick % 12 === 0) await db.query("DELETE FROM outbox WHERE at<now()-interval '90 seconds'")
+  if (tick % 2 === 0) await work('summary', model)
 }
 export function worker(model: Choose = choose) {
   const stops = [

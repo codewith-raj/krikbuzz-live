@@ -143,22 +143,30 @@ export function realtime(
           await c.query('DELETE FROM outbox WHERE id=ANY($1::bigint[])', [rows.map((r) => r.id)])
       })
     },
-    cloud ? 45 : 55,
+    cloud ? 75 : 55,
   )
-  const stopJobs = cloud && model ? gatewayJobs(() => rooms.size > 0, model) : undefined
+  let joined = false
+  function resumeJobs(seq?: number) {
+    if (!cloud || !model) return
+    void gatewayJobs(model, seq).catch((e) =>
+      console.warn('Gateway annotation failed', e.code ?? e.name),
+    )
+  }
   let unstartedSince: number | undefined
   const stopTournament = cloud
     ? loop(async () => {
         if (rooms.has('bpl') || rooms.has('rsc')) await pulse()
       }, 320)
     : undefined
-  async function reconcile(id: string, peers: Set<Peer>) {
+  async function reconcile(id: string, peers?: Set<Peer>) {
     let low = Infinity
-    for (const p of peers) if (!p.replaying) low = Math.min(low, p.last)
-    if (!Number.isFinite(low)) return
-    if (cloud) {
+    if (peers) {
+      for (const p of peers) if (!p.replaying) low = Math.min(low, p.last)
+      if (!Number.isFinite(low)) return
+    }
+    if (tail) {
       const current = (
-        await db.query("SELECT seq,due,state->>'exhibition' AS demo FROM matches WHERE id=$1", [id])
+        await tail.query("SELECT seq,due,state->>'exhibition' AS demo FROM matches WHERE id=$1", [id])
       ).rows[0]
       if (id === 'demo') {
         if (current.demo && Number(current.due) === 0) unstartedSince ??= Date.now()
@@ -173,16 +181,18 @@ export function realtime(
         Number(current.due) + 120 <= Date.now()
       ) {
         const rescued = await advance(id)
-        if (rescued) publishLocal(id, rescued)
+        if (rescued) {
+          publishLocal(id, rescued)
+          resumeJobs(rescued.seq)
+        }
       }
-      if (current.seq === low) return
+      if (!peers || current.seq === low) return
     }
     for (const b of await history(id, low, 2147483647)) publishLocal(id, b)
   }
   const stopDemo = cloud
     ? loop(async () => {
-        const peers = rooms.get('demo')
-        if (peers) await reconcile('demo', peers)
+        if (joined) await reconcile('demo', rooms.get('demo'))
         else unstartedSince = undefined
       }, 180)
     : undefined
@@ -215,7 +225,10 @@ export function realtime(
     ws.on('close', () => {
       peers.delete(p)
       if (!peers.size) rooms.delete(id)
-      if (!rooms.size) lastId = undefined
+      if (!rooms.size) {
+        lastId = undefined
+        joined = false
+      }
     })
     try {
       if (tail && lastId === undefined) {
@@ -250,6 +263,10 @@ export function realtime(
       send(p, JSON.stringify({ type: 'replay-complete', cutoff }))
       p.replaying = false
       drain(p)
+      if (!joined && ws.readyState === WebSocket.OPEN) {
+        joined = true
+        resumeJobs()
+      }
     } catch (e) {
       ws.close(e instanceof Problem ? 1008 : 1011, 'Replay unavailable')
     }
@@ -269,7 +286,6 @@ export function realtime(
   })
   return () => {
     stopOut()
-    stopJobs?.()
     stopDemo?.()
     stopTournament?.()
     void tail?.end()

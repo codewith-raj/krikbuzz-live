@@ -4,7 +4,7 @@
 
 Follow a simulated cricket match, predict the next over and check an AI answer against the exact deliveries behind it. The demo runs at an accelerated pace. The tournament homepage follows two T20 competitions.
 
-> **Release status** — The [December 26 local candidate](docs/release-2026-12-26.md) is awaiting deployment. The links above point to the earlier release. Check the score is advancing before a live review. The last hosted audit found the resident simulator stopped.
+> **Live status** — Check [score and worker freshness](https://krikbuzz-live-eight.vercel.app/api/freshness) before reviewing. Vercel stopped the resident simulator after its Hobby CPU allowance ran out. During an outage, connected viewers can trigger scoring and commentary recovery. Scores can stop again when everyone leaves.
 
 ![Local demo with live score, commentary, and next-over prediction countdown](docs/audit/dec26/final1440.png)
 
@@ -19,7 +19,7 @@ Follow a simulated cricket match, predict the next over and check an AI answer a
 
 **Optional signed-in path** — Create a fan account, choose a runs range and confirm. Watch the pick lock on the target over’s first delivery and settle in prediction history. Exact picks earn 10 official points, adjacent ranges earn 3 and other ranges earn 0. Bonus questions earn separate XP.
 
-For a longer review, follow the [90-second recording script](docs/recording.md). On the local candidate, open **Connection → Connection details & timing** to distinguish a connected socket from a fresh score.
+For a longer review, follow the [90-second recording script](docs/recording.md). Open **Connection → Connection details & timing** to distinguish a connected socket from a fresh score.
 
 ## Key features
 
@@ -63,7 +63,7 @@ Protected requests use `Authorization: Bearer <token>`. In the paths below, `dem
 | Method | Path | Contract |
 | --- | --- | --- |
 | GET | `/api/health` | `{"status":"ok"}` |
-| GET | `/api/freshness` | Candidate diagnostic with demo sequence, score age, worker status and recent commentary counts |
+| GET | `/api/freshness` | Demo sequence, score age, worker status and recent commentary counts |
 | POST | `/api/auth/signup` and `/api/auth/login` | Return `{token,user}` |
 | GET | `/api/matches` | Includes active `demo`, cursor, and next prediction target |
 | GET | `/api/matches/:id/balls?since=<seq>` | Returns `{balls}` strictly after the cursor |
