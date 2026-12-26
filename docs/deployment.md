@@ -2,7 +2,54 @@
 
 ## Release gate
 
-Check `vercel daemons inspect simulator` and confirm a ready instance on the production deployment. With no viewers, run `node tests/clock.mjs` against the configured public demo. The probe opens no sockets. A successful health response alone cannot verify a running worker. If the worker is stopped, inspect instance logs, resource limits and environment bindings. Restore an authorized always-on worker before scoring the release. Never reset match tables or force deliveries to pass the clock check.
+The [local candidate](release-2026-12-26.md) needs an authorized deployment. Verify the revision of both the gateway and resident process. Check `vercel daemons inspect simulator` for a ready instance, worker logs, plan limits, remaining CPU allowance and database connectivity. A previous deployment exhausted its monthly daemon allowance. If it is still exhausted, wait for confirmed capacity or use an authorized existing host. Redeploying cannot replenish a quota.
+
+## Worker handover and checks
+
+1. Use an isolated staging database first. Back up the target and check the release ID. Apply `npm run migrate` once with the intended connection before starting new code. The Vercel build already runs migrations. [015](../migrations/015.sql) adds a single heartbeat row on first tick and nullable timeout attribution. Never reseed the live database.
+2. Choose one normal clock owner. Restore the existing daemon when quota is available, or pair Vercel with the resident-only deployment below. Start the replacement before stopping a healthy predecessor. During a brief overlap, the same room lock and persisted deadline arbitrate writes. Confirm clock logs and increasing sequences on the replacement. Send SIGTERM to the predecessor and allow at least 35 seconds. A full outage cannot satisfy the three-second limit.
+3. Compare `GET /api/health`, `GET /api/freshness` and a demo socket independently. Expect a moving sequence, score age below 3,000 ms, a resident commit within 7,000 ms and a draining queue. The heartbeat is best effort. A missing or future sample is unknown. If the score is fresh but the worker is stale, close sockets and investigate gateway rescue. Check time synchronization, database latency, lock waits and worker restarts. The 450 ms transaction idle limit can abort transactions on a high-latency link. Test the target region under load.
+4. Close test viewers and establish zero other demo sockets from gateway telemetry or isolate the deployment. Run `node tests/clock.mjs http://localhost:3000` locally. On an authorized remote target the probe requires both an explicit URL and a matching origin. It opens no sockets and makes no requests for five minutes. Avoid synthetic keepalives. A shared public site without confirmed viewer counts cannot prove unattended operation.
+5. Only after permission for each target, use these commands from a private POSIX shell. Set `origin` to the approved HTTPS origin without a trailing slash. For production it is `https://krikbuzz-live-eight.vercel.app`. Save results outside the working tree or in the ignored directory. Check a new sequence for a validated AI annotation on the socket and in a fresh REST read. Inspect aggregate counters for fallbacks and pending work. Run the physical-device checks below separately.
+
+```sh
+: "${origin:?Set the approved target}"
+mkdir -p .local
+curl -fsS "$origin/api/health"
+curl -fsS "$origin/api/freshness"
+CLOCK_TARGET="$origin" node tests/clock.mjs "$origin"
+npm run test:realtime -- --base-url "$origin" --clients 50 --balls 30
+npm run test:realtime -- --base-url "$origin" --clients 100 --balls 30
+npm run test:soak -- "$origin" .local/authorized-50.json 50
+npm run test:soak -- "$origin" .local/authorized-100.json 100
+```
+
+**Rollback** — Bring the previous compatible worker and gateway back together. Confirm the room sequence continues before draining the replacement. Keep migration 015 in place. Old inserts can omit the nullable column. Do not rewind cursors or restore an old score over newer deliveries. Optional UI diagnostics, chart, estimate and sharing can be isolated using `?matchId=demo&disable=diagnostics,momentum,estimate,sharing` or `disable=all`.
+
+## Existing Linux host with Vercel and Neon
+
+Use a private host close to PostgreSQL with synchronized clocks and outbound TLS connectivity to the database, model providers and push services as needed. No inbound public application port is needed. Start capacity planning at two CPU cores and 2 GiB RAM for the small quantized model, then measure headroom. This is a sizing assumption. Allow up to 20 database connections for the resident pool. Use the same database, `SEED`, `JWT_SECRET`, provider settings and VAPID values as the gateway. Keep secrets in a protected runtime file outside Git. The model binds to loopback.
+
+**Container option** — The [existing image](../Dockerfile.simulator) bundles llama.cpp and a checksum-pinned Qwen model. Build in an authorized environment with access to the image and model registries. Replace the tag with the approved source revision.
+
+```sh
+docker build -f Dockerfile.simulator -t krikbuzz-simulator:RELEASE .
+docker run -d --name krikbuzz-simulator-RELEASE --restart unless-stopped --stop-timeout 35 --env-file /etc/krikbuzz/simulator.env krikbuzz-simulator:RELEASE
+docker logs --tail 100 krikbuzz-simulator-RELEASE
+```
+
+**Native option** — Install Node 22.13+ and dependencies with `npm ci` in `/opt/krikbuzz/current`. Create an unprivileged `krikbuzz` service account. Use [the systemd unit](../deploy/krikbuzz-simulator.service) with a root-readable environment file. Verify the Node path. Set `INFERENCE_EXTERNAL=1` and run a separately supervised compatible llama.cpp server on `127.0.0.1` using `INFERENCE_PORT` (default 8080). The clock starts even if the model is unavailable. The unit runs `node --import tsx server/daemon.ts`, equivalent to `npm run simulator`, and restarts after two seconds. Keep the Vercel daemon disabled when the replacement is the sole owner. Do not point a full standalone app at this outbox. The jobs-only `npm run worker` command cannot drive the demo.
+
+```sh
+sudo install -m 0644 deploy/krikbuzz-simulator.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now krikbuzz-simulator.service
+sudo journalctl -u krikbuzz-simulator.service -n 100 --no-pager
+```
+
+The native process entrypoint and two-process recovery were tested locally. Linux supervision and the container build still need staging verification.
+
+## Push verification
 
 Compare the deployed public push key with the one paired to the worker's private key. Sensitive production variables can be absent from CLI exports, leaving local defaults in effect. Keep private keys out of logs. Verify a new subscription and a natural wicket with the tab closed. Check [the current audit](verification.md) for known gaps.
 

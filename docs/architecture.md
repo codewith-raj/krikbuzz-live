@@ -1,8 +1,8 @@
 # Delivery, tournament and recovery design
 
-The diagram describes the intended deployment. Check [current verification](verification.md) before relying on worker availability. The website can respond while the simulator is stopped.
+The diagram describes the intended deployment. Check [candidate verification](release-2026-12-26.md) before relying on worker availability. The website can respond while the simulator is stopped.
 
-The simulator locks the match row and checks its due time. A single PostgreSQL statement batches the ball, projection, cycle changes, prediction locks, job rows, alerts and outbox record. Settlement runs in the same transaction when picks are pending. A three-second idle transaction timeout releases locks if a process stalls between statements. This timeout does not bound the duration of an active query.
+The simulator locks the match row and checks its due time. A single PostgreSQL statement batches the ball, projection, cycle changes, prediction locks, job rows, alerts and outbox record. Settlement runs in the same transaction when picks are pending. A 450 ms idle transaction timeout releases locks if a process stalls between statements. Active queries can take longer. Test gateway and database round trips in the intended region before release.
 
 The worker prioritizes fresh commentary and recovers overdue jobs in batches of up to 24. It skips active leases and labels recovered templates. A serverless timer previously stalled while holding the publication lock. Recovery now runs in the resident worker. Ask reads only through the captured sequence. An over checkpoint ends on its sixth legal ball, even if later extras preserve the same legal-ball count.
 
@@ -25,11 +25,11 @@ browser ◄──► HTTP and WSS gateway ◄── tail / Redis ─────
 
 ## Two independent clocks
 
-- [Demo timer](../server/game.ts) runs with no HTTP traffic. At startup the broadcast transaction performs the one-time split. Thereafter the demo loop uses its own timer, state and transaction. Each tick locks the demo row, rechecks the stored due time, derives the next delivery and advances the deadline by 2,250 ms. The interval includes event-loop and database scheduling. The timer does not backdate balls after outages.
+- [Demo timer](../server/game.ts) runs with no HTTP traffic. Either clock may perform the one-time split under the broadcast lock. Thereafter the demo loop uses its own timer, state and transaction. Each tick locks the demo row, rechecks the stored due time, derives the next delivery and advances the deadline by 2,250 ms. The interval includes event-loop and database scheduling. The timer does not backdate balls after outages.
 - The next delivery after an innings boundary carries the new innings. After the chase, reset to a fresh five-over exhibition with the next pair of BPL squads and a higher cycle. The exhibition flag survives both innings and score reconstruction. Results here cannot change T20 standings.
 - [Tournament plan](../server/scheduler.ts) locks the singleton clock and both tournament rows in a fixed order. [Tournament operations](tournaments.md) describes the six daily slots, persisted pause/resume cursor, daily budget, bounded catch-up, playoffs and both restarts. The legacy plan key `demo` maps to storage ID `bpl`. Use `schedule.matchId` for the tournament socket.
 - [Migration 012](../migrations/012.sql) tags the source of each historical BPL result. The split retains the old demo log and cursor, carries the in-progress BPL cycle when present, moves outstanding current picks and initializes an independent BPL stream. Older BPL results continue to resolve through their original storage key. The release cutover occurred between BPL fixtures.
-- SIGTERM stops tournament, AI and cleanup loops. The old daemon keeps its demo timer for 25 seconds of the 30-second container grace period. Two overlapping writers still serialize on the same due check. An active cloud gateway can advance a missed deadline after 120 ms of overdue time. This is additional recovery during a worker failure. A simultaneous loss of the daemon and database cannot meet a three-second guarantee. The AI subprocess restarts independently.
+- SIGTERM stops tournament, AI and cleanup loops. The old daemon keeps its demo timer for 25 seconds with embedded inference or one second with an external model. Two overlapping writers serialize on the same due check. A cloud gateway with a viewer can advance an overdue demo after 120 ms or rescue a new exhibition stream with a zero deadline after a one-second grace period. Losing the last resident worker interrupts unattended play. The AI subprocess restarts independently.
 
 ## Write and replay invariants
 
@@ -42,7 +42,7 @@ browser ◄──► HTTP and WSS gateway ◄── tail / Redis ─────
 
 ## AI, safety and failure behavior
 
-The writer enqueues a unique commentary job per delivery. [Workers](../server/jobs.ts) lease jobs and perform inference outside the match transaction. The [line validator](../server/ball-line.ts) accepts one short line using only the recorded players and vocabulary for that outcome. A failed check, timeout or provider error selects the existing template. The worker attaches the result to the original sequence and publishes it once. Summaries link three highlights to delivery IDs. The [provider router](../server/providers.ts) and [local adapter](../server/inference.ts) share the same validation path. Hosted tasks have separate daily budgets. Local fallback shares finite CPU and model slots.
+The writer enqueues a unique commentary job per delivery. [Workers](../server/jobs.ts) lease jobs and perform inference outside the match transaction. The [line validator](../server/ball-line.ts) accepts one short line using only the recorded players and vocabulary for that outcome. A failed check, timeout or provider error selects the existing template. The worker attaches the result to the original sequence and publishes it once. Summaries link up to three highlights to delivery IDs. The [provider router](../server/providers.ts) and [local adapter](../server/inference.ts) share the same validation path. Hosted tasks have separate daily budgets. Local fallback shares finite CPU and model slots.
 
 [Ask](../server/ai.ts) pins the cycle and sequence before inference. The latest stored post-delivery batting order determines strike. Boundary leaders count off-bat runs. Economy compares runs conceded per legal ball before rounding to two decimal places per over. Ties retain all leaders. The answer includes the IDs of the deliveries used as evidence.
 

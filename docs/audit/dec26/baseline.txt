@@ -1,0 +1,190 @@
+=== base25-lint ===
+
+> krikbuzz@1.0.0 lint
+> eslint .
+
+=== base25-typecheck ===
+
+> krikbuzz@1.0.0 typecheck
+> tsc
+
+=== base25-test ===
+
+> krikbuzz@1.0.0 test
+> tsx --test tests/unit.test.ts
+
+TAP version 13
+# Subtest: commentary uses only the delivery and rejects unknown names, numbers and events
+ok 1 - commentary uses only the delivery and rejects unknown names, numbers and events
+  ---
+  duration_ms: 22.0293
+  ...
+# Subtest: reference over includes both extras
+ok 2 - reference over includes both extras
+  ---
+  duration_ms: 1.1859
+  ...
+# Subtest: commentary accepts a grounded line for every outcome
+ok 3 - commentary accepts a grounded line for every outcome
+  ---
+  duration_ms: 1.4045
+  ...
+# Subtest: buckets and awards
+ok 4 - buckets and awards
+  ---
+  duration_ms: 0.2455
+  ...
+# Subtest: free hit and the first over of the next match
+ok 5 - free hit and the first over of the next match
+  ---
+  duration_ms: 0.4649
+  ...
+# Subtest: tie, reset, chase won on wide and all out
+ok 6 - tie, reset, chase won on wide and all out
+  ---
+  duration_ms: 0.3825
+  ...
+# Subtest: BPL schedules every pairing once and reverses the return leg
+ok 7 - BPL schedules every pairing once and reverses the return leg
+  ---
+  duration_ms: 0.6241
+  ...
+# Subtest: Pre-league scores retain their teams until rollover
+ok 8 - Pre-league scores retain their teams until rollover
+  ---
+  duration_ms: 0.403
+  ...
+# Subtest: BPL assigns one captain and keeper per XI and preserves earlier batting records
+ok 9 - BPL assigns one captain and keeper per XI and preserves earlier batting records
+  ---
+  duration_ms: 0.5227
+  ...
+# Subtest: T20 limits, rotation, final over extras, complete match replay and historical five-over fixtures
+ok 10 - T20 limits, rotation, final over extras, complete match replay and historical five-over fixtures
+  ---
+  duration_ms: 4.8533
+  ...
+# Subtest: Scorecard counts maidens, wickets, dot balls, extras and boundaries
+ok 11 - Scorecard counts maidens, wickets, dot balls, extras and boundaries
+  ---
+  duration_ms: 0.51
+  ...
+# Subtest: Net run rate uses aggregate runs and legal balls, full all-out quotas and latest five results
+ok 12 - Net run rate uses aggregate runs and legal balls, full all-out quotas and latest five results
+  ---
+  duration_ms: 0.3907
+  ...
+# Subtest: Player totals follow batting and bowling sides and count both innings only once
+ok 13 - Player totals follow batting and bowling sides and count both innings only once
+  ---
+  duration_ms: 0.4052
+  ...
+# Subtest: Playoff ties use the higher seed and the semifinal loser has a second route to the final
+ok 14 - Playoff ties use the higher seed and the semifinal loser has a second route to the final
+  ---
+  duration_ms: 0.3398
+  ...
+# Subtest: Report joins a bowler’s consecutive wickets across overs and respects intervening deliveries
+ok 15 - Report joins a bowler’s consecutive wickets across overs and respects intervening deliveries
+  ---
+  duration_ms: 0.4235
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 556.4059
+
+=== base25-build ===
+
+> krikbuzz@1.0.0 build
+> npm run typecheck && vite build && node scripts/shell.js
+
+
+> krikbuzz@1.0.0 typecheck
+> tsc
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 64 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                 0.74 kB │ gzip:   0.46 kB
+dist/assets/barlow-condensed-latin-700-normal-v1xN8_Wq.woff2   22.44 kB
+dist/assets/barlow-condensed-latin-700-italic-DjyOzRJ7.woff2   23.80 kB
+dist/assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2           36.93 kB
+dist/assets/index-5uNgG_7A.css                                 92.50 kB │ gzip:  21.27 kB
+dist/assets/index-CcdcPGSx.js                                 366.23 kB │ gzip: 120.72 kB
+✓ built in 2.26s
+
+=== pre25-test-contract ===
+
+> krikbuzz@1.0.0 test:contract
+> tsx tests/contract.ts
+
+Krikbuzz listening 3191
+The next ball arrived over WebSocket before generated commentary was released and persisted
+Health, signup, safe roles, login, validation, authorization and room isolation passed
+One token for an exact pick, idempotent settlement, private balance and profile validation passed
+Prediction race, illegal first ball, repeated settlement, admin simulation, replay handoff and pinned Ask passed
+Persistent badges, authenticated reactions, duplicate protection, change, removal and room isolation passed
+Stored boundary leaders, ties, strike rotation, economy with extras and singular counts passed
+Rebuilt and verified seq 125 demo
+Lost final publish, real provider adapter with local HTTP double, retries and budget cap passed
+Moderation, rolling quota, push double, cycling, void and partial settlement, summaries, reconnects and slow AI passed. 125 of 125 sequences annotated by test double
+Rebuilt and verified seq 127 demo
+Season reset, roster, replay continuity and prediction isolation passed
+Six concurrent questions, official ranking, separate XP, QA exclusion and idempotent rewards passed
+AI fallback moderation gemini unavailable
+AI decision moderation groq
+AI fallback moderation gemini 503
+AI fallback moderation groq 503
+AI decision commentary gemini
+AI fallback commentary gemini 503
+AI decision commentary groq
+AI decision commentary groq
+Provider validation, fallback, moderation outage and fresh commentary facts passed
+
+=== pre25-test-e2e ===
+
+> krikbuzz@1.0.0 test:e2e
+> playwright test
+
+
+Running 22 tests using 1 worker
+
+Krikbuzz listening 3195
+(node:4540) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [match] › tests\browser.spec.ts:18:3 › Mobile retry, accessible names and keyboard navigation 360 (3.5s)
+  ok  2 [match] › tests\browser.spec.ts:18:3 › Mobile retry, accessible names and keyboard navigation 390 (2.8s)
+  ok  3 [match] › tests\browser.spec.ts:54:3 › Layout, focus and keyboard 320 (5.5s)
+  ok  4 [match] › tests\browser.spec.ts:54:3 › Layout, focus and keyboard 360 (5.6s)
+  ok  5 [match] › tests\browser.spec.ts:54:3 › Layout, focus and keyboard 375 (5.9s)
+  ok  6 [match] › tests\browser.spec.ts:54:3 › Layout, focus and keyboard 390 (6.0s)
+  ok  7 [match] › tests\browser.spec.ts:54:3 › Layout, focus and keyboard 414 (5.7s)
+  ok  8 [match] › tests\browser.spec.ts:54:3 › Layout, focus and keyboard 768 (5.9s)
+  ok  9 [match] › tests\browser.spec.ts:54:3 › Layout, focus and keyboard 1024 (5.6s)
+  ok 10 [match] › tests\browser.spec.ts:54:3 › Layout, focus and keyboard 1280 (6.0s)
+  ok 11 [match] › tests\browser.spec.ts:54:3 › Layout, focus and keyboard 1440 (5.9s)
+  ok 12 [match] › tests\browser.spec.ts:54:3 › Layout, focus and keyboard 1920 (5.9s)
+  ok 13 [match] › tests\browser.spec.ts:144:1 › Two tabs, real socket cut, recap, historical score isolation, evidence and offline restart (4.3s)
+  ok 14 [match] › tests\browser.spec.ts:200:1 › Sign-up continues pick, first ball locks, next over settles, login and chat (17.0s)
+  ok 15 [match] › tests\browser.spec.ts:317:1 › Voice transcript stays editable and permission denial supports text (3.3s)
+  ok 16 [match] › tests\browser.spec.ts:359:1 › Automatic ten second reconnect, no gap and a missed innings transition (11.4s)
+  ok 17 [match] › tests\browser.spec.ts:382:1 › T20 innings navigation, compact over history and responsive figures (2.6s)
+  ok 18 [match] › tests\browser.spec.ts:420:1 › Populated BPL standings and live season restart across viewport sizes (5.7s)
+  ok 19 [match] › tests\browser.spec.ts:470:1 › Fan room shares live scores, badges and reactions across tabs (6.6s)
+  ok 20 [match] › tests\browser.spec.ts:565:1 › BPL Ask insights, history, pinned evidence and account isolation (11.2s)
+  ok 21 [match] › tests\browser.spec.ts:659:1 › Six question picks settle together and update the wallet once (3.4s)
+Krikbuzz listening 3197
+(node:11804) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Krikbuzz listening 3197
+  ok 22 [broadcast] › tests\broadcast.spec.ts:3:1 › Broadcast switches both ways, persists on restart and fits mobile and desktop (30.9s)
+
+  22 passed (2.8m)

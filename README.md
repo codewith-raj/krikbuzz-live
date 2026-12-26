@@ -1,10 +1,12 @@
 # Krikbuzz Live
 
-Krikbuzz Live is a simulated cricket platform with ball-by-ball scores, next-over predictions, fan chat, and match answers grounded in recorded deliveries.
+**[Try the five-over demo](https://krikbuzz-live-eight.vercel.app/?matchId=demo)** · [BPL and Rising Star Cup](https://krikbuzz-live-eight.vercel.app/) · [60-second walkthrough](#60-second-walkthrough)
 
-**[Open the live application](https://krikbuzz-live-eight.vercel.app/)** · [60-second walkthrough](#60-second-walkthrough)
+Follow a simulated cricket match, predict the next over and check an AI answer against the exact deliveries behind it. The demo runs at an accelerated pace. The tournament homepage follows two T20 competitions.
 
-![Krikbuzz Live match centre showing the demo score, current over, and next-over prediction options](docs/audit/1440.png)
+> **Release status** — The [December 26 local candidate](docs/release-2026-12-26.md) is awaiting deployment. The links above point to the earlier release. Check the score is advancing before a live review. The last hosted audit found the resident simulator stopped.
+
+![Local demo with live score, commentary, and next-over prediction countdown](docs/audit/dec26/final1440.png)
 
 ## 60-second walkthrough
 
@@ -14,6 +16,10 @@ Krikbuzz Live is a simulated cricket platform with ball-by-ball scores, next-ove
 | 15–30 seconds | Select **Full scorecard** to inspect the batting and bowling figures, then close it. |
 | 30–45 seconds | Select **Match AI** on desktop or **Ask** on mobile. Ask “Who bowled the last ball?” |
 | 45–60 seconds | Select **Show balls** and open the supporting delivery to verify the bowler against the match record. |
+
+**Optional signed-in path** — Create a fan account, choose a runs range and confirm. Watch the pick lock on the target over’s first delivery and settle in prediction history. Exact picks earn 10 official points, adjacent ranges earn 3 and other ranges earn 0. Bonus questions earn separate XP.
+
+For a longer review, follow the [90-second recording script](docs/recording.md). On the local candidate, open **Connection → Connection details & timing** to distinguish a connected socket from a fresh score.
 
 ## Key features
 
@@ -57,6 +63,7 @@ Protected requests use `Authorization: Bearer <token>`. In the paths below, `dem
 | Method | Path | Contract |
 | --- | --- | --- |
 | GET | `/api/health` | `{"status":"ok"}` |
+| GET | `/api/freshness` | Candidate diagnostic with demo sequence, score age, worker status and recent commentary counts |
 | POST | `/api/auth/signup` and `/api/auth/login` | Return `{token,user}` |
 | GET | `/api/matches` | Includes active `demo`, cursor, and next prediction target |
 | GET | `/api/matches/:id/balls?since=<seq>` | Returns `{balls}` strictly after the cursor |
@@ -69,18 +76,27 @@ Protected requests use `Authorization: Bearer <token>`. In the paths below, `dem
 
 ## Verification
 
-The local suite passed 15 unit tests, 22 browser tests, and 500 AI evaluation cases. Simultaneous local runs peaked at 75 ms for 50 clients and 92 ms for 100 clients.
+The [local verification report](docs/release-2026-12-26.md) includes the baseline, failures, fixes and reruns. The candidate passed 16 unit tests, 23 Chrome tests and 500 grounded AI cases. With no viewers or requests for five minutes, the demo recorded 131 new balls. The longest gap was 2.337 seconds.
+
+| Concurrent local group | Duration | Live frames | Replayed | p95 | Maximum |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| [50 clients](docs/audit/dec26/recheck25-50.json) | 15 min | 19,715 | 35 | 67.5 ms | 105.5 ms |
+| [100 clients](docs/audit/dec26/recheck25-100.json) | 15 min | 39,465 | 35 | 69 ms | 114.5 ms |
+
+These groups ran together on localhost with a failing AI provider. Both recovered every delivery in order. The first attempt exceeded one second during lock contention. See the [failure analysis](docs/release-2026-12-26.md#delivery-measurements) and [reproduction steps](docs/measurement.md).
 
 | Feature status | Evidence |
 | --- | --- |
-| Scorecard, public API, and live WebSockets | Verified on the public demo. Both production load runs are below. |
-| Fan and admin roles, prediction settlement, and moderation | Covered by isolated contracts with previous production checks. [Verification report](docs/verification.md) |
+| Scorecard, public API, and live WebSockets | Passed isolated Chrome, contract, replay and load tests. |
+| Fan and admin roles, prediction settlement, and moderation | Passed [isolated contracts](docs/audit/dec26/checks.txt). |
 | AI grounding and commentary | Verified against stored deliveries and local benchmark fixtures. [AI usage and results](docs/ai-usage.md) |
 | Offline scorecard and voice Ask | Verified in browser tests. Physical microphone support depends on the browser and device. [Browser tests](tests/browser.spec.ts) |
-| Wicket push and Redis | Background Chrome notification and two-instance Redis failover verified in the audit. [Verification report](docs/verification.md) |
-| Unattended production simulation | Blocked by the Vercel Hobby daemon quota. |
+| Wicket push and Redis | Controlled push handler and two-instance failover passed. Real notifications remain unverified on this revision. |
+| Unattended production simulation | Blocked pending an authorized worker and a fresh viewerless test. [Runbook](docs/deployment.md) |
 
 ### Production WebSocket tests
+
+Historical evidence for `82183de`. For the candidate, use the local report above.
 
 On December 23, 2026, both 30-ball tests passed against the live demo after the gateway change in `82183de`. The gateway now allows three heartbeat intervals before closing a socket that has stopped replying. [GitHub Actions run and raw logs](https://github.com/codewith-raj/krikbuzz-live/actions/runs/51426761714)
 
@@ -91,7 +107,7 @@ On December 23, 2026, both 30-ball tests passed against the live demo after the 
 
 Both tests recorded zero missing, duplicate, or out-of-order deliveries and zero unexpected disconnects. In each run, five deliberately disconnected clients replayed three deliveries apiece and resumed live play. These are short runs on the production demo. [Measurement method](docs/measurement.md)
 
-**Unattended simulation remains unavailable.** Vercel reported zero ready simulator instances after the team exhausted its Hobby daemon CPU allowance. After the load tests closed their sockets, the demo stayed at sequence 38,741 for an 18-second probe. Connected viewers can still receive deliveries through the gateway's fallback. Vercel replenishes the allowance at the start of the next month in UTC. [Vercel daemon limits](https://vercel.com/docs/daemons/limits) · [Earlier production audit](docs/verification.md)
+**Earlier hosting incident** — Vercel reported zero ready simulator instances after the team exhausted its Hobby daemon CPU allowance. After the load tests closed their sockets, the demo stayed at sequence 38,741 for an 18-second probe. Connected viewers could still receive deliveries through the gateway fallback. [Earlier production audit](docs/verification.md)
 
 | Requirement | Evidence |
 | --- | --- |
@@ -101,4 +117,4 @@ Both tests recorded zero missing, duplicate, or out-of-order deliveries and zero
 | M4 · Predictions | [Locking, settlement, and ranking](tests/contract.ts) |
 | M5 · Fan chat | [Moderation](tests/moderation.ts) · [Rate limits](tests/contract.ts) |
 | M6 · AI | [Grounded answers](tests/grounding.ts) · [Commentary](tests/commentary.ts) |
-| M7 · Engineering | [Browser coverage](tests/browser.spec.ts) · [Acceptance report](docs/acceptance.md) |
+| M7 · Engineering | [Browser coverage](tests/browser.spec.ts) · [Candidate evidence](docs/release-2026-12-26.md) |

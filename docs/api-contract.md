@@ -4,6 +4,8 @@ The required path and field names are listed in the [README](../README.md#public
 
 ## Request examples
 
+The candidate also serves `GET /api/freshness` without authentication. It returns `now`, `seq`, `ageMs`, `score`, `worker`, `pending`, `generated`, `fallback`, `rejected`, `timedOut` and `unknown` for the demo. Status values are fresh, stale or unknown. Pending counts queued or leased commentary jobs. The last five counters describe up to 100 recent metric rows. Rejected attempts and timeouts can overlap with eventual AI or template success. Unknown counts rows without timeout attribution. The original health response remains unchanged.
+
 ```text
 POST /api/auth/signup
 {"email":"reviewer-fan@example.test","password":"<your private password>","name":"Reviewer"}

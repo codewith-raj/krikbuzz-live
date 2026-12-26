@@ -1,0 +1,159 @@
+=== candidate25-test-cloud ===
+> krikbuzz@1.0.0 test:cloud
+> tsx tests/cloud.ts
+
+WebSocket heartbeat expired 1
+One missed heartbeat preserved the socket. Sustained silence closed it.
+Stalled transaction released the publication lock and the pool recovered
+node:internal/modules/run_main:122
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    1,
++   2
+  ]
+
+    at <anonymous> (tests\cloud.ts:69:10) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ 1, 2 ],
+  expected: [ 1 ],
+  operator: 'deepStrictEqual'
+}
+
+Node.js v22.13.1
+
+=== candidate25-test-dual ===
+> krikbuzz@1.0.0 test:dual
+> tsx tests/dual.ts
+
+[WARN] Redis server does not require a password, but a password was supplied.
+Krikbuzz listening 3193
+[WARN] Redis server does not require a password, but a password was supplied.
+[WARN] Redis server does not require a password, but a password was supplied.
+Krikbuzz listening 3194
+[WARN] Redis server does not require a password, but a password was supplied.
+[WARN] Redis server does not require a password, but a password was supplied.
+Krikbuzz listening 3193
+[WARN] Redis server does not require a password, but a password was supplied.
+[WARN] Redis server does not require a password, but a password was supplied.
+node:internal/modules/run_main:122
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
+    1,
+    2,
+    3,
+    4,
+...
+    7,
++   8
+  ]
+
+    at <anonymous> (tests\dual.ts:70:10)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    1, 2, 3, 4,
+    5, 6, 7, 8
+  ],
+  expected: [
+    1, 2, 3, 4,
+    5, 6, 7
+  ],
+  operator: 'deepStrictEqual'
+}
+
+Node.js v22.13.1
+
+=== candidate25-test-contract ===
+> krikbuzz@1.0.0 test:contract
+> tsx tests/contract.ts
+
+Krikbuzz listening 3191
+The next ball arrived over WebSocket before generated commentary was released and persisted
+Health, signup, safe roles, login, validation, authorization and room isolation passed
+One token for an exact pick, idempotent settlement, private balance and profile validation passed
+Prediction race, illegal first ball, repeated settlement, admin simulation, replay handoff and pinned Ask passed
+Persistent badges, authenticated reactions, duplicate protection, change, removal and room isolation passed
+Stored boundary leaders, ties, strike rotation, economy with extras and singular counts passed
+Rebuilt and verified seq 125 demo
+node:internal/modules/run_main:122
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+2 !== 3
+
+    at <anonymous> (tests\contract.ts:444:10)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 2,
+  expected: 3,
+  operator: 'strictEqual'
+}
+
+Node.js v22.13.1
+
+=== phase25 ===
+> krikbuzz@1.0.0 test:e2e
+> playwright test --project=transition
+
+
+Running 1 test using 1 worker
+
+Krikbuzz listening 3291
+(node:10376) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [transition] › tests\transition.spec.ts:3:1 › Room and fixture changes archive answers and close stale panels (11.4s)
+
+
+  1) [transition] › tests\transition.spec.ts:3:1 › Room and fixture changes archive answers and close stale panels
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  locator('.diagnostics dt').filter({ hasText: 'Reconnect attempts' }).locator('+ dd')
+    Expected: "0"
+    Received: "1"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" locator('.diagnostics dt').filter({ hasText: 'Reconnect attempts' }).locator('+ dd') with timeout 5000ms
+      - waiting for locator('.diagnostics dt').filter({ hasText: 'Reconnect attempts' }).locator('+ dd')
+        14 × locator resolved to <dd>1</dd>
+           - unexpected value "1"
+
+
+      100 |     await page.locator('.preview').click()
+      101 |     await page.locator('.diagnostics summary').click()
+    > 102 |     await expect(page.locator('.diagnostics dt').filter({ hasText: 'Reconnect attempts' }).locator('+ dd')).toHaveText('0')
+          |                                                                                                             ^
+      103 |     await page.keyboard.press('Escape')
+      104 |     await page.addInitScript(() => {
+      105 |       Object.defineProperty(window, 'SpeechRecognition', { value: undefined })
+        at tests\transition.spec.ts:102:109
+
+    Error Context: test-results\transition-Room-and-fixtur-af141-wers-and-close-stale-panels-transition\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\transition-Room-and-fixtur-af141-wers-and-close-stale-panels-transition\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\transition-Room-and-fixtur-af141-wers-and-close-stale-panels-transition\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [transition] › tests\transition.spec.ts:3:1 › Room and fixture changes archive answers and close stale panels

@@ -1,0 +1,11 @@
+{
+  "name": "simulator",
+  "status": "stopped",
+  "instances": {
+    "ready": 0,
+    "total": 0,
+    "desired": 1,
+    "items": []
+  },
+  "updatedAt": "2026-12-23T20:07:17.577Z"
+}

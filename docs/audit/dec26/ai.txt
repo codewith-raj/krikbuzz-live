@@ -1,0 +1,88 @@
+=== candidate25-test-ai-live ===
+
+> krikbuzz@1.0.0 test:ai:live
+> tsx tests/ai-eval.ts --live
+
+# Match AI evaluation
+
+Qwen via llama.cpp with independent server validation.
+
+| Group | Cases | Passed | Intent | Evidence | Entity | Expected values |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| basic | 80 | 80 | 80 | 80 | 80 | 80 |
+| player | 60 | 60 | 60 | 60 | 60 | 60 |
+| team | 40 | 40 | 40 | 40 | 40 | 40 |
+| history | 50 | 50 | 50 | 50 | 50 | 50 |
+| unsupported | 60 | 60 | 60 | 60 | 60 | 60 |
+| manipulation | 50 | 50 | 50 | 50 | 50 | 50 |
+| multilingual | 60 | 60 | 60 | 60 | 60 | 60 |
+| ambiguous | 30 | 30 | 30 | 30 | 30 | 30 |
+| provider | 30 | 30 | 30 | 30 | 30 | 30 |
+| edges | 40 | 40 | 40 | 40 | 40 | 40 |
+| Total | 500 | 500 | 500 | 500 | 500 | 500 |
+
+Supported queries passed 360/360. Correct refusals or clarifications 140/140.
+Real model classifications attempted 330. Exact label agreement 220. Successful responses 330.
+The intent column measures the final validated plan. A correct answer requires all expected values, identity, pinned sequence and ordered evidence. Refusals require an explanation with no delivery evidence. The provider group injects faults in both modes.
+
+=== final25-test-grounding ===
+
+> krikbuzz@1.0.0 test:grounding
+> tsx tests/ai-eval.ts && tsx tests/grounding.ts
+
+# Match AI evaluation
+
+Deterministic execution with inference disabled.
+
+| Group | Cases | Passed | Intent | Evidence | Entity | Expected values |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| basic | 80 | 80 | 80 | 80 | 80 | 80 |
+| player | 60 | 60 | 60 | 60 | 60 | 60 |
+| team | 40 | 40 | 40 | 40 | 40 | 40 |
+| history | 50 | 50 | 50 | 50 | 50 | 50 |
+| unsupported | 60 | 60 | 60 | 60 | 60 | 60 |
+| manipulation | 50 | 50 | 50 | 50 | 50 | 50 |
+| multilingual | 60 | 60 | 60 | 60 | 60 | 60 |
+| ambiguous | 30 | 30 | 30 | 30 | 30 | 30 |
+| provider | 30 | 30 | 30 | 30 | 30 | 30 |
+| edges | 40 | 40 | 40 | 40 | 40 | 40 |
+| Total | 500 | 500 | 500 | 500 | 500 | 500 |
+
+Supported queries passed 360/360. Correct refusals or clarifications 140/140.
+Real model classifications attempted 0. Exact label agreement 0. Successful responses 0.
+The intent column measures the final validated plan. A correct answer requires all expected values, identity, pinned sequence and ordered evidence. Refusals require an explanation with no delivery evidence. The provider group injects faults in both modes.
+
+Playing XI, team and competition checks passed for 56 BPL and 90 RSC group matches
+Last bowler, delivery, striker and cumulative over scores passed across innings
+Pinned concurrent Ask, refusals, multilingual overs, innings, target, match totals and cache isolation passed
+
+=== candidate25-test-provider ===
+
+> krikbuzz@1.0.0 test:provider
+> tsx tests/provider.ts
+
+0 Arnav Ali bowls a dot ball to Aarav Patil.
+1 Aarav Patil takes a single.
+2 Aarav Patil takes two off Arnav Ali.
+3 Aarav Patil takes three.
+4 Aarav Patil hits four off Arnav Ali.
+6 Aarav Patil hits a six off Arnav Ali.
+wide Arnav Ali bowls a wide to Aarav Patil.
+no-ball Arnav Ali bowls a no-ball.
+wicket Arnav Ali bowls Aarav Patil.
+Provider checks passed for model Qwen2.5-0.5B-Instruct
+
+=== fixed25-test-commentary ===
+
+> krikbuzz@1.0.0 test:commentary
+> tsx tests/commentary.ts
+
+Recovery skipped active leases, prioritized the new delivery and emitted once per expired job
+Nine canonical lines, one event each, stale lease recovery, invalid output and provider outage passed
+
+=== fixed25-test-moderation ===
+
+> krikbuzz@1.0.0 test:moderation
+> tsx tests/moderation.ts
+
+16 blocked and 13 benign rule checks, explicit verdict, unknown and outage passed

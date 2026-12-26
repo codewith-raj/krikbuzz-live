@@ -6,17 +6,33 @@ React and TypeScript render the match centre. Express serves the JSON API and ra
 flowchart LR
     Browser["React browser client"] <-->|"HTTPS and raw WebSocket"| Gateway["Express gateway"]
     Gateway <-->|"Snapshots, replay, predictions, chat"| DB[("PostgreSQL")]
-    Demo["Five-over demo timer"] --> Writer["Transactional match writer"]
-    Schedule["BPL and RSC clock"] --> Writer
+    Resident["Resident Node process"] --> Demo["Independent demo clock"]
+    Resident --> Schedule["BPL and RSC clock"]
+    Resident --> Worker
+    Demo --> Writer["Row lock and due check"]
+    Schedule --> Writer
+    Gateway -.->|"Cloud rescue for overdue demo with viewers"| Writer
     Writer -->|"Delivery, score, settlement, jobs, outbox"| DB
     DB -->|"Committed outbox events"| Gateway
+    DB -->|"Standalone alternative"| Redis["Redis pub/sub"]
+    Redis --> Gateway
+    Demo -->|"Record heartbeat after successful tick"| DB
+    Gateway -->|"Read-only freshness aggregates"| DB
     DB <-->|"Lease jobs and store annotations"| Worker["AI and push worker"]
     Gateway -->|"Grounded Ask and chat moderation"| Models["Gemini, Groq, local inference"]
     Worker --> Models
     Worker --> Push["Web Push"]
 ```
 
-The hosted gateway tails PostgreSQL. The optional two-instance setup uses Redis for fan-out and PostgreSQL for replay. The resident worker drives the demo and tournament clocks without incoming traffic. On the current Vercel Hobby deployment, the daemon is stopped. An active demo socket can trigger overdue deliveries through the gateway fallback. [Current production state](README.md#production-websocket-tests)
+The cloud gateway tails the outbox while it has viewers. Standalone nodes can instead use a shared Redis channel. Replay always reads the durable log. The standalone consumer removes published entries, so keep these topologies on separate databases. A [previous hosting incident](README.md#production-websocket-tests) exhausted the daemon allowance while HTTP health stayed green.
+
+## Ownership and recovery
+
+- [Standalone startup](server/app.ts) runs the HTTP server, sockets, both clocks and normally the job loops. [Cloud startup](server/cloud.ts) serves the gateway. Pair it with [one resident simulator](server/daemon.ts). The separate jobs-only command cannot drive a match.
+- A fresh database needs a one-time split of the old shared stream. Either clock can initiate it under the broadcast lock. Later demo ticks lock only the match row for scheduling. Each writer checks the saved deadline after acquiring the lock. A late tick records one delivery at the actual time and schedules the next 2,250 ms later.
+- A short publication fence orders outbox IDs across commits. The transaction includes score, jobs, pick locks, settlement and events. If the writer disappears after commit, the outbox and reconciliation reads can repair the stream. Cloud readers retain their own cursors. The client commits a staged replay at the cutoff and drops duplicate IDs. A new fixture clears the current answer and recap while keeping the room cursor.
+- [Freshness](server/freshness.ts) distinguishes a resident commit from a rescue by an active gateway. An open socket cannot establish worker health. The countdown is an estimate in the demo because future extras and early finishes can move the deadline. The server locks picks on the first delivery.
+- The optional chase estimate uses 256 trials in a browser worker only while the chart is open. Its random stream is separate from scoring. Closing the view or changing the snapshot terminates the worker. Result exports keep the selected completed fixture while play continues.
 
 ## Data model
 
@@ -30,10 +46,13 @@ The hosted gateway tails PostgreSQL. The optional two-instance setup uses Redis 
 | `broadcast`, `bpl_slots`, and `season_archive` | Persist tournament scheduling, handover timing, and archived season records. |
 | `outbox`, `jobs`, and `commentary_metrics` | Committed events for fan-out, leased commentary and summary work, and per-delivery annotation metrics. Stored balls remain available after outbox expiry. |
 | `subscriptions` and `alerts` | Opt-in Web Push subscriptions and queued wicket alerts. |
+| `demo_heartbeat` and `commentary_metrics.timed_out` | [Migration 015](migrations/015.sql) adds a singleton timestamp and nullable per-line timeout evidence. Older rows have unknown timeout status. |
 
 [Base schema](migrations/001.sql) · [Tournament tables](migrations/010.sql) · [Prediction keys](migrations/013.sql) · [Rewards and AI metrics](migrations/014.sql)
 
 ## Design trade-offs
+
+**At 100,000 fans** the first limits to investigate would be per-socket buffers, repeated JSON encoding, replay reads during mass reconnects, and contention on the publication fence. Partition gateways by room and region, encode each event once, bound slow-client queues and stagger reconnects. Share immutable replay pages through the captured cutoff and retain PostgreSQL as the ordering authority. Measure outbox lag, queue depth and tail latency before partitioning the publication fence. Splitting that fence requires matching per-partition cursors. This is a scaling proposal. The [local tests](docs/release-2026-12-26.md) used overlapping groups of 50 and 100.
 
 | Decision | Benefit and cost |
 | --- | --- |

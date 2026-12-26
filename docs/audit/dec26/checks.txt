@@ -1,0 +1,290 @@
+=== release25-lint ===
+
+> krikbuzz@1.0.0 lint
+> eslint .
+
+=== release25-typecheck ===
+
+> krikbuzz@1.0.0 typecheck
+> tsc
+
+=== release25-test ===
+
+> krikbuzz@1.0.0 test
+> tsx --test tests/unit.test.ts
+
+TAP version 13
+# Estimate ms 81.92929999999996
+# Subtest: commentary uses only the delivery and rejects unknown names, numbers and events
+ok 1 - commentary uses only the delivery and rejects unknown names, numbers and events
+  ---
+  duration_ms: 17.0161
+  ...
+# Subtest: reference over includes both extras
+ok 2 - reference over includes both extras
+  ---
+  duration_ms: 0.8104
+  ...
+# Subtest: commentary accepts a grounded line for every outcome
+ok 3 - commentary accepts a grounded line for every outcome
+  ---
+  duration_ms: 1.1558
+  ...
+# Subtest: buckets and awards
+ok 4 - buckets and awards
+  ---
+  duration_ms: 0.2214
+  ...
+# Subtest: free hit and the first over of the next match
+ok 5 - free hit and the first over of the next match
+  ---
+  duration_ms: 0.3441
+  ...
+# Subtest: tie, reset, chase won on wide and all out
+ok 6 - tie, reset, chase won on wide and all out
+  ---
+  duration_ms: 0.2687
+  ...
+# Subtest: BPL schedules every pairing once and reverses the return leg
+ok 7 - BPL schedules every pairing once and reverses the return leg
+  ---
+  duration_ms: 0.5051
+  ...
+# Subtest: Pre-league scores retain their teams until rollover
+ok 8 - Pre-league scores retain their teams until rollover
+  ---
+  duration_ms: 0.3376
+  ...
+# Subtest: BPL assigns one captain and keeper per XI and preserves earlier batting records
+ok 9 - BPL assigns one captain and keeper per XI and preserves earlier batting records
+  ---
+  duration_ms: 0.453
+  ...
+# Subtest: T20 limits, rotation, final over extras, complete match replay and historical five-over fixtures
+ok 10 - T20 limits, rotation, final over extras, complete match replay and historical five-over fixtures
+  ---
+  duration_ms: 4.8554
+  ...
+# Subtest: Scorecard counts maidens, wickets, dot balls, extras and boundaries
+ok 11 - Scorecard counts maidens, wickets, dot balls, extras and boundaries
+  ---
+  duration_ms: 0.5774
+  ...
+# Subtest: Net run rate uses aggregate runs and legal balls, full all-out quotas and latest five results
+ok 12 - Net run rate uses aggregate runs and legal balls, full all-out quotas and latest five results
+  ---
+  duration_ms: 0.4918
+  ...
+# Subtest: Player totals follow batting and bowling sides and count both innings only once
+ok 13 - Player totals follow batting and bowling sides and count both innings only once
+  ---
+  duration_ms: 0.4725
+  ...
+# Subtest: Playoff ties use the higher seed and the semifinal loser has a second route to the final
+ok 14 - Playoff ties use the higher seed and the semifinal loser has a second route to the final
+  ---
+  duration_ms: 0.3296
+  ...
+# Subtest: Report joins a bowler’s consecutive wickets across overs and respects intervening deliveries
+ok 15 - Report joins a bowler’s consecutive wickets across overs and respects intervening deliveries
+  ---
+  duration_ms: 0.4221
+  ...
+# Subtest: Chase estimates are bounded, deterministic and isolated from scoring
+ok 16 - Chase estimates are bounded, deterministic and isolated from scoring
+  ---
+  duration_ms: 125.3227
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 463.2844
+
+=== release25-build ===
+
+> krikbuzz@1.0.0 build
+> npm run typecheck && vite build && node scripts/shell.js
+
+
+> krikbuzz@1.0.0 typecheck
+> tsc
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 69 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                 0.74 kB │ gzip:   0.45 kB
+dist/assets/estimate.worker-CGRskl04.js                        10.95 kB
+dist/assets/barlow-condensed-latin-700-normal-v1xN8_Wq.woff2   22.44 kB
+dist/assets/barlow-condensed-latin-700-italic-DjyOzRJ7.woff2   23.80 kB
+dist/assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2           36.93 kB
+dist/assets/index-DaCyNlRD.css                                 94.09 kB │ gzip:  21.70 kB
+dist/assets/index-DriC2ulN.js                                 376.88 kB │ gzip: 124.55 kB
+✓ built in 1.85s
+
+=== final25-cloud-bundle ===
+
+> krikbuzz@1.0.0 cloud:bundle
+> esbuild server/cloud.ts --bundle --platform=node --format=esm --packages=external --outfile=compiled/live.mjs
+
+
+  compiled\live.mjs  139.5kb
+
+Done in 109ms
+
+=== final25-google ===
+Google identity fixtures passed for concurrent signup, returning fan, changed email, existing admin collision and invalid claims.
+
+=== fixed25-test-contract ===
+
+> krikbuzz@1.0.0 test:contract
+> tsx tests/contract.ts
+
+Krikbuzz listening 3191
+The next ball arrived over WebSocket before generated commentary was released and persisted
+Health, signup, safe roles, login, validation, authorization and room isolation passed
+One token for an exact pick, idempotent settlement, private balance and profile validation passed
+Prediction race, illegal first ball, repeated settlement, admin simulation, replay handoff and pinned Ask passed
+Persistent badges, authenticated reactions, duplicate protection, change, removal and room isolation passed
+Stored boundary leaders, ties, strike rotation, economy with extras and singular counts passed
+Rebuilt and verified seq 125 demo
+Lost final publish, real provider adapter with local HTTP double, retries and budget cap passed
+Moderation, rolling quota, push double, cycling, void and partial settlement, summaries, reconnects and slow AI passed. 125 of 125 sequences annotated by test double
+Rebuilt and verified seq 127 demo
+Season reset, roster, replay continuity and prediction isolation passed
+Six concurrent questions, official ranking, separate XP, QA exclusion and idempotent rewards passed
+AI fallback moderation gemini unavailable
+AI decision moderation groq
+AI fallback moderation gemini 503
+AI fallback moderation groq 503
+AI decision commentary gemini
+AI fallback commentary gemini 503
+AI decision commentary groq
+AI decision commentary groq
+Provider validation, fallback, moderation outage and fresh commentary facts passed
+
+=== fixed25-test-scheduler ===
+
+> krikbuzz@1.0.0 test:scheduler
+> tsx tests/scheduler.ts && tsx tests/cutover.ts
+
+Prediction clock, extras and precise first-delivery lock passed
+Roster, groups, midnight, concurrent writers, pause/resume, replay passed
+BPL and RSC news, archive fallback and report reconstruction passed
+Delayed catch-up, 60 BPL slots, 2 RSC finals, archives and restarts passed
+Short cutover, fifth-slot BPL final, fresh standings and same-day sixth slot passed
+
+=== fixed25-test-season ===
+
+> krikbuzz@1.0.0 test:season
+> tsx tests/season.ts
+
+Verified match 14 through delivery 3023
+Verified match 28 through delivery 5930
+Verified match 42 through delivery 9023
+Verified match 56 through delivery 11985
+Verified match 57 through delivery 12220
+Verified match 58 through delivery 12458
+Verified match 59 through delivery 12675
+Verified match 60 through delivery 12928
+Champions Rajputana Rebels leading scorer Aman Roy
+Legacy final archived, daily cap preserved and RSC activated
+
+=== fixed25-test-dual ===
+
+> krikbuzz@1.0.0 test:dual
+> tsx tests/dual.ts
+
+[WARN] Redis server does not require a password, but a password was supplied.
+Krikbuzz listening 3193
+[WARN] Redis server does not require a password, but a password was supplied.
+[WARN] Redis server does not require a password, but a password was supplied.
+Krikbuzz listening 3194
+[WARN] Redis server does not require a password, but a password was supplied.
+[WARN] Redis server does not require a password, but a password was supplied.
+Krikbuzz listening 3193
+[WARN] Redis server does not require a password, but a password was supplied.
+[WARN] Redis server does not require a password, but a password was supplied.
+Dual instance Redis, restart, switch, single settlement and failover passed [
+  1, 2, 3, 4,
+  5, 6, 7
+] gaps [ 2260, 2265, 2251, 2274, 2255, 2272 ]
+
+=== fixed25-test-cloud ===
+
+> krikbuzz@1.0.0 test:cloud
+> tsx tests/cloud.ts
+
+WebSocket heartbeat expired 1
+One missed heartbeat preserved the socket. Sustained silence closed it.
+Stalled transaction released the publication lock and the pool recovered
+Overdue worker recovery and fan-out deduplication passed
+Cloud tail from zero and overlapping publishers passed
+Three overlapping WebSocket renewals, one replay and uninterrupted live sequence passed
+100 concurrent replays and isolated live fan-out passed
+
+=== release25-test-e2e ===
+
+> krikbuzz@1.0.0 test:e2e
+> playwright test
+
+
+Running 23 tests using 1 worker
+
+Krikbuzz listening 3291
+(node:8876) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [transition] › tests\transition.spec.ts:3:1 › Room and fixture changes archive answers and close stale panels (7.2s)
+Krikbuzz listening 3195
+(node:18912) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  2 [match] › tests\browser.spec.ts:18:3 › Mobile retry, accessible names and keyboard navigation 360 (3.0s)
+  ok  3 [match] › tests\browser.spec.ts:18:3 › Mobile retry, accessible names and keyboard navigation 390 (2.2s)
+  ok  4 [match] › tests\browser.spec.ts:54:3 › Layout, focus and keyboard 320 (4.9s)
+  ok  5 [match] › tests\browser.spec.ts:54:3 › Layout, focus and keyboard 360 (5.3s)
+  ok  6 [match] › tests\browser.spec.ts:54:3 › Layout, focus and keyboard 375 (5.3s)
+  ok  7 [match] › tests\browser.spec.ts:54:3 › Layout, focus and keyboard 390 (5.2s)
+  ok  8 [match] › tests\browser.spec.ts:54:3 › Layout, focus and keyboard 414 (5.4s)
+  ok  9 [match] › tests\browser.spec.ts:54:3 › Layout, focus and keyboard 768 (5.8s)
+  ok 10 [match] › tests\browser.spec.ts:54:3 › Layout, focus and keyboard 1024 (5.5s)
+  ok 11 [match] › tests\browser.spec.ts:54:3 › Layout, focus and keyboard 1280 (5.6s)
+  ok 12 [match] › tests\browser.spec.ts:54:3 › Layout, focus and keyboard 1440 (6.0s)
+  ok 13 [match] › tests\browser.spec.ts:54:3 › Layout, focus and keyboard 1920 (5.8s)
+  ok 14 [match] › tests\browser.spec.ts:144:1 › Two tabs, real socket cut, recap, historical score isolation, evidence and offline restart (4.9s)
+  ok 15 [match] › tests\browser.spec.ts:200:1 › Sign-up continues pick, first ball locks, next over settles, login and chat (15.5s)
+  ok 16 [match] › tests\browser.spec.ts:317:1 › Voice transcript stays editable and permission denial supports text (3.1s)
+  ok 17 [match] › tests\browser.spec.ts:359:1 › Automatic ten second reconnect, no gap and a missed innings transition (11.5s)
+  ok 18 [match] › tests\browser.spec.ts:382:1 › T20 innings navigation, compact over history and responsive figures (2.3s)
+  ok 19 [match] › tests\browser.spec.ts:420:1 › Populated BPL standings and live season restart across viewport sizes (4.3s)
+  ok 20 [match] › tests\browser.spec.ts:470:1 › Fan room shares live scores, badges and reactions across tabs (5.5s)
+  ok 21 [match] › tests\browser.spec.ts:565:1 › BPL Ask insights, history, pinned evidence and account isolation (11.2s)
+  ok 22 [match] › tests\browser.spec.ts:659:1 › Six question picks settle together and update the wallet once (4.1s)
+Krikbuzz listening 3197
+(node:27096) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Krikbuzz listening 3197
+  ok 23 [broadcast] › tests\broadcast.spec.ts:3:1 › Broadcast switches both ways, persists on restart and fits mobile and desktop (26.4s)
+
+  23 passed (2.7m)
+
+=== dec26-resident ===
+{ forcedRestartGap: 3699 }
+
+=== dec26-handover ===
+{ gaps: [ 2251, 2256, 2296 ], forcedGap: 4114, afterRestart: 2260 }
+
+=== dec26-stall ===
+Krikbuzz listening 3293
+{ latency: 478 }
+
+=== node --import tsx tests/details.ts ===
+Krikbuzz listening 3296
+Denied push subscription, Escape and focus return passed
+Eight rapid deliveries, worker cleanup and current 100% total passed 5
+Long-name RSC fixture double, 320px viewport, 2x scale and PNG download passed Jammu & Kashmir Snowhawks
