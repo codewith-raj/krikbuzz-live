@@ -1,0 +1,92 @@
+[
+  {
+    "stall": {
+      "now": 1798309263891,
+      "seq": 2,
+      "ageMs": 9548,
+      "score": "stale",
+      "worker": "stale",
+      "pending": 1,
+      "generated": 0,
+      "fallback": 1,
+      "rejected": 0,
+      "timedOut": 0,
+      "unknown": 0,
+      "process": "stale",
+      "residentAgeMs": 9540,
+      "processAgeMs": 11817,
+      "producer": "resident",
+      "lastGapMs": 2262,
+      "annotationAgeMs": 11437,
+      "generatedAgeMs": null,
+      "oldestPendingMs": 9548,
+      "retriedJobs": 0,
+      "exhaustedJobs": 0,
+      "attempts": {
+        "local_attempt": 1,
+        "groq_unconfigured": 1,
+        "local_unavailable": 1,
+        "gemini_unconfigured": 1
+      },
+      "deliveries": {
+        "total": 2,
+        "pending": 1,
+        "rescues": 0,
+        "unknown": 0,
+        "generated": 0,
+        "templates": 1
+      }
+    }
+  },
+  {
+    "gaps": [
+      2262,
+      10352,
+      2254,
+      2250,
+      2258,
+      2252,
+      2258,
+      2250
+    ],
+    "handoff": 6,
+    "diagnostics": {
+      "now": 1798309278271,
+      "seq": 9,
+      "ageMs": 54,
+      "score": "fresh",
+      "worker": "fresh",
+      "pending": 1,
+      "generated": 0,
+      "fallback": 8,
+      "rejected": 0,
+      "timedOut": 0,
+      "unknown": 0,
+      "process": "fresh",
+      "residentAgeMs": 52,
+      "processAgeMs": 578,
+      "producer": "resident",
+      "lastGapMs": 2250,
+      "annotationAgeMs": 2207,
+      "generatedAgeMs": null,
+      "oldestPendingMs": 54,
+      "retriedJobs": 0,
+      "exhaustedJobs": 0,
+      "attempts": {
+        "local_attempt": 7,
+        "groq_unconfigured": 8,
+        "local_unavailable": 7,
+        "gemini_unconfigured": 8,
+        "local_cooldown_or_busy": 1
+      },
+      "deliveries": {
+        "total": 9,
+        "pending": 1,
+        "rescues": 0,
+        "unknown": 0,
+        "generated": 0,
+        "templates": 8
+      }
+    }
+  }
+]

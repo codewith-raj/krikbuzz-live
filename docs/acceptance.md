@@ -1,6 +1,10 @@
 # Krikbuzz Live · Hackathon acceptance report
 
-**26 December 2026 UTC · Connected realtime PASS · Overall NO-GO**
+**Hosted submission remains NO-GO.** The [local reliability audit](production-fixes.md) tracks the candidate based on 48608a0 separately from the archived hosted results below.
+
+The isolated candidate passed the [zero-viewer check](audit/resident/quiet.json) and overlapping 15-minute runs with [50](audit/resident/soak-50.json) and [100](audit/resident/soak-100.json) clients. Maximum live latency was 118.5 ms with zero missing, duplicate, unordered or late frames. [Real Qwen commentary](audit/resident/trace.json) covered 603/603 deliveries, including 466 demo balls verified over WebSocket, PostgreSQL and REST. [Ask](audit/resident/ask-qwen.md) passed 500/500 final checks, with 221/330 raw intent labels correct. No staging or production release was performed.
+
+**26 December 2026 UTC · Historical connected realtime PASS · c0783db**
 
 The 50- and 100-client groups passed both short checks and a concurrent 15-minute production run. The worst live frame arrived in **625 ms**. No client missed a sequence, received a duplicate or saw deliveries out of order. **Unattended scoring failed** and **AI commentary coverage remains partial**.
 

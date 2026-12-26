@@ -4,11 +4,13 @@
 
 Follow a simulated cricket match, predict the next over and check an AI answer against the exact deliveries behind it. The demo runs at an accelerated pace. The tournament homepage follows two T20 competitions.
 
-> **Production results · 26 December 2026**
+> **Historical production results · 26 December 2026 · c0783db**
 >
 > The [50- and 100-client tests](#production-websocket-tests) passed together for 15 minutes. The highest measured live latency was **625 ms**, with zero missing, duplicate or out-of-order deliveries.
 >
 > **Submission remains blocked.** The score stayed unchanged during the five-minute unattended check, and every commentary line in the sustained run used a template. [Final acceptance report](docs/acceptance.md) · [Check live freshness](https://krikbuzz-live-eight.vercel.app/api/freshness)
+
+**[Local release candidate](docs/production-fixes.md)** · The isolated worker scored 133 new deliveries in five minutes with zero sockets. Qwen generated 603/603 validated lines across three rooms. Concurrent 50- and 100-client runs peaked at 118.5 ms on loopback. The public deployment still needs resident capacity and target verification.
 
 ![Local demo with live score, commentary, and next-over prediction countdown](docs/audit/dec26/final1440.png)
 
@@ -34,6 +36,8 @@ For a longer review, follow the [90-second recording script](docs/recording.md).
 - **Match access on mobile** with an offline scorecard, voice input on supported browsers, and opt-in wicket notifications.
 
 ## Architecture
+
+**Recruiter deployment** · [Krikbuzz Live](https://krikbuzz-live-eight.vercel.app/) uses one Vercel project for the frontend, REST API, WebSockets and configured simulator daemon. PostgreSQL is provided by the existing Neon integration through Vercel Marketplace. Check [worker freshness](https://krikbuzz-live-eight.vercel.app/api/freshness) separately from [API availability](https://krikbuzz-live-eight.vercel.app/api/health).
 
 The frontend uses React and TypeScript. Node.js and Express serve the REST API and raw WebSockets. PostgreSQL stores deliveries, predictions, and chat. On reconnect, clients request deliveries after their last recorded sequence. The AI worker writes commentary after the delivery is saved and falls back to a match template if generation fails. [Architecture diagram, data model, and trade-offs](ARCHITECTURE.md) · [AI usage log](docs/ai-usage.md)
 
@@ -79,6 +83,8 @@ Protected requests use `Authorization: Bearer <token>`. In the paths below, `dem
 | POST | `/api/matches/:id/simulate` | Admin only. Advances the demo by one delivery |
 
 ## Verification
+
+Run `npm run test:fixes` against a disposable test database for the upgrade, handover, report and grounding checks. For the full release sequence, including the no-viewer gate and overlapping client tests, see [measurement](docs/measurement.md).
 
 ### Production WebSocket tests
 
