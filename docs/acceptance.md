@@ -1,8 +1,64 @@
 # Krikbuzz Live · Hackathon acceptance report
 
-**NO-GO on 23 December 2026.** The [current matrix and command output](verification.md) supersede the historical results below. The latest public six-minute run exceeded both timing limits.
+**26 December 2026 UTC · Connected realtime PASS · Overall NO-GO**
 
-[Try the demo](https://krikbuzz-live-eight.vercel.app/?matchId=demo) · [Latest proof](production.md) · [AI cases](ai-evaluation.md) · [Prior public contracts](#public-contract) · [Prior matrix](#evaluation-matrix)
+The 50- and 100-client groups passed both short checks and a concurrent 15-minute production run. The worst live frame arrived in **625 ms**. No client missed a sequence, received a duplicate or saw deliveries out of order. **Unattended scoring failed** and **AI commentary coverage remains partial**.
+
+[Open demo](https://krikbuzz-live-eight.vercel.app/?matchId=demo) · [Acceptance matrix](#acceptance-matrix) · [Production evidence](audit/dec26/production/) · [Historical results](#historical-results)
+
+## Production measurements
+
+The [Vercel deployment record](audit/dec26/production/release.json) ties the public URL to [`c0783db`](https://github.com/codewith-raj/krikbuzz-live/commit/c0783db4bdc312f2155594f5c0ee40b7dbcb50d7). Both workflows targeted the same `demo` room. The client counts represent WebSocket connections from GitHub Actions. They do not measure geographically distributed browsers.
+
+| Test and raw evidence | Sequences (inclusive) | Live frames | p50 | p95 | p99 | Max | Max + clock allowance | Longest stored gap |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [50 · short](audit/dec26/production/raw-50.txt) | 39752–39781 | 1,500 | 138 | 184 | 191 | 246 | 360.5 | 2,385 |
+| [100 · short](audit/dec26/production/raw-100.txt) | 39787–39816 | 3,000 | 121.5 | 177.5 | 186.5 | 303.5 | 415.5 | 2,402 |
+| [50 · sustained](audit/dec26/production/soak-50.json) | 39821–40200 | 18,965 | 125 | 173 | 182 | 625 | 734.5 | 2,442 |
+| [100 · sustained](audit/dec26/production/soak-100.json) | 39822–40200 | 37,870 | 124 | 172.5 | 181.5 | 325 | 438 | 2,442 |
+
+All times in the table are milliseconds. The probes compare frame arrival against the persisted delivery timestamp, correcting for clock offset. The allowance adds estimated measurement uncertainty to the maximum. Replay is checked for integrity separately from live latency. [Short probe](../tests/load.ts) · [Sustained probe](../tests/soak.mjs) · [Measurement notes](measurement.md)
+
+### Replay and continuity
+
+- **[Short workflow](https://github.com/codewith-raj/krikbuzz-live/actions/runs/51958064154) · Both load steps passed.** Each ran for 30 balls. After each timed window, five clients disconnected deliberately, recovered three balls each and resumed live delivery. The independent clock check failed, so the workflow as a whole failed. [Step output](audit/dec26/production/51958064154-results.txt)
+- **[Sustained workflow](https://github.com/codewith-raj/krikbuzz-live/actions/runs/51958100967) · Passed.** Both groups ran concurrently for just over 902 seconds. The 100-client group joined one ball later. Each observed seven fixtures and 12 innings changes, with zero unexpected disconnects and zero live frames at or above 1,000 ms.
+- **56,900 client deliveries reconciled against REST.** The 50-client group received 18,965 live + 35 replayed frames (50 × 380). The 100-client group received 37,870 live + 30 replayed frames (100 × 379). The two groups shared 380 distinct balls overall. There were ten forced disconnects per group and 141 and 290 successful connection renewals respectively.
+- **Recovery takes time.** Including deliberate disconnects, the longest gaps between client arrivals were 9.754 s and 8.566 s respectively. With uninterrupted connections the maxima were 2.891 s and 2.597 s. The three-second cadence check measures intervals between stored balls.
+
+The preceding revision encountered HTTP 500 responses during the [short checks](https://github.com/codewith-raj/krikbuzz-live/actions/runs/51955575467) and [sustained startup](https://github.com/codewith-raj/krikbuzz-live/actions/runs/51955623251). The tested fix isolated room reads and limited background recovery to the gateway that won the scoring tick. These results cover the measured windows only.
+
+## Remaining limitations
+
+1. **Unattended simulator · FAIL.** With no audit sockets and no intervening probe requests, the sequence stayed at 39750 for 300.498 seconds. Vercel reported [zero ready workers out of one](audit/dec26/production/daemon.json) and [exhaustion of the monthly five-CPU-hour daemon quota](audit/dec26/production/daemon-reason.txt). A healthy HTTP response alone cannot prove continuous scoring. Check [score freshness](https://krikbuzz-live-eight.vercel.app/api/freshness).
+2. **Gateway recovery · PASS with a viewer.** The [reconnection check](audit/dec26/production/recovery.json) recorded a stale score at 40201 and a fresh score at 40213 after rejoining. All 12 deliveries were ordered. Across the wider sample, three gaps outside the timed live windows exceeded three seconds (5.068, 22.381 and 62.400 seconds). A connected viewer can restore progress. Continuous unattended operation remains unproven until the worker runs and the quiet check passes.
+3. **AI generation · PARTIAL.** The [stored commentary check](audit/dec26/production/commentary.json) found 463 consecutive balls from 39751 through 40213 with nine generated lines, 454 template lines and none pending. All 380 distinct balls in the sustained test used templates. The fallback kept commentary available. The production run cannot establish reliable model generation on every delivery.
+
+## Acceptance matrix
+
+The [local command output](audit/dec26/production/local.txt) covers the same application revision. Local checks and earlier device tests have separate scopes. No fresh production account, public chat post or prediction was required for these load tests.
+
+| Requirement | Evidence on the tested revision | Remaining production scope |
+| --- | --- | --- |
+| M1 · Auth and roles | **PASS locally** · Signup, login, role restrictions, authorization and admin simulation | Authenticated writes not repeated |
+| M2 · Feed and storage | **FAIL unattended** · Connected cadence, stored sequence continuity and local season rollover passed | Repeat the quiet check with a running worker |
+| M3 · Realtime | **PASS in measured windows** · All four production groups met latency and integrity targets | One runner, 15 minutes of sustained load |
+| M4 · Predictions | **PASS locally** · First-ball lock, concurrent picks, settlement, ranking and separate XP | Live settlement not repeated |
+| M5 · Chat | **PASS locally** · Moderation, rolling quota and room isolation | Public posting and rate limits not repeated |
+| M6 · AI | **PARTIAL** · 360 supported answers and 140 refusals or clarifications passed locally with inference disabled | Model generation fell back throughout the sustained window |
+| M7 · Engineering | **PASS for recorded checks** · 16 unit tests, 23 browser tests, cloud recovery, scheduler and season tests | Worker availability remains a release blocker |
+| G1 · Two instances | **NOT RETESTED** · Earlier Redis evidence below | Gateway renewals do not verify Redis failover |
+| G2 · Innings summaries | **PASS locally** · Summary and fallback checks | Live provider summary not retested |
+| Bonus · Offline | **PASS locally** · Browser restart and offline scorecard | Public offline reload not repeated |
+| Bonus · Voice | **PASS with browser double** · Editable transcript and permission denial | Physical microphone not retested |
+| Bonus · Wicket push | **PASS with test double** · Notification path exercised locally | Browser delivery and OS display not retested |
+
+## Historical results
+
+<details>
+<summary>Earlier acceptance reports through 23 December 2026</summary>
+
+The [23 December verification](verification.md) recorded a six-minute run that exceeded both timing limits. The measurements above supersede those results for connected realtime on the current application revision.
 
 ## Release decision for d499be5
 
@@ -122,5 +178,7 @@ The functional transcript below was recorded on [5ee7486](https://github.com/cod
 - Parameterized query review included signup, search, prediction settlement, quota and chat. Variable table names are server-selected from two constant choices. React text rendering was checked with literal markup. No destructive or adversarial production exploitation was performed.
 - [Production dependency audit](audit/dependencies.json) found zero known advisories at audit time. Five distinct private environment values were checked against project and built files with zero matches. The targeted Git history pattern check found no matching private key, OAuth secret, selected API token or Neon credential patterns. This is limited detection. An OAuth secret previously shared outside the repository should be rotated by its owner and [kept outside application code](https://developers.google.com/identity/protocols/oauth2/resources/best-practices).
 - [Architecture](architecture.md) explains locks and recovery. [Deployment](deployment.md) lists commands, failure procedures and operator-only actions. [Walkthrough](walkthrough.md) covers replay, AI evidence and capacity. The demo deliberately retains the later BPL branding and roster. Its direct URL opens the five-over match. The root URL preserves the tournament broadcast. Historical scores from the earlier curated simulation have not been rewritten.
+
+</details>
 
 </details>

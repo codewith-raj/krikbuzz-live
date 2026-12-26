@@ -1,0 +1,1 @@
+Daemon stopped: this team used its Hobby Daemons quota of 5 CPU hours for this month.

@@ -4,7 +4,11 @@
 
 Follow a simulated cricket match, predict the next over and check an AI answer against the exact deliveries behind it. The demo runs at an accelerated pace. The tournament homepage follows two T20 competitions.
 
-> **Live status** — Check [score and worker freshness](https://krikbuzz-live-eight.vercel.app/api/freshness) before reviewing. Vercel stopped the resident simulator after its Hobby CPU allowance ran out. During an outage, connected viewers can trigger scoring and commentary recovery. Scores can stop again when everyone leaves.
+> **Production results · 26 December 2026**
+>
+> The [50- and 100-client tests](#production-websocket-tests) passed together for 15 minutes. The highest measured live latency was **625 ms**, with zero missing, duplicate or out-of-order deliveries.
+>
+> **Submission remains blocked.** The score stayed unchanged during the five-minute unattended check, and every commentary line in the sustained run used a template. [Final acceptance report](docs/acceptance.md) · [Check live freshness](https://krikbuzz-live-eight.vercel.app/api/freshness)
 
 ![Local demo with live score, commentary, and next-over prediction countdown](docs/audit/dec26/final1440.png)
 
@@ -76,38 +80,31 @@ Protected requests use `Authorization: Bearer <token>`. In the paths below, `dem
 
 ## Verification
 
-The [local verification report](docs/release-2026-12-26.md) includes the baseline, failures, fixes and reruns. The candidate passed 16 unit tests, 23 Chrome tests and 500 grounded AI cases. With no viewers or requests for five minutes, the demo recorded 131 new balls. The longest gap was 2.337 seconds.
-
-| Concurrent local group | Duration | Live frames | Replayed | p95 | Maximum |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| [50 clients](docs/audit/dec26/recheck25-50.json) | 15 min | 19,715 | 35 | 67.5 ms | 105.5 ms |
-| [100 clients](docs/audit/dec26/recheck25-100.json) | 15 min | 39,465 | 35 | 69 ms | 114.5 ms |
-
-These groups ran together on localhost with a failing AI provider. Both recovered every delivery in order. The first attempt exceeded one second during lock contention. See the [failure analysis](docs/release-2026-12-26.md#delivery-measurements) and [reproduction steps](docs/measurement.md).
-
-| Feature status | Evidence |
-| --- | --- |
-| Scorecard, public API, and live WebSockets | Passed isolated Chrome, contract, replay and load tests. |
-| Fan and admin roles, prediction settlement, and moderation | Passed [isolated contracts](docs/audit/dec26/checks.txt). |
-| AI grounding and commentary | Verified against stored deliveries and local benchmark fixtures. [AI usage and results](docs/ai-usage.md) |
-| Offline scorecard and voice Ask | Verified in browser tests. Physical microphone support depends on the browser and device. [Browser tests](tests/browser.spec.ts) |
-| Wicket push and Redis | Controlled push handler and two-instance failover passed. Real notifications remain unverified on this revision. |
-| Unattended production simulation | Blocked pending an authorized worker and a fresh viewerless test. [Runbook](docs/deployment.md) |
-
 ### Production WebSocket tests
 
-Historical evidence for `82183de`. For the candidate, use the local report above.
+On 26 December 2026, GitHub Actions tested the [production demo](https://krikbuzz-live-eight.vercel.app/?matchId=demo) at [`c0783db`](https://github.com/codewith-raj/krikbuzz-live/commit/c0783db4bdc312f2155594f5c0ee40b7dbcb50d7). The two 30-ball checks ran separately. The two 15-minute groups ran **at the same time**.
 
-On December 23, 2026, both 30-ball tests passed against the live demo after the gateway change in `82183de`. The gateway now allows three heartbeat intervals before closing a socket that has stopped replying. [GitHub Actions run and raw logs](https://github.com/codewith-raj/krikbuzz-live/actions/runs/51426761714)
+| Clients | Test | Live frames | Replayed¹ | p95 | Peak | Peak with clock allowance |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 50 | [30 balls](docs/audit/dec26/production/raw-50.txt) | 1,500 | 15 | 184 ms | 246 ms | 360.5 ms |
+| 100 | [30 balls](docs/audit/dec26/production/raw-100.txt) | 3,000 | 15 | 177.5 ms | 303.5 ms | 415.5 ms |
+| 50 | [15 minutes](docs/audit/dec26/production/soak-50.json) | 18,965 | 35 | 173 ms | 625 ms | 734.5 ms |
+| 100 | [15 minutes](docs/audit/dec26/production/soak-100.json) | 37,870 | 30 | 172.5 ms | 325 ms | 438 ms |
 
-| Concurrent clients | Live deliveries received | p95 latency | Peak latency | Peak with clock allowance | Longest interval between balls |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 50 | 1,500 / 1,500 | 155.5 ms | 228.5 ms | 342 ms | 2,394 ms |
-| 100 | 3,000 / 3,000 | 153.5 ms | 439.5 ms | 546 ms | 2,462 ms |
+¹ The short tests checked replay after timing. The sustained tests counted replay during the run. Only live frames contribute to latency.
 
-Both tests recorded zero missing, duplicate, or out-of-order deliveries and zero unexpected disconnects. In each run, five deliberately disconnected clients replayed three deliveries apiece and resumed live play. These are short runs on the production demo. [Measurement method](docs/measurement.md)
+The [sustained run](https://github.com/codewith-raj/krikbuzz-live/actions/runs/51958100967) verified **56,900 client deliveries**, including 65 replayed frames. Both groups crossed seven fixtures with zero sequence errors or unexpected disconnects. The longest interval between stored balls was **2.442 seconds** during that run.
 
-**Earlier hosting incident** — Vercel reported zero ready simulator instances after the team exhausted its Hobby daemon CPU allowance. After the load tests closed their sockets, the demo stayed at sequence 38,741 for an 18-second probe. Connected viewers could still receive deliveries through the gateway fallback. [Earlier production audit](docs/verification.md)
+#### Remaining limitations
+
+- **Unattended scoring failed.** The [short-test workflow](https://github.com/codewith-raj/krikbuzz-live/actions/runs/51958064154) is red because the separate five-minute clock check recorded zero new balls. Both load steps passed. Vercel stopped the worker after the Hobby daemon CPU quota ran out. A viewer can restart scoring while connected.
+- **AI coverage was partial.** All 380 distinct balls in the sustained run had saved template commentary. Across the [wider 463-ball sample](docs/audit/dec26/production/commentary.json), nine lines came from AI and 454 from templates. The sample does not establish why each fallback occurred.
+
+[Final acceptance report](docs/acceptance.md) · [Measurement method](docs/measurement.md) · [Worker recovery](docs/deployment.md) · [Earlier local tests](docs/release-2026-12-26.md)
+
+### Assignment evidence
+
+The [local test log](docs/audit/dec26/production/local.txt) covers 16 unit tests, 23 browser tests and 500 deterministic AI cases with inference disabled. The [acceptance matrix](docs/acceptance.md#acceptance-matrix) separates local checks from deployed results.
 
 | Requirement | Evidence |
 | --- | --- |
@@ -117,4 +114,4 @@ Both tests recorded zero missing, duplicate, or out-of-order deliveries and zero
 | M4 · Predictions | [Locking, settlement, and ranking](tests/contract.ts) |
 | M5 · Fan chat | [Moderation](tests/moderation.ts) · [Rate limits](tests/contract.ts) |
 | M6 · AI | [Grounded answers](tests/grounding.ts) · [Commentary](tests/commentary.ts) |
-| M7 · Engineering | [Browser coverage](tests/browser.spec.ts) · [Candidate evidence](docs/release-2026-12-26.md) |
+| M7 · Engineering | [Browser coverage](tests/browser.spec.ts) · [Test output](docs/audit/dec26/production/local.txt) |

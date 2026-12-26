@@ -1,0 +1,77 @@
+{
+  "at": "2026-12-26T14:26:04.525Z",
+  "info": {
+    "now": 1798295166336,
+    "seq": 40213,
+    "ageMs": 2243,
+    "score": "fresh",
+    "worker": "unknown",
+    "pending": 0,
+    "generated": 0,
+    "fallback": 100,
+    "rejected": 0,
+    "timedOut": 0,
+    "unknown": 1
+  },
+  "priorCount": 626,
+  "priorSaved": 626,
+  "from": 39751,
+  "count": 463,
+  "continuous": true,
+  "generated": 9,
+  "templates": 454,
+  "pending": 0,
+  "maxGapIncludingBreaks": 62400,
+  "above3s": [
+    {
+      "before": 39785,
+      "gap": 5068
+    },
+    {
+      "before": 39820,
+      "gap": 22381
+    },
+    {
+      "before": 40201,
+      "gap": 62400
+    }
+  ],
+  "examples": [
+    {
+      "seq": 39752,
+      "line": "Ankit Bora hits a four."
+    },
+    {
+      "seq": 39778,
+      "line": "Rituraj Boro bowls a dot ball."
+    },
+    {
+      "seq": 39779,
+      "line": "Kiran Reddy takes a single."
+    },
+    {
+      "seq": 39780,
+      "line": "Surya Raj takes a single."
+    },
+    {
+      "seq": 39781,
+      "line": "Rituraj Boro bowls a dot ball."
+    },
+    {
+      "seq": 39782,
+      "line": "Kiran Reddy takes a single."
+    },
+    {
+      "seq": 39789,
+      "line": "Vishal Baruah dismisses Surya Raj."
+    },
+    {
+      "seq": 39790,
+      "line": "Ajay Varma takes a single."
+    },
+    {
+      "seq": 39791,
+      "line": "Kiran Reddy takes a single."
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "desired": 1,
+  "status": "stopped",
+  "ready": 0,
+  "updated": "2026-12-26T13:55:39.606Z",
+  "name": "simulator",
+  "region": "sin1",
+  "deployment": "dpl_9N1w7T67JVbmaqWkcXGThWMPw4zW"
+}

@@ -1,0 +1,105 @@
+{
+  "before": {
+    "now": 1798295137462,
+    "seq": 40201,
+    "ageMs": 61960,
+    "score": "stale",
+    "worker": "unknown",
+    "pending": 1,
+    "generated": 0,
+    "fallback": 100,
+    "rejected": 0,
+    "timedOut": 0,
+    "unknown": 0
+  },
+  "after": {
+    "now": 1798295165645,
+    "seq": 40213,
+    "ageMs": 1552,
+    "score": "fresh",
+    "worker": "unknown",
+    "pending": 0,
+    "generated": 0,
+    "fallback": 100,
+    "rejected": 0,
+    "timedOut": 0,
+    "unknown": 1
+  },
+  "count": 12,
+  "ordered": true,
+  "unexpected": null,
+  "samples": [
+    {
+      "seq": 40202,
+      "source": "Template",
+      "line": "To the rope for four! Aarav Patil takes on Nitin Malik. Patna Pirates 43/1 after 3.5 overs.",
+      "same": true
+    },
+    {
+      "seq": 40203,
+      "source": "Template",
+      "line": "Aarav Patil adds 1 run for Patna Pirates. Over 4 brings 11 runs.",
+      "same": true
+    },
+    {
+      "seq": 40204,
+      "source": "Template",
+      "line": "2 runs off Parth Dutt. Aarav Patil keeps the board moving. 2 runs from the over so far.",
+      "same": true
+    },
+    {
+      "seq": 40205,
+      "source": "Template",
+      "line": "Aarav Patil adds 1 run for Patna Pirates. 3 runs from the over so far.",
+      "same": true
+    },
+    {
+      "seq": 40206,
+      "source": "Template",
+      "line": "1 run off Parth Dutt. Ritik Raj keeps the board moving. 4 runs from the over so far.",
+      "same": true
+    },
+    {
+      "seq": 40207,
+      "source": "Template",
+      "line": "Dot ball. Parth Dutt keeps Aarav Patil quiet. 4 runs from the over so far.",
+      "same": true
+    },
+    {
+      "seq": 40208,
+      "source": "Template",
+      "line": "1 run off Parth Dutt. Aarav Patil keeps the board moving. 5 runs from the over so far.",
+      "same": true
+    },
+    {
+      "seq": 40209,
+      "source": "Template",
+      "line": "Ritik Raj adds 3 runs for Patna Pirates. Rajputana Rebels need 53 to win.",
+      "same": true
+    },
+    {
+      "seq": 40210,
+      "source": "Template",
+      "line": "Stumps hit! Abhay Rathore falls to Arjun Kale. 53 needed off 29 balls.",
+      "same": true
+    },
+    {
+      "seq": 40211,
+      "source": "Template",
+      "line": "Bowled! Arjun Kale removes Gopal Saini. 53 needed off 28 balls.",
+      "same": true
+    },
+    {
+      "seq": 40212,
+      "source": "Template",
+      "line": "2 runs off Arjun Kale. Karan Raj keeps the board moving. 51 needed off 27 balls.",
+      "same": true
+    },
+    {
+      "seq": 40213,
+      "source": "Template",
+      "line": "Karan Raj adds 1 run for Rajputana Rebels. 50 needed off 26 balls.",
+      "same": true
+    }
+  ]
+}
