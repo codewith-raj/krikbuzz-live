@@ -29,13 +29,13 @@ type Props = {
   board: () => void
   error: string
 }
-function same(p: Target, t: Target | null) {
+export function same(p: Target, t: Target | null) {
   return t && t.cycle === p.cycle && t.innings === p.innings && t.over === p.over
 }
 type LockWindow = { target: Target; closesAt: number; now: number; pausing: boolean }
-function useLockClock(room: string, active: boolean, target: Target | null) {
+function useLockClock(room: string, active: boolean, target: Target | null, revision: number) {
   const key = active && target ? [room, target.cycle, target.innings, target.over].join('/') : ''
-  const [clock, set] = useState<{ key: string; left: number; pausing: boolean }>()
+  const [clock, set] = useState<{ key: string; left: number; pausing: boolean; closed?: boolean }>()
   useEffect(() => {
     if (!key) {
       set(undefined)
@@ -53,7 +53,7 @@ function useLockClock(room: string, active: boolean, target: Target | null) {
         if (disposed || version !== run) return
         if (!windowData || !same(windowData.target, target)) {
           clearTimeout(timer)
-          set({ key, left: 0, pausing: false })
+          set({ key, left: 0, pausing: false, closed: true })
           return
         }
         clearTimeout(timer)
@@ -64,6 +64,7 @@ function useLockClock(room: string, active: boolean, target: Target | null) {
           const delta = end - performance.now()
           const left = Math.max(0, Math.ceil(delta / 1000))
           set({ key, left, pausing })
+          if (!left) retry = window.setTimeout(sync, 750)
           if (left) timer = window.setTimeout(tick, delta - (left - 1) * 1000 + 5)
         }
         tick()
@@ -82,13 +83,21 @@ function useLockClock(room: string, active: boolean, target: Target | null) {
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', wake)
     }
-  }, [room, key])
+  }, [room, key, revision])
   return clock?.key === key ? clock : undefined
 }
-function LockClock({ left, pausing }: { left: number; pausing: boolean }) {
+function LockClock({
+  left,
+  pausing,
+  estimate,
+}: {
+  left: number
+  pausing: boolean
+  estimate?: boolean
+}) {
   const time = [Math.floor(left / 60), left % 60].map((n) => String(n).padStart(2, '0')).join(':')
   return (
-    <div className="pick-clock" data-urgent={left <= 10}>
+    <div className="pick-clock" data-urgent={left <= 3 && !estimate}>
       <svg
         aria-hidden="true"
         viewBox="0 0 24 24"
@@ -101,7 +110,15 @@ function LockClock({ left, pausing }: { left: number; pausing: boolean }) {
         <path d="M12 14V9M9 2h6M12 2v4M18 8l2-2" />
       </svg>
       <div>
-        {left ? (pausing ? 'Pauses in' : 'Locks in') : pausing ? 'Paused' : 'Locked'}
+        {estimate
+          ? 'Est. lock'
+          : left
+            ? pausing
+              ? 'Pauses in'
+              : 'Locks in'
+            : pausing
+              ? 'Paused'
+              : 'Locked'}
         <time role="timer" aria-label="Prediction countdown">
           {time}
         </time>
@@ -265,8 +282,13 @@ export function Predictions({
   const next =
     remaining.find((q) => questionIds.indexOf(q) > questionIds.indexOf(question)) ?? remaining[0]
   const chosen = selection?.question === question && same(selection, target) ? selection : undefined
-  const clock = useLockClock(s.id, scheduled && online, target)
-  const locked = clock?.left === 0
+  const clock = useLockClock(
+    s.id,
+    (scheduled || !!s.exhibition) && online,
+    target,
+    s.exhibition ? s.seq : 0,
+  )
+  const locked = clock?.closed
   const selectable = !!target && !saved && online && !busy && !locked
   const game = s.rsc ?? s.bpl ?? s.cycle
   const sides = sidesFor(s, game)
@@ -291,7 +313,7 @@ export function Predictions({
           <div className="between">
             <h2>{s.exhibition ? 'Demo' : s.rsc ? 'RSC' : 'BPL'} predictions</h2>
             {clock && online ? (
-              <LockClock {...clock} />
+              <LockClock {...clock} estimate={s.exhibition && !clock.closed} />
             ) : (
               <small>
                 {online ? (s.result ? 'Final' : 'Live') : 'Paused'} ·{' '}
@@ -354,7 +376,8 @@ export function Predictions({
                 <Crest name={batting.name} />
                 <span>
                   <b>
-                    {question === 'runs' ? 'Official pick' : 'Optional bonus'} · {batting.name}
+                    {question === 'runs' ? 'Official pick' : 'Optional bonus'} · {batting.name} ·
+                    Innings {target.innings}
                   </b>{' '}
                   · {market.prompt}
                 </span>
@@ -390,7 +413,7 @@ export function Predictions({
                     disabled={!selectable || !chosen}
                     onClick={() => chosen && submit(chosen)}
                   >
-                    Confirm pick <Icon name="next" />
+                    {busy ? 'Saving…' : 'Confirm pick'} <Icon name="next" />
                   </button>
                 )}
                 {(!saved || !next || locked || !online) && (
@@ -399,7 +422,7 @@ export function Predictions({
                       ? 'Reconnect to predict'
                       : saved
                         ? 'Scores when the over ends'
-                        : 'Locks on the first delivery'}
+                        : (loggedIn ? '' : 'Sign in to confirm · ') + 'Locks on the first delivery'}
                   </span>
                 )}
               </div>
@@ -411,6 +434,7 @@ export function Predictions({
                 : 'Picks reopen when the next playoff starts.'}
             </p>
           )}
+          {saved && <small>Locks on the first delivery</small>}
           {error && <p role="alert">{error}</p>}
           <div className="pick-rules">
             {question === 'runs' ? (

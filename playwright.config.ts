@@ -5,6 +5,7 @@ export default defineConfig({
   testMatch: '**/*.spec.ts',
   // Each project owns its test database pool for the worker lifetime.
   projects: [
+    { name: 'transition', testMatch: '**/transition.spec.ts' },
     { name: 'match', testMatch: '**/browser.spec.ts' },
     { name: 'broadcast', testMatch: '**/broadcast.spec.ts' },
   ],

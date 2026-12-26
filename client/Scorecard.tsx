@@ -61,13 +61,17 @@ function Headers({ labels }: { labels: string[][] }) {
   )
 }
 
+import { Momentum } from './Momentum.tsx'
+import { enabled, Optional } from './options.ts'
 export function Card({
   s,
   summaries,
+  review,
   show,
   status,
 }: {
   s: Snapshot
+  review: (ids: number[]) => void
   summaries: Summary[]
   show: (v: Summary, ids: number[]) => void
   status: string
@@ -309,6 +313,11 @@ export function Card({
           )}
         </div>
       </section>
+      {enabled('momentum') && (
+        <Optional label="Momentum">
+          <Momentum s={s} review={review} />
+        </Optional>
+      )}
       <section className="sc-reports">
         <h3>Innings reports</h3>
         {!summaries.length && <p className="note">Reports appear after each innings.</p>}
@@ -326,6 +335,7 @@ export function Card({
               · {v.source}
             </summary>
             <p>{v.summary}</p>
+            <h4>Turning points · Fixture {v.cycle}</h4>
             {v.highlights.map((h) => (
               <button className="textbtn" key={h.text} onClick={() => show(v, h.ballIds)}>
                 {h.text} <Icon name="next" />

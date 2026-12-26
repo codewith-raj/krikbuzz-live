@@ -1,3 +1,4 @@
+import { estimate } from '../shared/estimate.ts'
 import { matchReport } from '../server/match-report.ts'
 import { writeBallLine } from '../server/ball-line.ts'
 import { figures } from '../shared/figures.ts'
@@ -330,4 +331,18 @@ test('Report joins a bowler’s consecutive wickets across overs and respects in
   const six = { ...breakOver, sixMetres: 96 }
   assert.equal(matchReport(4, [six, { ...six, sixMetres: 78 }], 'Tie', 12, 12).longest?.value, 96)
   assert.equal(matchReport(4, [...first, { ...third, innings: 2 }], 'Tie', 6, 6).tricks.length, 0)
+})
+test('Chase estimates are bounded, deterministic and isolated from scoring', () => {
+  const first = fresh()
+  assert.equal(estimate(first), null)
+  const chase = { ...fresh(2, { runs: 175, wickets: 6, legalBalls: 120 }), legalBalls: 51, runs: 65 }
+  const original = structuredClone(chase)
+  const start = performance.now()
+  const answer = estimate(chase)!
+  console.log('Estimate ms', performance.now() - start)
+  assert.deepEqual(estimate(chase), answer)
+  assert.deepEqual(chase, original)
+  assert.equal(answer.chase + answer.defend + answer.tied, 100)
+  assert.equal(estimate({ ...chase, ended: true }), null)
+  assert.equal(estimate({ ...chase, legalBalls: 119, wickets: 9 })?.defend, 100)
 })

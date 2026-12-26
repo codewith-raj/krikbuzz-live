@@ -146,6 +146,9 @@ export function OnAir({
           </small>
         )}
       </div>
+      <a href="/?matchId=demo" className="demo-link">
+        Try 5-over demo →
+      </a>
       <button onClick={board}>
         Tournaments <Icon name="next" />
       </button>

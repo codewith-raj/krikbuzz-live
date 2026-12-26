@@ -80,6 +80,14 @@ export function useLive(session: Session | undefined, room: string, initial?: Sn
   const path = '/matches/' + room
   const [snapshot, setSnapshot] = useState<Snapshot | undefined>(initial)
   const [status, setStatus] = useState('Connecting')
+  const [previous, setPrevious] = useState<Ball>()
+  const [metrics, measure] = useState({
+    recovered: 0,
+    reconnects: 0,
+    gaps: 0,
+    latency: null as number | null,
+    rtt: null as number | null,
+  })
   const [missed, setMissed] = useState<Ball[]>([])
   const [reactions, setReactions] = useState<Record<string, Reaction>>({})
   const [messages, setMessages] = useState<Chat[]>([])
@@ -98,10 +106,12 @@ export function useLive(session: Session | undefined, room: string, initial?: Sn
       testing = false,
       tries = 0,
       epoch = 0,
+      dialed = false,
       established = false
     let timer: number, watch: number
     const key = 'public:' + room
     function save(s: Snapshot) {
+      if (data && s.cycle !== data.cycle) setMissed([])
       data = s
       setSnapshot(s)
       void update<Snapshot>(key, (old) => (old && old.seq > s.seq ? old : s)).catch(() =>
@@ -155,9 +165,23 @@ export function useLive(session: Session | undefined, room: string, initial?: Sn
         }
         // Stage catch-up locally. If the socket dies before the cutoff, retry the whole gap from the saved cursor.
         let staged = data!
+        let stagedResult: Ball | undefined
         const gap: Ball[] = []
         let catching = true,
           queue = Promise.resolve()
+        let offset: number | undefined
+        const started = Date.now()
+        void request<{ timestamp: number }>('/time')
+          .then(({ timestamp }) => {
+            if (run !== epoch) return
+            const end = Date.now()
+            offset = timestamp - (started + end) / 2
+            measure((m) => ({ ...m, rtt: end - started, latency: null }))
+          })
+          .catch(() => {})
+        if (dialed)
+          measure((m) => ({ ...m, reconnects: m.reconnects + 1, latency: null, rtt: null }))
+        dialed = true
         function dial(since: number) {
           return new WebSocket(
             (location.protocol === 'https:' ? 'wss:' : 'ws:') +
@@ -182,7 +206,7 @@ export function useLive(session: Session | undefined, room: string, initial?: Sn
         ws = openFeed(staged.seq, {
           open: dial,
           close: lost,
-          message(item) {
+          message(item, received) {
             if (run !== epoch) return
             arm()
             queue = queue
@@ -192,19 +216,34 @@ export function useLive(session: Session | undefined, room: string, initial?: Sn
                   let working = catching ? staged : data
                   if (item.seq <= working.seq) return
                   let batch = [item]
-                  if (item.seq !== working.seq + 1)
+                  if (item.seq !== working.seq + 1) {
+                    const missing = item.seq - working.seq - 1
+                    measure((m) => ({ ...m, gaps: missing }))
                     batch = (
                       await request<{ balls: Ball[] }>(path + '/balls?since=' + working.seq)
                     ).balls.filter((b) => b.seq <= item.seq)
+                  }
                   if (run !== epoch) return
                   for (const b of batch) {
                     if (b.seq !== working.seq + 1) throw Error('Gap')
+                    if (b.score.result) {
+                      if (catching) stagedResult = b
+                      else setPrevious(b)
+                    }
                     working = apply(working, b)
                     if (catching && established) gap.push(b)
                   }
                   if (working.seq !== item.seq) throw Error('Missing ball')
                   if (catching) staged = working
                   else {
+                    const delay =
+                      offset === undefined ? null : Math.round(received + offset - item.timestamp)
+                    measure((m) => ({
+                      ...m,
+                      gaps: 0,
+                      recovered: m.recovered + batch.length - 1,
+                      latency: batch.length === 1 && delay !== null && delay >= 0 ? delay : null,
+                    }))
                     save(working)
                     if (item.score.ended || !item.score.started || item.label.endsWith('.1'))
                       refresh((n) => n + 1)
@@ -215,7 +254,9 @@ export function useLive(session: Session | undefined, room: string, initial?: Sn
                   established = true
                   tries = 0
                   save(staged)
-                  setMissed(gap)
+                  if (stagedResult) setPrevious(stagedResult)
+                  measure((m) => ({ ...m, gaps: 0, recovered: m.recovered + gap.length }))
+                  setMissed(gap.filter((b) => b.cycle === staged.cycle))
                   setStatus('Live')
                   refresh((n) => n + 1)
                   // Only merge annotations for already applied IDs. This request never advances the cursor.
@@ -328,6 +369,8 @@ export function useLive(session: Session | undefined, room: string, initial?: Sn
   }, [status, revision, session])
   return {
     snapshot,
+    previous,
+    metrics,
     settlement,
     status,
     missed,

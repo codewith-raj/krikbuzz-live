@@ -73,7 +73,7 @@ function MatchInsights({ s, online }: { s: Snapshot; online: boolean }) {
         </div>
         <div className="ai-total">
           <span>
-            {s.rsc ? 'RSC' : 'BPL'} ·{' '}
+            {s.exhibition ? 'Demo' : s.rsc ? 'RSC' : 'BPL'} ·{' '}
             {s.bpl === finalGame ? 'Final' : 'Match ' + (s.rsc ?? s.bpl ?? s.cycle)} ·{' '}
             {online ? (s.result ? 'Result' : s.ended ? 'Break' : 'Live') : 'Paused'}
           </span>
@@ -172,7 +172,7 @@ function useVoice(write: (text: string) => void, warn: (message: string) => void
 type Props = { s: Snapshot; online: boolean; session?: Session; show: (v: Evidence) => void }
 export function Ask({ s, online, session, show }: Props) {
   const path = '/matches/' + s.id,
-    tabKey = s.rsc ? 'rsc:ask:guest' : 'bpl:ask:guest'
+    tabKey = s.id + ':ask:guest'
   const [text, write] = useState('')
   const [error, warn] = useState('')
   const [busy, wait] = useState<'ask' | 'history' | 'clear' | 'evidence'>()
@@ -181,6 +181,19 @@ export function Ask({ s, online, session, show }: Props) {
   const [past, browse] = useState(false)
   const [more, showMore] = useState(false)
   const [confirm, confirmClear] = useState(false)
+  const active = useRef(s.cycle)
+  useEffect(() => {
+    active.current = s.cycle
+    select(undefined)
+    browse(false)
+    confirmClear(false)
+    warn('')
+    wait(undefined)
+    latest.current = undefined
+    return () => {
+      active.current = -1
+    }
+  }, [s.cycle])
   const latest = useRef<Evidence | undefined>(undefined)
   const { listening, transcript, record, stop, dismiss } = useVoice(write, warn)
   const disabled = !!busy || !online || listening
@@ -206,6 +219,12 @@ export function Ask({ s, online, session, show }: Props) {
     warn('')
     try {
       const answer = await request<Evidence>(path + '/ask', { question: q }, session)
+      if (
+        active.current !== s.cycle ||
+        answer.cycle !== s.cycle ||
+        (answer.matchId && answer.matchId !== s.id)
+      )
+        return
       const { balls, ...compact } = answer
       const entry = {
         ...compact,
@@ -226,10 +245,11 @@ export function Ask({ s, online, session, show }: Props) {
         }
       }
     } catch (e) {
+      if (active.current !== s.cycle) return
       write(q)
       warn(explain(e))
     } finally {
-      wait(undefined)
+      if (active.current === s.cycle) wait(undefined)
     }
   }
   async function toggleHistory() {
@@ -244,13 +264,12 @@ export function Ask({ s, online, session, show }: Props) {
     if (!session || !online) return
     wait('history')
     try {
-      update(
-        (await request<{ history: AskEntry[] }>(path + '/ask/history', undefined, session)).history,
-      )
+      const data = await request<{ history: AskEntry[] }>(path + '/ask/history', undefined, session)
+      if (active.current === s.cycle) update(data.history)
     } catch (e) {
-      warn(explain(e))
+      if (active.current === s.cycle) warn(explain(e))
     } finally {
-      wait(undefined)
+      if (active.current === s.cycle) wait(undefined)
     }
   }
   async function clear() {
@@ -282,15 +301,16 @@ export function Ask({ s, online, session, show }: Props) {
         )
         balls = data.balls.filter((b) => b.cycle === entry.cycle && ids.has(b.seq))
       }
+      if (active.current !== s.cycle) return
       if (balls.length !== ids.size) {
         warn('Some supporting deliveries are unavailable.')
         return
       }
       show({ ...entry, balls })
     } catch (e) {
-      warn(explain(e))
+      if (active.current === s.cycle) warn(explain(e))
     } finally {
-      wait(undefined)
+      if (active.current === s.cycle) wait(undefined)
     }
   }
   return (
@@ -375,6 +395,11 @@ export function Ask({ s, online, session, show }: Props) {
               ) : (
                 selected && (
                   <article className="answer" role="status" aria-live="polite">
+                    {selected.cycle !== s.cycle && (
+                      <button className="textbtn" onClick={() => select(undefined)}>
+                        Archive · Fixture {selected.cycle} · Back to live
+                      </button>
+                    )}
                     <strong>{selected.question}</strong>
                     <p>{selected.answer}</p>
                     <small>

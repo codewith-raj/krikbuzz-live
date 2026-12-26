@@ -4,7 +4,7 @@ import { News } from './News.tsx'
 import { Profile, Coin, initials, useProfile } from './Profile.tsx'
 import { Broadcast, OnAir, TournamentBoard, RegionalHome, type Channel } from './Tournaments.tsx'
 import { Footer } from './Footer.tsx'
-import { Predictions } from './Predictions.tsx'
+import { Predictions, same } from './Predictions.tsx'
 import { FanChat } from './FanChat.tsx'
 import type { ChatAction, Reaction, FanActivity } from '../shared/fans.ts'
 import { Home, useLeague } from './Home.tsx'
@@ -36,6 +36,10 @@ import './predictions.css'
 import './tournaments.css'
 import './fan-zone.css'
 import './rewards.css'
+import { ResultCard } from './ResultCard.tsx'
+import { Connection } from './Connection.tsx'
+import { enabled, Optional } from './options.ts'
+import './release.css'
 import { Card } from './Scorecard.tsx'
 
 if ('serviceWorker' in navigator && import.meta.env.PROD)
@@ -48,6 +52,7 @@ const names = {
   about: 'Connection',
   auth: 'Fan account',
   timeline: 'While you were away',
+  result: 'Match result',
 }
 type Sheet = keyof typeof names
 
@@ -63,8 +68,18 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
   const startCycle = s ? s.cycle - (s.rsc ?? s.bpl ?? 0) + 1 : 0
   const picks = live.picks.filter((p) => p.cycle >= startCycle)
   const summaries = live.summaries.filter((p) => p.cycle >= startCycle)
-  const missed = live.missed.filter((p) => p.cycle >= startCycle)
-  const online = status === 'Live'
+  const missed = live.missed.filter((p) => p.cycle === s?.cycle)
+  const [expired, expire] = useState<number>()
+  useEffect(() => {
+    if (status !== 'Live' || !s?.exhibition) return
+    const timer = setTimeout(() => expire(s.seq), 5500)
+    return () => clearTimeout(timer)
+  }, [s?.seq, s?.exhibition, status])
+  const stale = !!s && expired === s.seq && status === 'Live'
+  const online = status === 'Live' && !stale
+  const displayStatus = stale ? 'Stale' : status
+  const current = useRef(s)
+  current.current = s
   const leagueData = useLeague(s?.bpl, !!s?.result, online, startCycle)
   function squad(id: number) {
     setBoard(id)
@@ -99,6 +114,23 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
   const [retryChat, reloadChat] = useState(0)
   const { setReactions } = live
   const activity = preferences?.userId === session?.user.id ? preferences?.data : undefined
+  const [result, pinResult] = useState<Ball>()
+  async function openResult(ball?: Ball) {
+    const seq = (s?.balls[0]?.seq ?? 1) - 1
+    try {
+      const last =
+        ball ??
+        (await request<{ balls: Ball[] }>(path + '/balls?since=' + (seq - 1) + '&through=' + seq))
+          .balls[0]
+      if (!last?.score.first || !last.score.result) throw Error()
+      if (enabled('sharing')) {
+        pinResult(last)
+        show('result')
+      } else review([last], 'Previous result', last.score.result)
+    } catch {
+      warn('Previous result unavailable. Reconnect and try again.')
+    }
+  }
   const [timeline, replay] = useState<{ title: string; balls: Ball[]; info: string }>()
   const [draft, write] = useState(''),
     [notice, warn] = useState(''),
@@ -151,7 +183,7 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
     }
   }, [cooldown])
   useEffect(() => {
-    if (!online || !('PushManager' in window) || !('serviceWorker' in navigator)) return
+    if (!online || !window.PushManager || !('serviceWorker' in navigator)) return
     void request<{ key: string | null }>(path + '/push')
       .then((r) => key(r.key ?? ''))
       .catch(() => {})
@@ -168,6 +200,12 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
     open(name)
     intent.current = null
   }
+  useEffect(() => {
+    pick(undefined)
+    replay(undefined)
+    open((old) => (old === 'timeline' ? undefined : old))
+    warn('')
+  }, [s?.cycle])
   function store(v?: Session) {
     login(v)
     if (v) sessionStorage.setItem('fan', JSON.stringify(v))
@@ -192,9 +230,17 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
       const balls =
         values.length === ids.length
           ? values
-          : (await request<{ balls: Ball[] }>(path + '/balls?since=' + (ids[0] - 1))).balls.filter(
-              (b) => ids.includes(b.seq),
-            )
+          : (
+              await request<{ balls: Ball[] }>(
+                path + '/balls?since=' + (Math.min(...ids) - 1) + '&through=' + Math.max(...ids),
+              )
+            ).balls.filter((b) => ids.includes(b.seq))
+      if (
+        current.current?.cycle !== s?.cycle ||
+        balls.length !== ids.length ||
+        balls.some((b) => b.cycle !== v.cycle || b.innings !== v.innings)
+      )
+        return
       review(
         balls,
         'Innings highlights',
@@ -216,11 +262,20 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
       warn('Reconnect before submitting.')
       return
     }
+    if (i.action === 'pick' && !same(i.pick, current.current?.nextPrediction ?? null)) {
+      pick(undefined)
+      warn('The prediction window changed. Choose again for the new target.')
+      return
+    }
     wait(true)
     warn('')
     try {
       if (i.action === 'pick') {
         await request(path + '/predictions', i.pick, account)
+        if (s?.cycle !== current.current?.cycle) {
+          live.refresh()
+          return
+        }
         live.recordPick(account.user.id, { ...i.pick, points: null, actual: null, status: 'picked' })
         live.refresh()
         pick(undefined)
@@ -299,6 +354,11 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
         }
       }
     } catch (e) {
+      if (i.action === 'pick' && e instanceof Failure && e.status === 409) {
+        pick(undefined)
+        live.refresh()
+        live.retry()
+      }
       if (e instanceof Failure && e.status === 401) {
         store()
         needs(i)
@@ -340,7 +400,9 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
       return
     }
     const section = document.getElementById(id)
-    section?.scrollIntoView({
+    const mobilePick = id === 'pick' && window.matchMedia('(max-width: 800px)').matches
+    const anchor = mobilePick ? (section?.querySelector('.pick-action') ?? section) : section
+    anchor?.scrollIntoView({
       block:
         id === 'pick' && window.matchMedia('(max-width: 800px)').matches
           ? 'end'
@@ -415,7 +477,7 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
       >
         <Hero
           s={s}
-          status={status}
+          status={displayStatus}
           squad={squad}
           card={() => show('card')}
           predict={() => go('pick')}
@@ -431,7 +493,7 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
   const preview = (
     <button className="preview" aria-label="Connection details" onClick={() => show('about')}>
       <Icon name="signal" />
-      {status}
+      {displayStatus}
     </button>
   )
   return (
@@ -511,7 +573,8 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
         {!online && (
           <div className="between pause">
             <span>
-              {status} · Last updated {latest ? new Date(latest.timestamp).toLocaleTimeString() : '—'}
+              {displayStatus} · Last updated{' '}
+              {latest ? new Date(latest.timestamp).toLocaleTimeString() : '—'}
             </span>
             <button className="textbtn" onClick={() => live.retry()}>
               Reconnect now
@@ -539,14 +602,24 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
         {schedule && (
           <OnAir schedule={schedule} offset={offset} online={online} board={() => leaderboard()} />
         )}
-        {schedule && !s.exhibition && (
-          <a href="/?matchId=demo" className="demo-link">
-            Live demo · 5 overs →
-          </a>
+        {(s.result || live.previous || (s.balls[0]?.seq ?? 0) > 1) && (
+          <div className="new-fixture" role="status">
+            {s.result ??
+              (live.previous
+                ? 'New match · ' + teamsFor(s.bpl, s.playoffs, s.rsc).join(' vs ')
+                : 'Match archive')}
+            <button
+              className="textbtn"
+              onClick={() => void openResult(s.result ? latest : live.previous)}
+            >
+              {s.result ? 'View result' : 'Previous result'}
+            </button>
+          </div>
         )}
         {s.exhibition ? (
           <section aria-label="Live demo">
             <h2>Simulated demo · 5 overs per side</h2>
+            <p className="note">Fast play · A delivery about every 2–3 seconds while running.</p>
             {matchCentre}
           </section>
         ) : s.rsc ? (
@@ -569,9 +642,9 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
             {matchCentre}
           </Home>
         )}
-        <News active={room} />
+
         <div className="layout">
-          <Feed s={s} reading={reading} />
+          <Feed key={s.cycle} s={s} reading={reading} />
           <Ask
             key={session?.user.id ?? 'guest'}
             s={s}
@@ -582,6 +655,7 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
             }
           />
         </div>
+        <News active={room} />
       </main>
       <Footer
         columns={[
@@ -688,6 +762,11 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
           </button>
         </div>
         <div id="dialogBody">
+          {sheet === 'result' && result && (
+            <Optional label="Result preview">
+              <ResultCard ball={result} />
+            </Optional>
+          )}
           {sheet === 'timeline' && timeline && (
             <>
               <p className="note">{timeline.info}</p>
@@ -700,7 +779,20 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
           )}
           {sheet === 'squad' && typeof board === 'number' && <Squad id={board} />}
           {sheet === 'card' && (
-            <Card key={s.cycle} status={status} s={s} summaries={summaries} show={highlights} />
+            <Card
+              review={(ids) =>
+                review(
+                  s.balls.filter((b) => ids.includes(b.seq)),
+                  'Over details',
+                  'Fixture ' + s.cycle,
+                )
+              }
+              key={s.cycle}
+              status={displayStatus}
+              s={s}
+              summaries={summaries}
+              show={highlights}
+            />
           )}
           {sheet === 'about' && (
             <>
@@ -721,6 +813,11 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
               >
                 {online ? 'Test reconnect' : 'Reconnect now'}
               </button>
+              {enabled('diagnostics') && (
+                <Optional label="Timing">
+                  <Connection live={live} />
+                </Optional>
+              )}
               <h3>Wicket alerts</h3>
               {pushKey ? (
                 <button

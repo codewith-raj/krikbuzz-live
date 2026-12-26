@@ -34,6 +34,26 @@ export function title(b: Ball) {
         ? 'No-ball'
         : ['Dot ball', 'Single', 'Two', 'Three', 'Four', '', 'Six'][b.batRuns]
 }
+function line(b: Ball) {
+  if (b.commentary) return b.commentary
+  const lead = b.wicket
+    ? 'Wicket! '
+    : b.extra
+      ? title(b) + ' · '
+      : b.batRuns >= 4
+        ? title(b) + '! '
+        : b.batRuns === 0
+          ? 'Dot · '
+          : ''
+  const chase =
+    b.score.first && !b.score.ended
+      ? ' ' + needed(b.score) + ' needed off ' + plural(ballsLeft(b.score), 'ball') + '.'
+      : ''
+  return lead + b.description.split('. ')[0] + '.' + chase
+}
+function source(b: Ball) {
+  return b.commentarySource ?? (b.commentary ? 'Saved' : 'Instant')
+}
 export function Badge({ b }: { b?: Ball }) {
   return (
     <span
@@ -188,6 +208,14 @@ export function Hero({
           ))}
         </div>
       </div>
+      {last && (
+        <div className="instant">
+          <b>
+            {source(last)} · {last.label}
+          </b>{' '}
+          {line(last)}
+        </div>
+      )}
       <div className="match-actions">
         <button onClick={card}>
           <Icon name="list" />
@@ -309,7 +337,7 @@ export function Feed({ s, reading }: { s: Snapshot; reading: boolean }) {
   useEffect(() => {
     if (!reading) setAnchor(s)
   }, [s, reading])
-  const snapshot = reading ? anchor : s
+  const snapshot = reading ? { ...anchor, balls: s.balls.filter((b) => b.seq <= anchor.seq) } : s
   const pending = s.seq - snapshot.seq
   const groups = Object.entries(
     Object.groupBy(snapshot.balls, (b) => [b.cycle, b.innings, b.over].join('-')),
@@ -395,13 +423,13 @@ export function Feed({ s, reading }: { s: Snapshot; reading: boolean }) {
                     {b.bowler} to {b.striker}
                   </strong>
                   <p>
-                    {b.commentary ?? b.description.split('. ')[0] + '.'}
+                    {line(b)}
                     {b.sixMetres && <small> · {b.sixMetres} m (simulated)</small>}
                   </p>
                 </div>
                 <span className="ball-score">
                   {score(b.score)}
-                  <small>{b.commentarySource ?? 'Feed'}</small>
+                  <small>{source(b)}</small>
                 </span>
               </article>
             ))}
