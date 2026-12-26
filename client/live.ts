@@ -1,3 +1,4 @@
+import { annotationBuffer } from '../shared/annotations.ts'
 import { openFeed } from '../shared/feed.ts'
 import type { Reaction } from '../shared/fans.ts'
 import { useEffect, useRef, useState } from 'react'
@@ -118,18 +119,11 @@ export function useLive(session: Session | undefined, room: string, initial?: Sn
         setSyncError('Offline storage unavailable.'),
       )
     }
+    const buffer = annotationBuffer(room)
     annotations.current = (bs) => {
       if (!data || testing) return
-      const lines = new Map(
-        bs
-          .filter((b) => b.commentary)
-          .map((b) => [b.seq, { commentary: b.commentary, commentarySource: b.commentarySource }]),
-      )
-      if (lines.size)
-        save({
-          ...data,
-          balls: data.balls.map((b) => (lines.has(b.seq) ? { ...b, ...lines.get(b.seq) } : b)),
-        })
+      const next = buffer.merge(data, bs)
+      if (next !== data) save(next)
     }
     function retryLater() {
       if (stopped || testing) return
@@ -179,8 +173,7 @@ export function useLive(session: Session | undefined, room: string, initial?: Sn
             measure((m) => ({ ...m, rtt: end - started, latency: null }))
           })
           .catch(() => {})
-        if (dialed)
-          measure((m) => ({ ...m, reconnects: m.reconnects + 1, latency: null, rtt: null }))
+        if (dialed) measure((m) => ({ ...m, reconnects: m.reconnects + 1, latency: null, rtt: null }))
         dialed = true
         function dial(since: number) {
           return new WebSocket(
@@ -224,7 +217,8 @@ export function useLive(session: Session | undefined, room: string, initial?: Sn
                     ).balls.filter((b) => b.seq <= item.seq)
                   }
                   if (run !== epoch) return
-                  for (const b of batch) {
+                  for (const raw of batch) {
+                    const b = buffer.consume(raw)
                     if (b.seq !== working.seq + 1) throw Error('Gap')
                     if (b.score.result) {
                       if (catching) stagedResult = b
@@ -267,14 +261,11 @@ export function useLive(session: Session | undefined, room: string, initial?: Sn
                     })
                     .catch(() => {})
                 } else if (item.type === 'commentary') {
-                  save({
-                    ...data,
-                    balls: data.balls.map((b) =>
-                      b.seq === item.seq
-                        ? { ...b, commentary: item.commentary, commentarySource: item.commentarySource }
-                        : b,
-                    ),
-                  })
+                  if (catching) staged = buffer.merge(staged, [item])
+                  else {
+                    const next = buffer.merge(data, [item])
+                    if (next !== data) save(next)
+                  }
                 } else if (item.type === 'chat') setMessages((ms) => mergeChat(ms, item.message))
                 else if (item.type === 'reaction')
                   setReactions((old) => mergeReactions(old, [item.reaction]))

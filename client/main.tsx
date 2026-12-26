@@ -1,3 +1,4 @@
+import { matchLabel } from '../shared/cricket.ts'
 import { markets, displayPick, type Prediction as Pick } from '../shared/predictions.ts'
 import { Rewards } from './Rewards.tsx'
 import { News } from './News.tsx'
@@ -67,7 +68,7 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
     { snapshot: s, status, leaders, messages } = live
   const startCycle = s ? s.cycle - (s.rsc ?? s.bpl ?? 0) + 1 : 0
   const picks = live.picks.filter((p) => p.cycle >= startCycle)
-  const summaries = live.summaries.filter((p) => p.cycle >= startCycle)
+  const summaries = live.summaries
   const missed = live.missed.filter((p) => p.cycle === s?.cycle)
   const [expired, expire] = useState<number>()
   useEffect(() => {
@@ -126,11 +127,12 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
       if (enabled('sharing')) {
         pinResult(last)
         show('result')
-      } else review([last], 'Previous result', last.score.result)
+      } else review([last], 'Previous result', last.score.result, true)
     } catch {
       warn('Previous result unavailable. Reconnect and try again.')
     }
   }
+  const pinnedReview = useRef(false)
   const [timeline, replay] = useState<{ title: string; balls: Ball[]; info: string }>()
   const [draft, write] = useState(''),
     [notice, warn] = useState(''),
@@ -202,8 +204,10 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
   }
   useEffect(() => {
     pick(undefined)
-    replay(undefined)
-    open((old) => (old === 'timeline' ? undefined : old))
+    if (!pinnedReview.current) {
+      replay(undefined)
+      open((old) => (old === 'timeline' ? undefined : old))
+    }
     warn('')
   }, [s?.cycle])
   function store(v?: Session) {
@@ -219,8 +223,9 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
     open('auth')
     register(false)
   }
-  function review(balls: Ball[], title: string, info: string) {
+  function review(balls: Ball[], title: string, info: string, pinned = false) {
     if (!balls.length) return
+    pinnedReview.current = pinned
     replay({ balls, title, info })
     show('timeline')
   }
@@ -236,7 +241,7 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
               )
             ).balls.filter((b) => ids.includes(b.seq))
       if (
-        current.current?.cycle !== s?.cycle ||
+        current.current?.id !== s?.id ||
         balls.length !== ids.length ||
         balls.some((b) => b.cycle !== v.cycle || b.innings !== v.innings)
       )
@@ -244,10 +249,8 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
       review(
         balls,
         'Innings highlights',
-        'Match ' +
-          (balls[0]?.score.rsc ?? balls[0]?.score.bpl ?? v.cycle) +
-          ' · ' +
-          (balls[0]?.battingTeam ?? 'Highlights'),
+        matchLabel(balls[0].score) + ' · ' + (balls[0]?.battingTeam ?? 'Highlights'),
+        true,
       )
     } catch {
       warn('Connect to view archived deliveries.')
@@ -655,7 +658,7 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
             session={session}
             online={online}
             show={(v) =>
-              review(v.balls, 'Supporting deliveries', v.answer + ' · Through #' + v.asOfSeq)
+              review(v.balls, 'Supporting deliveries', v.answer + ' · Through #' + v.asOfSeq, true)
             }
           />
         </div>
@@ -776,8 +779,8 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
               <p className="note">{timeline.info}</p>
               <Timeline balls={timeline.balls} />
               <small>
-                {status} · {teamsFor(s.bpl, s.playoffs, s.rsc)[s.innings - 1]} {score(s)} (
-                {overs(s.legalBalls)})
+                {status} · {matchLabel(s)} · {teamsFor(s.bpl, s.playoffs, s.rsc)[s.innings - 1]}{' '}
+                {score(s)} ({overs(s.legalBalls)})
               </small>
             </>
           )}
@@ -788,7 +791,7 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
                 review(
                   s.balls.filter((b) => ids.includes(b.seq)),
                   'Over details',
-                  'Fixture ' + s.cycle,
+                  matchLabel(s),
                 )
               }
               key={s.cycle}
@@ -801,7 +804,7 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
           {sheet === 'about' && (
             <>
               <p className="note">
-                {status} · Delivery #{s.seq} · Match {s.rsc ?? s.bpl ?? s.cycle}
+                {status} · Delivery #{s.seq} · {matchLabel(s)}
               </p>
               <p>
                 Disconnect this tab for ten seconds. Other fans keep watching. Rejoin to replay every
@@ -952,7 +955,7 @@ function App({ room, initial, schedule, offset, offlineId }: Channel) {
                       key={p.cycle + '-' + p.innings + '-' + p.over + '-' + p.question}
                     >
                       <span>
-                        #{gameForCycle(s, p.cycle) ?? p.cycle} ·{' '}
+                        #{gameForCycle(s, p.cycle) ?? '–'} ·{' '}
                         {
                           teamsFor(
                             gameForCycle(s, p.cycle),

@@ -1,3 +1,4 @@
+import { matchLabel } from '../shared/cricket.ts'
 import { useEffect, useRef, useState } from 'react'
 import { sidesFor, score, overs, type Ball } from '../shared/cricket.ts'
 function crest(src: string) {
@@ -41,15 +42,7 @@ export function ResultCard({ ball }: { ball: Ball }) {
       }
       const lime = '#d5fc82'
       label('KRIKBUZZ   /   LIVE', 38, 50, 22, lime)
-      label(
-        (s.rsc ? 'Rising Star Cup' : s.exhibition ? 'Five-over demo' : 'Bharat Premier League') +
-          '   ·   Fixture ' +
-          s.cycle +
-          '   ·   Simulated match',
-        38,
-        86,
-        19,
-      )
+      label(matchLabel(s) + '   ·   Simulated match', 38, 86, 19)
       teams.forEach((team, i) => {
         const y = 113 + i * 104
         const logo = logos[i]
@@ -91,6 +84,8 @@ export function ResultCard({ ball }: { ball: Ball }) {
         height="864"
         role="img"
         aria-label={
+          matchLabel(s) +
+          ' · ' +
           teams[0].name +
           ' ' +
           score(s.first!) +
@@ -103,7 +98,7 @@ export function ResultCard({ ball }: { ball: Ball }) {
         }
       />
       <p>
-        Fixture {s.cycle} · {s.result}
+        {matchLabel(s)} · {s.result}
       </p>
       <button className="action" disabled={!file} onClick={download}>
         Download PNG

@@ -1,7 +1,7 @@
+import { matchLabel } from '../shared/cricket.ts'
 import { useState } from 'react'
 import {
   ballsLeft,
-  gameForCycle,
   needed,
   overLimit,
   overs,
@@ -109,7 +109,7 @@ export function Card({
     <>
       <section className="sc-hero">
         <div className="sc-meta">
-          {s.rsc ? 'RSC' : 'BPL'} · Match {s.rsc ?? s.bpl ?? s.cycle} · {s.format ?? '5 overs'}{' '}
+          {matchLabel(s)} · {s.format ?? '5 overs'}{' '}
           <span>{s.result ? 'Final' : s.ended ? 'Innings break' : status}</span>
         </div>
         <div className="sc-sides">
@@ -324,18 +324,10 @@ export function Card({
         {summaries.map((v) => (
           <details key={v.cycle + '-' + v.innings}>
             <summary>
-              Match {gameForCycle(s, v.cycle) ?? v.cycle} ·{' '}
-              {
-                teamsFor(
-                  gameForCycle(s, v.cycle),
-                  s.playoffs,
-                  s.rsc ? gameForCycle(s, v.cycle) : undefined,
-                )[v.innings - 1]
-              }{' '}
-              · {v.source}
+              {v.label ?? 'Innings ' + v.innings} · {v.team} · {v.source}
             </summary>
             <p>{v.summary}</p>
-            <h4>Turning points · Fixture {v.cycle}</h4>
+            <h4>Turning points · {v.label ?? v.team ?? 'Innings ' + v.innings}</h4>
             {v.highlights.map((h) => (
               <button className="textbtn" key={h.text} onClick={() => show(v, h.ballIds)}>
                 {h.text} <Icon name="next" />

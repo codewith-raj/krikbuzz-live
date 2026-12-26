@@ -75,18 +75,19 @@ const avatarNames: Record<AvatarId, string> = {
   eagle: 'Golden eagle',
 }
 export function Portrait({ avatar, name }: { avatar?: AvatarId | null; name: string }) {
+  const [failed, fail] = useState(false)
   const index = avatar ? avatars.indexOf(avatar) : -1
   if (index < 0) return <>{initials(name)}</>
+  if (failed) return <span className="fan-portrait fallback">{initials(name)}</span>
   return (
-    <span
-      key={avatar}
-      className="fan-portrait"
-      aria-hidden="true"
-      data-avatar={avatar}
-      style={{
-        backgroundPosition: `${((index % 4) * 100) / 3}% ${(Math.floor(index / 4) * 100) / 3}%`,
-      }}
-    />
+    <span key={avatar} className="fan-portrait" aria-hidden="true" data-avatar={avatar}>
+      <img
+        alt=""
+        src={new URL('./fan-avatars.webp', import.meta.url).href}
+        onError={() => fail(true)}
+        style={{ left: -(index % 4) * 100 + '%', top: -Math.floor(index / 4) * 100 + '%' }}
+      />
+    </span>
   )
 }
 const milestones = [

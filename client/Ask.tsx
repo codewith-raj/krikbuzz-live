@@ -1,3 +1,4 @@
+import { matchLabel } from '../shared/cricket.ts'
 import { sidesFor } from '../shared/cricket.ts'
 import { useEffect, useRef, useState } from 'react'
 import { GlyphVoice } from './GlyphVoice.tsx'
@@ -74,7 +75,7 @@ function MatchInsights({ s, online }: { s: Snapshot; online: boolean }) {
         <div className="ai-total">
           <span>
             {s.exhibition ? 'Demo' : s.rsc ? 'RSC' : 'BPL'} ·{' '}
-            {s.bpl === finalGame ? 'Final' : 'Match ' + (s.rsc ?? s.bpl ?? s.cycle)} ·{' '}
+            {s.bpl === finalGame ? 'Final' : matchLabel(s)} ·{' '}
             {online ? (s.result ? 'Result' : s.ended ? 'Break' : 'Live') : 'Paused'}
           </span>
           <strong>
@@ -181,10 +182,11 @@ export function Ask({ s, online, session, show }: Props) {
   const [past, browse] = useState(false)
   const [more, showMore] = useState(false)
   const [confirm, confirmClear] = useState(false)
+  const browsingArchive = useRef(false)
   const active = useRef(s.cycle)
   useEffect(() => {
     active.current = s.cycle
-    select(undefined)
+    if (!browsingArchive.current) select(undefined)
     browse(false)
     confirmClear(false)
     warn('')
@@ -205,7 +207,8 @@ export function Ask({ s, online, session, show }: Props) {
         s.first && !s.ended ? 'Required run rate?' : 'How many wickets?',
         s.ended ? 'Match top scorer?' : 'Current partnership?',
       ]
-  function choose(entry: AskEntry) {
+  function choose(entry: AskEntry, archive = false) {
+    browsingArchive.current = archive
     warn('')
     select(entry)
     browse(false)
@@ -215,6 +218,7 @@ export function Ask({ s, online, session, show }: Props) {
     const q = question.trim()
     if (disabled || !q) return
     dismiss()
+    browsingArchive.current = false
     wait('ask')
     warn('')
     try {
@@ -370,9 +374,9 @@ export function Ask({ s, online, session, show }: Props) {
               <ol>
                 {history.map((item, i) => (
                   <li key={item.at + '-' + i}>
-                    <button disabled={!!busy || confirm} onClick={() => choose(item)}>
+                    <button disabled={!!busy || confirm} onClick={() => choose(item, true)}>
                       <span>
-                        Match {item.game ?? item.cycle} · {clock.format(item.at)}
+                        {item.game ? matchLabel(s, item.game) : 'Archive'} · {clock.format(item.at)}
                       </span>
                       <strong>{item.question}</strong>
                       <span>{item.answer}</span>
@@ -397,13 +401,14 @@ export function Ask({ s, online, session, show }: Props) {
                   <article className="answer" role="status" aria-live="polite">
                     {selected.cycle !== s.cycle && (
                       <button className="textbtn" onClick={() => select(undefined)}>
-                        Archive · Fixture {selected.cycle} · Back to live
+                        Archive · {selected.game ? matchLabel(s, selected.game) : 'Match'} · Back to
+                        live
                       </button>
                     )}
                     <strong>{selected.question}</strong>
                     <p>{selected.answer}</p>
                     <small>
-                      {selected.source} · Match {selected.game ?? selected.cycle} ·{' '}
+                      {selected.source} · {selected.game ? matchLabel(s, selected.game) : 'Match'} ·{' '}
                       {selected.scope === 'match' ? 'Match total' : 'Innings ' + selected.innings}
                       {selected.over ? ' · Over ' + selected.over : ''} · Through ball #
                       {selected.asOfSeq}

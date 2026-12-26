@@ -1,3 +1,4 @@
+import { matchLabel } from '../shared/cricket.ts'
 import { rscFixture, rscStage } from '../shared/rsc.ts'
 import { useEffect, useState } from 'react'
 import {
@@ -139,7 +140,7 @@ export function Hero({
             ? rscStage(s.rsc) + ' · M' + s.rsc
             : s.bpl && s.bpl > leagueGames
               ? stage(s.bpl)
-              : 'Match ' + (s.rsc ?? s.bpl ?? s.cycle)}{' '}
+              : matchLabel(s)}{' '}
           · {s.first ? '2nd' : '1st'} innings
         </span>
         <span>{s.format ?? '5 ov'}</span>
@@ -259,7 +260,7 @@ export function Recap({
               <p key={a.seq}>
                 {groups.length > 1 && (
                   <>
-                    #{a.score.rsc ?? a.score.bpl ?? a.cycle} · {a.battingTeam} ·{' '}
+                    {matchLabel(a.score)} · {a.battingTeam} ·{' '}
                   </>
                 )}
                 <b>
@@ -296,7 +297,7 @@ export function Timeline({ balls }: { balls: Ball[] }) {
     <>
       <div className="board">
         <div className="eyebrow">
-          #{b.score.rsc ?? b.score.bpl ?? b.cycle} · {b.battingTeam} · {b.label} · {title(b)}
+          {matchLabel(b.score)} · {b.battingTeam} · {b.label} · {title(b)}
         </div>
         <strong>{score(b.score)}</strong>
         <p>{b.commentary ?? b.description}</p>

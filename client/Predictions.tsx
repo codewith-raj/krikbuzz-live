@@ -204,7 +204,7 @@ function History({
             <>
               <ol className="pick-log">
                 {filtered.slice(start, start + perPage).map((p) => {
-                  const game = gameForCycle(s, p.cycle) ?? p.cycle
+                  const game = gameForCycle(s, p.cycle)
                   const club = sidesFor(s, game)[p.innings - 1]
                   return (
                     <li
@@ -214,7 +214,7 @@ function History({
                       <Crest name={club.name} />
                       <div>
                         <strong>
-                          {club.code} · M{game} · Over {p.over}
+                          {club.code} · {game ? 'M' + game + ' · ' : ''}Over {p.over}
                         </strong>
                         <span>
                           {markets[p.question].label} · Pick {range(p.bucket)}
@@ -290,7 +290,7 @@ export function Predictions({
   )
   const locked = clock?.closed
   const selectable = !!target && !saved && online && !busy && !locked
-  const game = s.rsc ?? s.bpl ?? s.cycle
+  const game = s.rsc ?? s.bpl
   const sides = sidesFor(s, game)
   const current = sides[s.innings - 1]
   const nextGame = target ? (gameForCycle(s, target.cycle) ?? game) : game
@@ -317,7 +317,8 @@ export function Predictions({
             ) : (
               <small>
                 {online ? (s.result ? 'Final' : 'Live') : 'Paused'} ·{' '}
-                {s.rsc ? rscStage(game) : stage(game)} · M{game}
+                {game && (s.rsc ? rscStage(game) : stage(game))}
+                {game && ' · M' + game}
               </small>
             )}
           </div>
@@ -337,7 +338,7 @@ export function Predictions({
           <div className="between">
             <h3>
               {target
-                ? (target.cycle > s.cycle
+                ? (nextGame && target.cycle > s.cycle
                     ? 'Match ' + nextGame + ' · '
                     : target.innings !== s.innings
                       ? 'Chase · '

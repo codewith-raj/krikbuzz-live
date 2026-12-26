@@ -1,3 +1,4 @@
+import { matchLabel } from '../shared/cricket.ts'
 import { sidesFor } from '../shared/cricket.ts'
 import { regions } from '../shared/rsc.ts'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -55,8 +56,7 @@ function MatchPulse({ s, status }: { s: Snapshot; status: string }) {
     <>
       <section className="fan-score" aria-label="Match update">
         <div className="fan-meta">
-          {s.rsc ? 'RSC' : 'BPL'} · Match {s.rsc ?? s.bpl ?? s.cycle} · {s.format ?? '5 ov'}{' '}
-          <strong>{s.result ? 'Final' : status}</strong>
+          {matchLabel(s)} · {s.format ?? '5 ov'} <strong>{s.result ? 'Final' : status}</strong>
         </div>
         <div className="fan-duel">
           {[s.innings - 1, 2 - s.innings].map((i) => (
@@ -253,7 +253,7 @@ export function FanChat({
             <div className="fan-empty">
               <Icon name="chat" />
               <h3>Start the conversation</h3>
-              <p>Who are you backing in Match {s.rsc ?? s.bpl ?? s.cycle}?</p>
+              <p>Who are you backing in {matchLabel(s)}?</p>
               <div>
                 {sides.map((c) => (
                   <button
