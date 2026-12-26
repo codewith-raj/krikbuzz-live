@@ -6,7 +6,7 @@ import type { Choose } from '../server/ai.ts'
 import { isDeepStrictEqual } from 'node:util'
 
 const live = process.argv.includes('--live')
-const directory = 'docs/audit'
+const directory = process.env.EVAL_DIRECTORY ?? 'docs/audit'
 mkdirSync(directory, { recursive: true })
 const path = directory + '/grounding-' + (live ? 'qwen' : 'local')
 function report(rows: Result[]) {

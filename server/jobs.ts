@@ -65,7 +65,7 @@ export async function work(kind: Kind, model: Choose = choose) {
   const [b] = await history(id, seq - 1, seq)
   let retry = false
   try {
-    const meta = { provider: 'local', attempts: 0, invalid: 0, generated: false }
+    const meta = { provider: 'local', attempts: 0, invalid: 0, generated: false, timedOut: false }
     const started = performance.now()
     const line = kind === 'commentary' ? await trace.run(meta, () => broadcastLine(b, model)) : null
     const elapsed = Math.round(performance.now() - started)
@@ -76,7 +76,7 @@ export async function work(kind: Kind, model: Choose = choose) {
             model,
           )
         : null
-    retry = summary?.source === 'Score report'
+    retry = summary?.source === 'Score report' && attempt < 4
     await transaction(async (c) => {
       const job = await c.query(
         'SELECT FROM jobs WHERE match_id=$1 AND seq=$2 AND kind=$3 AND attempt=$4 FOR UPDATE',
@@ -90,7 +90,7 @@ export async function work(kind: Kind, model: Choose = choose) {
         )
         if (updated.rowCount) {
           await c.query(
-            'INSERT INTO commentary_metrics(match_id,seq,provider,generated,latency_ms,queue_ms,validation_failures,retries) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING',
+            'INSERT INTO commentary_metrics(match_id,seq,provider,generated,latency_ms,queue_ms,validation_failures,retries,timed_out) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT DO NOTHING',
             [
               id,
               seq,
@@ -100,6 +100,7 @@ export async function work(kind: Kind, model: Choose = choose) {
               rows[0].queue_ms,
               meta.invalid,
               attempt - 1 + Math.max(0, meta.attempts - 1),
+              meta.timedOut,
             ],
           )
           await emit(c, id, {
@@ -111,11 +112,11 @@ export async function work(kind: Kind, model: Choose = choose) {
         }
       }
       if (summary) {
-        await c.query(
-          'INSERT INTO summaries VALUES($1,$2,$3,$4) ON CONFLICT(match_id,cycle,innings) DO UPDATE SET body=excluded.body',
+        const saved = await c.query(
+          "INSERT INTO summaries VALUES($1,$2,$3,$4) ON CONFLICT(match_id,cycle,innings) DO UPDATE SET body=excluded.body WHERE summaries.body->>'source'='Score report' AND excluded.body->>'source'='AI summary'",
           [id, b.cycle, b.innings, summary],
         )
-        await emit(c, id, { type: 'summary', summary })
+        if (saved.rowCount) await emit(c, id, { type: 'summary', summary })
       }
       if (!retry)
         await c.query('DELETE FROM jobs WHERE match_id=$1 AND seq=$2 AND kind=$3', [id, seq, kind])

@@ -124,6 +124,7 @@ export const trace = new AsyncLocalStorage<{
   attempts: number
   invalid: number
   generated: boolean
+  timedOut?: boolean
 }>()
 const health = new Map<
   string,
@@ -187,6 +188,12 @@ export function withProviders(local: Choose, send: typeof fetch = fetch, claim =
         return result
       } catch (error) {
         h.failed++
+        if (
+          info &&
+          error instanceof Error &&
+          /timeout|timed out/i.test(error.name + ' ' + error.message)
+        )
+          info.timedOut = true
         const failure = error instanceof ProviderFailure ? error : null
         const status = failure?.status
         if (info && (error instanceof z.ZodError || error instanceof SyntaxError)) info.invalid++

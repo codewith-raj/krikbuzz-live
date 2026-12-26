@@ -147,10 +147,19 @@ export async function moderate(text: string, model: Choose = choose) {
   if (verdict !== 'allow') throw new Problem(503, 'Unable to check this message. Try again.')
 }
 export async function broadcastLine(b: Ball, model: Choose = choose) {
-  const result = await writeBallLine(b, model, 4800, () => {
-    const context = trace.getStore()
-    if (context) context.invalid++
-  })
+  const result = await writeBallLine(
+    b,
+    model,
+    4800,
+    () => {
+      const context = trace.getStore()
+      if (context) context.invalid++
+    },
+    () => {
+      const context = trace.getStore()
+      if (context) context.timedOut = true
+    },
+  )
   const context = trace.getStore()
   if (context) context.generated = !!result
   return result ?? templateLine(b)
@@ -805,7 +814,9 @@ export async function summarize(bs: Ball[], model: Choose = choose): Promise<Sum
       [0, 3, 1],
       [3, 0, 2],
       [2, 1, 4],
-    ][index].map((i) => facts[i]),
+    ][index]
+      .slice(0, bs.length === 1 ? 1 : 3)
+      .map((i) => facts[i]),
     source,
   }
 }

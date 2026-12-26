@@ -33,7 +33,13 @@ function grounded(line: string, subject: string, other: string, pattern: RegExp,
 }
 
 export type LineFacts = { striker: string; bowler: string; outcome: string; runs: number }
-export async function writeBallLine(b: Ball, model: Choose, timeout = 4800, invalid = () => {}) {
+export async function writeBallLine(
+  b: Ball,
+  model: Choose,
+  timeout = 4800,
+  invalid = () => {},
+  expired = () => {},
+) {
   const rules = outcomes[b.dismissal ?? b.extra ?? b.batRuns]
   const [keyword, pattern] = rules
   const [subject, other] = b.batRuns ? [b.striker, b.bowler] : [b.bowler, b.striker]
@@ -56,13 +62,17 @@ export async function writeBallLine(b: Ball, model: Choose, timeout = 4800, inva
     const line = await Promise.race([
       model('commentary', instruction, facts, []),
       new Promise<string>((resolve) => {
-        timer = setTimeout(() => resolve(''), timeout)
+        timer = setTimeout(() => {
+          expired()
+          resolve('')
+        }, timeout)
       }),
     ])
     if (grounded(line, subject, other, pattern, b)) return line
     if (line) invalid()
     return null
-  } catch {
+  } catch (e) {
+    if (e instanceof Error && /timeout|timed out/i.test(e.name + e.message)) expired()
     return null
   } finally {
     clearTimeout(timer)
